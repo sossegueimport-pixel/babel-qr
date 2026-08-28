@@ -14,16 +14,163 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      merchants: {
+        Row: {
+          active: boolean
+          available_languages: string[]
+          category: string
+          created_at: string
+          id: string
+          name: string
+          native_language: string
+          owner_user_id: string | null
+          slug: string
+        }
+        Insert: {
+          active?: boolean
+          available_languages?: string[]
+          category?: string
+          created_at?: string
+          id?: string
+          name: string
+          native_language?: string
+          owner_user_id?: string | null
+          slug: string
+        }
+        Update: {
+          active?: boolean
+          available_languages?: string[]
+          category?: string
+          created_at?: string
+          id?: string
+          name?: string
+          native_language?: string
+          owner_user_id?: string | null
+          slug?: string
+        }
+        Relationships: []
+      }
+      translation_sessions: {
+        Row: {
+          client_hash: string | null
+          created_at: string
+          duration_seconds: number
+          ended_at: string | null
+          id: string
+          last_heartbeat_at: string
+          merchant_id: string | null
+          public_room_id: string
+          source_language: string
+          started_at: string
+          status: string
+          target_language: string
+        }
+        Insert: {
+          client_hash?: string | null
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string | null
+          id?: string
+          last_heartbeat_at?: string
+          merchant_id?: string | null
+          public_room_id?: string
+          source_language?: string
+          started_at?: string
+          status?: string
+          target_language: string
+        }
+        Update: {
+          client_hash?: string | null
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string | null
+          id?: string
+          last_heartbeat_at?: string
+          merchant_id?: string | null
+          public_room_id?: string
+          source_language?: string
+          started_at?: string
+          status?: string
+          target_language?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "translation_sessions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usage_daily: {
+        Row: {
+          date: string
+          duration_seconds: number
+          id: string
+          merchant_id: string | null
+          session_count: number
+        }
+        Insert: {
+          date?: string
+          duration_seconds?: number
+          id?: string
+          merchant_id?: string | null
+          session_count?: number
+        }
+        Update: {
+          date?: string
+          duration_seconds?: number
+          id?: string
+          merchant_id?: string | null
+          session_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_daily_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "merchant"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +297,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "merchant"],
+    },
   },
 } as const
