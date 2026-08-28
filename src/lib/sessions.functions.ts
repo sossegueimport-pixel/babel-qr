@@ -1,0 +1,155 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequestIP } from "@tanstack/react-start/server";
+import { LANGUAGES, NATIVE_LANGUAGE } from "./languages";
+import { logEvent } from "./logging";
+
+export const getMerchantBySlug = createServerFn({ method: "GET" })
+  .inputValidator((data: { slug: string }) => ({ slug: String(data?.slug ?? "").slice(0, 80) }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: merchant } = await supabaseAdmin
+      .from("merchants")
+      .select("id, name, slug, category, native_language, available_languages")
+      .eq("slug", data.slug)
+      .eq("active", true)
+      .maybeSingle();
+    if (!merchant) return null;
+    return {
+      id: merchant.id,
+      name: merchant.name,
+      slug: merchant.slug,
+      category: merchant.category,
+      nativeLanguage: merchant.native_language,
+      availableLanguages: merchant.available_languages,
+    };
+  });
+
+export const createSession = createServerFn({ method: "POST" })
+  .inputValidator((data: { merchantSlug?: string | null; targetLanguage: string; sourceLanguage?: string }) => {
+    const target = String(data?.targetLanguage ?? "");
+    if (!LANGUAGES.some((l) => l.code === target && l.enabled)) {
+      throw new Error("Idioma não suportado.");
+    }
+    const source = String(data?.sourceLanguage ?? NATIVE_LANGUAGE);
+    if (!LANGUAGES.some((l) => l.code === source && l.enabled)) {
+      throw new Error("Idioma não suportado.");
+    }
+    return {
+      merchantSlug: data?.merchantSlug ? String(data.merchantSlug).slice(0, 80) : null,
+      targetLanguage: target,
+      sourceLanguage: source,
+    };
+  })
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR } = await import(
+      "./sessions.server"
+    );
+
+    await reapSessions(supabaseAdmin);
+
+    let ip = "unknown";
+    try {
+      ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
+    } catch {
+      ip = "unknown";
+    }
+    const clientHash = await hashClient(ip);
+
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count } = await supabaseAdmin
+      .from("translation_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("client_hash", clientHash)
+      .gte("created_at", since);
+
+    if ((count ?? 0) >= RATE_LIMIT_PER_HOUR) {
+      logEvent("SESSION_RATE_LIMITED", {});
+      throw new Error("Muitas sessões iniciadas. Aguarde alguns minutos e tente novamente.");
+    }
+
+    let merchantId: string | null = null;
+    if (data.merchantSlug) {
+      const { data: merchant } = await supabaseAdmin
+        .from("merchants")
+        .select("id")
+        .eq("slug", data.merchantSlug)
+        .eq("active", true)
+        .maybeSingle();
+      merchantId = merchant?.id ?? null;
+    }
+
+    const { data: session, error } = await supabaseAdmin
+      .from("translation_sessions")
+      .insert({
+        merchant_id: merchantId,
+        source_language: data.sourceLanguage,
+        target_language: data.targetLanguage,
+        client_hash: clientHash,
+        status: "active",
+      })
+      .select("id, public_room_id, merchant_id, source_language, target_language, status")
+      .single();
+
+    if (error || !session) {
+      logEvent("AZURE_ERROR", { reason: "session_insert_failed" });
+      throw new Error("Não foi possível iniciar a tradução neste momento. Tente novamente.");
+    }
+
+    logEvent("SESSION_CREATED", {
+      sessionId: session.id,
+      merchantId,
+      target: data.targetLanguage,
+    });
+
+    return {
+      sessionId: session.id,
+      publicRoomId: session.public_room_id,
+      merchantId: session.merchant_id,
+      sourceLanguage: session.source_language,
+      targetLanguage: session.target_language,
+      status: "active" as const,
+      maxSessionMinutes: maxSessionMinutes(),
+    };
+  });
+
+export const heartbeatSession = createServerFn({ method: "POST" })
+  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "") }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { maxSessionMinutes, closeSession } = await import("./sessions.server");
+
+    const { data: session } = await supabaseAdmin
+      .from("translation_sessions")
+      .select("id, started_at, status")
+      .eq("id", data.sessionId)
+      .maybeSingle();
+
+    if (!session || session.status !== "active") {
+      return { active: false, elapsedSeconds: 0, reason: "ended" as const };
+    }
+
+    const elapsed = Math.round((Date.now() - new Date(session.started_at).getTime()) / 1000);
+    const limit = maxSessionMinutes() * 60;
+
+    if (elapsed >= limit) {
+      await closeSession(supabaseAdmin, session.id, "timeout");
+      return { active: false, elapsedSeconds: limit, reason: "timeout" as const };
+    }
+
+    await supabaseAdmin
+      .from("translation_sessions")
+      .update({ last_heartbeat_at: new Date().toISOString() })
+      .eq("id", session.id);
+
+    return { active: true, elapsedSeconds: elapsed, reason: null };
+  });
+
+export const endSession = createServerFn({ method: "POST" })
+  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "") }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { closeSession } = await import("./sessions.server");
+    const result = await closeSession(supabaseAdmin, data.sessionId, "ended");
+    return { durationSeconds: result?.durationSeconds ?? 0 };
+  });

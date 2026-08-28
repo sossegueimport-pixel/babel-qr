@@ -1,0 +1,27 @@
+export type LogEvent =
+  | "SESSION_CREATED"
+  | "SESSION_RATE_LIMITED"
+  | "AZURE_TOKEN_ISSUED"
+  | "AZURE_CONNECTION_STARTED"
+  | "AZURE_CONNECTION_ESTABLISHED"
+  | "MICROPHONE_STARTED"
+  | "TRANSLATION_STARTED"
+  | "TRANSLATION_STOPPED"
+  | "SESSION_HEARTBEAT"
+  | "SESSION_ENDED"
+  | "SESSION_TIMEOUT"
+  | "AZURE_ERROR"
+  | "AZURE_HEALTH_CHECK";
+
+const SENSITIVE = /(key|token|secret|password|authorization)/i;
+
+/** Log estruturado. Nunca registra chaves, tokens, áudio ou conteúdo de conversa. */
+export function logEvent(event: LogEvent, data: Record<string, unknown> = {}) {
+  const safe: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (SENSITIVE.test(k)) continue;
+    if (typeof v === "string" && v.length > 120) continue;
+    safe[k] = v;
+  }
+  console.log(JSON.stringify({ event, at: new Date().toISOString(), ...safe }));
+}
