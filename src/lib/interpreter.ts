@@ -84,8 +84,7 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
     if (!original) return;
 
     const detectedRaw =
-      e.result.properties?.getProperty(sdk.PropertyId.SpeechServiceConnection_AutoDetectSourceLanguageResult) ??
-      languageA;
+      sdk.AutoDetectSourceLanguageResult.fromResult(e.result)?.language || languageA;
     const detected = detectedRaw.toLowerCase().startsWith(shortCode(languageB).toLowerCase())
       ? languageB
       : languageA;
