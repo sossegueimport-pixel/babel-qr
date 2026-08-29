@@ -19,6 +19,8 @@ export interface PlanOffer {
   id: string;
   code: string;
   name: string;
+  kind: "monthly" | "pass";
+  durationHours: number | null;
   monthlyMinutes: number;
   dailyMinutes: number;
   maxSessionMinutes: number;
@@ -37,7 +39,9 @@ export const BillingService = {
   async listPlans(db: AnyClient, priceRegion: string, currency: string): Promise<PlanOffer[]> {
     const { data: plans } = await db
       .from("plans")
-      .select("id, code, name, monthly_minutes, daily_minutes, max_session_minutes, max_concurrent_sessions, sort_order")
+      .select(
+        "id, code, name, kind, duration_hours, monthly_minutes, daily_minutes, max_session_minutes, max_concurrent_sessions, sort_order",
+      )
       .eq("active", true)
       .order("sort_order");
 
@@ -54,6 +58,8 @@ export const BillingService = {
         id: p.id as string,
         code: p.code as string,
         name: p.name as string,
+        kind: (p.kind as "monthly" | "pass") ?? "monthly",
+        durationHours: (p.duration_hours as number | null) ?? null,
         monthlyMinutes: p.monthly_minutes as number,
         dailyMinutes: p.daily_minutes as number,
         maxSessionMinutes: p.max_session_minutes as number,
@@ -65,6 +71,7 @@ export const BillingService = {
       };
     });
   },
+
 
   async startCheckout(
     db: AnyClient,
