@@ -133,7 +133,9 @@ export async function closeSession(
 ) {
   const { data: session } = await db
     .from("translation_sessions")
-    .select("id, merchant_id, started_at, status, source_language, target_language")
+    .select(
+      "id, merchant_id, started_at, status, source_language, target_language, support_request_id",
+    )
     .eq("id", sessionId)
     .maybeSingle();
   if (!session || session.status !== "active") return null;
