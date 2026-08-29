@@ -1,0 +1,85 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageIntro, SitePage } from "@/components/site/SiteShell";
+import { COMPARISON, NICHES } from "@/lib/niches";
+
+const title = "Soluções por segmento — TalkGlobal";
+const description =
+  "Páginas dedicadas para quiosques, hotéis, motoristas e guias: como atender turista estrangeiro por QR Code em cada tipo de operação.";
+
+export const Route = createFileRoute("/solucoes")({
+  head: () => ({
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "Soluções TalkGlobal por segmento",
+          itemListElement: NICHES.map((n, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: n.title,
+            url: `https://talkglobal.com${n.route}`,
+          })),
+        }),
+      },
+    ],
+  }),
+  component: Solucoes,
+});
+
+function Solucoes() {
+  return (
+    <SitePage>
+      <PageIntro title="Soluções por segmento" subtitle={description} />
+
+      <section className="mx-auto max-w-5xl px-5 py-12">
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {NICHES.map((n) => (
+            <li key={n.slug} className="card-soft p-5">
+              <h2 className="text-lg font-bold">{n.title}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{n.intent}</p>
+              <Link to={n.route} className="mt-4 inline-flex text-sm font-medium underline">
+                {n.cta}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="border-t border-border/60 bg-muted/30">
+        <div className="mx-auto max-w-5xl px-5 py-12">
+          <h2 className="text-2xl font-bold">Alternativas x TalkGlobal</h2>
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="py-3 pr-4 font-semibold">O que o comerciante tenta fazer</th>
+                  <th className="py-3 pr-4 font-semibold">O problema que ele enfrenta</th>
+                  <th className="py-3 font-semibold">Como a TalkGlobal resolve</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON.map((row) => (
+                  <tr key={row.attempt} className="border-b border-border/60 align-top">
+                    <td className="py-3 pr-4 font-medium">{row.attempt}</td>
+                    <td className="py-3 pr-4 text-muted-foreground">{row.problem}</td>
+                    <td className="py-3 text-muted-foreground">{row.solution}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </SitePage>
+  );
+}

@@ -18,6 +18,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as ParaQuiosquesRouteImport } from './routes/para-quiosques'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -71,6 +72,11 @@ const ForTravelersRoute = ForTravelersRouteImport.update({
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParaQuiosquesRoute = ParaQuiosquesRouteImport.update({
+  id: '/para-quiosques',
+  path: '/para-quiosques',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/para-quiosques': typeof ParaQuiosquesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/para-quiosques': typeof ParaQuiosquesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/para-quiosques': typeof ParaQuiosquesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/for-business'
     | '/for-travelers'
     | '/how-it-works'
+    | '/para-quiosques'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/for-business'
     | '/for-travelers'
     | '/how-it-works'
+    | '/para-quiosques'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/for-business'
     | '/for-travelers'
     | '/how-it-works'
+    | '/para-quiosques'
     | '/pricing'
     | '/privacy'
     | '/terms'
@@ -260,6 +272,7 @@ export interface RootRouteChildren {
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  ParaQuiosquesRoute: typeof ParaQuiosquesRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/para-quiosques': {
+      id: '/para-quiosques'
+      path: '/para-quiosques'
+      fullPath: '/para-quiosques'
+      preLoaderRoute: typeof ParaQuiosquesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -440,6 +460,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
   HowItWorksRoute: HowItWorksRoute,
+  ParaQuiosquesRoute: ParaQuiosquesRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
