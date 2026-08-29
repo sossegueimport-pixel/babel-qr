@@ -127,8 +127,9 @@ export function TranslationSession({
     setState("connecting");
     try {
       const session = await create({
-        data: { merchantSlug, targetLanguage, sourceLanguage },
+        data: { merchantSlug, targetLanguage, sourceLanguage, demoCode, demoToken },
       });
+
       sessionIdRef.current = session.sessionId;
 
       const auth = await token({ data: { sessionId: session.sessionId } });
