@@ -19,6 +19,7 @@ import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as QCodeRouteImport } from './routes/q.$code'
@@ -75,6 +76,11 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/q/$code': typeof QCodeRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/q/$code': typeof QCodeRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/q/$code': typeof QCodeRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/for-travelers'
     | '/how-it-works'
     | '/pricing'
+    | '/privacy'
     | '/admin'
     | '/painel'
     | '/q/$code'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/for-travelers'
     | '/how-it-works'
     | '/pricing'
+    | '/privacy'
     | '/admin'
     | '/painel'
     | '/q/$code'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/for-travelers'
     | '/how-it-works'
     | '/pricing'
+    | '/privacy'
     | '/_authenticated/admin'
     | '/_authenticated/painel'
     | '/q/$code'
@@ -225,6 +237,7 @@ export interface RootRouteChildren {
   ForTravelersRoute: typeof ForTravelersRoute
   HowItWorksRoute: typeof HowItWorksRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
   ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRoute
@@ -303,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -372,6 +392,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForTravelersRoute: ForTravelersRoute,
   HowItWorksRoute: HowItWorksRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,
   ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRoute,
