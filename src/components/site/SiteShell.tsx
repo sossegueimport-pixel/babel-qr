@@ -118,8 +118,14 @@ export function SiteFooter() {
             <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
             <li><Link to="/pricing">{t("nav.pricing")}</Link></li>
             <li><Link to="/demo">{t("demo.title")}</Link></li>
+            <li><Link to="/solucoes">Soluções por segmento</Link></li>
+            <li><Link to="/para-quiosques">Quiosques e praia</Link></li>
+            <li><Link to="/para-hoteis">Hotéis e pousadas</Link></li>
+            <li><Link to="/para-motoristas">Motoristas e transfer</Link></li>
+            <li><Link to="/para-guias">Guias de turismo</Link></li>
           </ul>
         </div>
+
         <div>
           <p className="text-sm font-semibold">{t("footer.company")}</p>
           <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
