@@ -42,7 +42,7 @@ export const createSession = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR } = await import(
+    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } = await import(
       "./sessions.server"
     );
 
