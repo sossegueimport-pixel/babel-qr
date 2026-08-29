@@ -17,11 +17,16 @@ export function TranslationSession({
   merchantSlug,
   sourceLanguage,
   targetLanguage,
+  demoCode = null,
+  demoToken = null,
 }: {
   merchantSlug: string | null;
   sourceLanguage: string;
   targetLanguage: string;
+  demoCode?: string | null;
+  demoToken?: string | null;
 }) {
+
   const create = useServerFn(createSession);
   const token = useServerFn(getAzureToken);
   const beat = useServerFn(heartbeatSession);
@@ -122,8 +127,9 @@ export function TranslationSession({
     setState("connecting");
     try {
       const session = await create({
-        data: { merchantSlug, targetLanguage, sourceLanguage },
+        data: { merchantSlug, targetLanguage, sourceLanguage, demoCode, demoToken },
       });
+
       sessionIdRef.current = session.sessionId;
 
       const auth = await token({ data: { sessionId: session.sessionId } });

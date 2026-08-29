@@ -67,8 +67,42 @@ function Pricing() {
           <p className="mt-8 text-muted-foreground">{t("pricing.empty")}</p>
         )}
 
+        {(data?.plans ?? [])
+          .filter((plan) => plan.kind === "pass")
+          .map((plan) => (
+            <article
+              key={plan.id}
+              className="card-soft mt-8 grid gap-3 border-2 border-primary p-6 md:grid-cols-[1fr_auto] md:items-center"
+            >
+              <div className="grid gap-2">
+                <span className="w-fit rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">
+                  {locale.startsWith("pt") ? "Comece sem assinatura" : "Start without a subscription"}
+                </span>
+                <h2 className="font-display text-2xl font-extrabold">{plan.name}</h2>
+                <p className="text-muted-foreground">
+                  {locale.startsWith("pt")
+                    ? `Acesso por ${plan.durationHours ?? 24}h, com ${plan.monthlyMinutes} minutos incluídos e até ${plan.maxSessionMinutes} minutos por atendimento.`
+                    : `${plan.durationHours ?? 24}h of access, ${plan.monthlyMinutes} minutes included, up to ${plan.maxSessionMinutes} minutes per conversation.`}
+                </p>
+              </div>
+              <div className="grid gap-2 md:justify-items-end">
+                <p className="text-3xl font-extrabold">
+                  {money(plan.amountCents, plan.currency, locale)}
+                  <span className="text-base font-medium text-muted-foreground">
+                    {locale.startsWith("pt") ? " / 24h" : " / 24h"}
+                  </span>
+                </p>
+                <Link to="/auth" className="btn-base btn-primary">
+                  {t("pricing.cta")}
+                </Link>
+              </div>
+            </article>
+          ))}
+
         <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {(data?.plans ?? []).map((plan) => (
+          {(data?.plans ?? [])
+            .filter((plan) => plan.kind !== "pass")
+            .map((plan) => (
             <article key={plan.id} className="card-soft flex flex-col gap-3 p-6">
               <h2 className="font-display text-xl font-extrabold">{plan.name}</h2>
               <p className="text-3xl font-extrabold">
@@ -91,6 +125,7 @@ function Pricing() {
         </div>
 
         <p className="mt-8 text-sm text-muted-foreground">{t("traveler.free")}</p>
+
       </section>
     </SitePage>
   );

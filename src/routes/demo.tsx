@@ -1,61 +1,145 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { QRCodeCanvas } from "qrcode.react";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { TranslationSession } from "@/components/TranslationSession";
-import { NATIVE_LANGUAGE } from "@/lib/languages";
+import { createDemoRoom } from "@/lib/demo.functions";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
     meta: [
-      { title: "Testar tradução em tempo real — Falaí" },
+      { title: "Demonstração com dois dispositivos — Talk Global" },
       {
         name: "description",
         content:
-          "Teste gratuitamente a tradução de voz em tempo real entre português, inglês e espanhol. Sem cadastro.",
+          "Simule uma conversa real: um QR Code para o turista, outro para o comerciante. Tradução de voz em tempo real, com limites de uso da demonstração.",
       },
-      { property: "og:title", content: "Testar tradução em tempo real — Falaí" },
+      { property: "og:title", content: "Demonstração com dois dispositivos — Talk Global" },
       {
         property: "og:description",
-        content: "Escolha os idiomas, permita o microfone e fale. A tradução sai em voz alta.",
+        content: "Dois papéis, dois dispositivos: comerciante fala português, turista ouve no seu idioma.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: DemoPage,
 });
 
+type Room = Awaited<ReturnType<typeof createDemoRoom>>;
+
 function DemoPage() {
-  const [target, setTarget] = useState("en-US");
+  const open = useServerFn(createDemoRoom);
+  const [guestLanguage, setGuestLanguage] = useState("en-US");
+  const [room, setRoom] = useState<Room | null>(null);
+  const [origin, setOrigin] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  async function newRoom() {
+    setLoading(true);
+    setError(null);
+    try {
+      setRoom(await open({ data: { guestLanguage } }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível abrir a demonstração.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const hostUrl = room ? `${origin}/demo/${room.code}?t=${room.hostToken}` : "";
+  const guestUrl = room ? `${origin}/demo/${room.code}?t=${room.guestToken}` : "";
 
   return (
     <main className="surface-gradient min-h-screen">
-      <div className="mx-auto max-w-xl px-5 py-10">
+      <div className="mx-auto max-w-4xl px-5 py-10">
         <Link to="/" className="text-sm font-semibold text-primary">
           ← Voltar
         </Link>
-        <h1 className="mt-4 text-3xl font-extrabold">Tradução em tempo real</h1>
+        <h1 className="mt-4 font-display text-3xl font-extrabold">
+          Demonstração — conversa entre dois dispositivos
+        </h1>
         <p className="mt-2 text-muted-foreground">
-          Idioma que estou falando: <strong className="text-foreground">Português</strong>. O sistema
-          identifica automaticamente quando alguém responde no outro idioma.
+          A demonstração tem dois papéis distintos: o <strong>comerciante</strong> fala português e o{" "}
+          <strong>turista</strong> ouve e responde no idioma dele. Cada papel abre em um dispositivo.
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Estes QR Codes são apenas de teste, temporários e com minutos limitados. O QR Code
+          operacional do estabelecimento é permanente e é criado no painel do comerciante.
         </p>
 
-        <div className="mt-6 grid gap-6">
-          <div className="card-soft p-5">
-            <LanguageSelector
-              label="Idioma que quero ouvir"
-              value={target}
-              onChange={setTarget}
-              options={["en-US", "es-ES"]}
-            />
-          </div>
-
-          <TranslationSession
-            key={target}
-            merchantSlug={null}
-            sourceLanguage={NATIVE_LANGUAGE}
-            targetLanguage={target}
+        <div className="card-soft mt-6 grid gap-4 p-5">
+          <LanguageSelector
+            label="Idioma do turista na demonstração"
+            value={guestLanguage}
+            onChange={setGuestLanguage}
+            options={["en-US", "es-ES"]}
           />
+          <button type="button" onClick={newRoom} disabled={loading} className="btn-base btn-primary">
+            {loading ? "ABRINDO..." : room ? "GERAR NOVA DEMONSTRAÇÃO" : "INICIAR DEMONSTRAÇÃO"}
+          </button>
+          {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
         </div>
+
+        {room && (
+          <>
+            <div className="mt-8 grid gap-6 md:grid-cols-2">
+              <QrPanel
+                emoji="📱"
+                title="QR DEMO — TURISTA"
+                hint="Escaneie no celular do turista para entrar na conversa."
+                url={guestUrl}
+              />
+              <QrPanel
+                emoji="💻"
+                title="QR DEMO — COMERCIANTE"
+                hint="Abra no dispositivo do atendimento. Na operação real, basta estar disponível no painel."
+                url={hostUrl}
+              />
+            </div>
+
+            <div className="card-soft mt-6 grid gap-2 p-5 text-sm">
+              <p className="font-semibold">Limites desta demonstração</p>
+              <p className="text-muted-foreground">
+                Até {room.maxSessionMinutes} minutos por sessão, com limite diário por dispositivo e por
+                IP validado no servidor. Os limites são configurados pelo administrador.
+              </p>
+              <p className="text-muted-foreground">
+                Sala válida até {new Date(room.expiresAt).toLocaleTimeString()}.
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </main>
+  );
+}
+
+function QrPanel({
+  emoji,
+  title,
+  hint,
+  url,
+}: {
+  emoji: string;
+  title: string;
+  hint: string;
+  url: string;
+}) {
+  return (
+    <article className="card-soft grid justify-items-center gap-3 p-5 text-center">
+      <p className="font-display text-lg font-extrabold">
+        <span aria-hidden>{emoji}</span> {title}
+      </p>
+      <p className="text-sm text-muted-foreground">{hint}</p>
+      {url && <QRCodeCanvas value={url} size={190} level="M" includeMargin />}
+      <a href={url} className="btn-base btn-secondary w-full">
+        ABRIR NESTE DISPOSITIVO
+      </a>
+      <p className="break-all text-xs text-muted-foreground">{url}</p>
+    </article>
   );
 }

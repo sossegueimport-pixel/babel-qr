@@ -25,7 +25,13 @@ export const getMerchantBySlug = createServerFn({ method: "GET" })
   });
 
 export const createSession = createServerFn({ method: "POST" })
-  .inputValidator((data: { merchantSlug?: string | null; targetLanguage: string; sourceLanguage?: string }) => {
+  .inputValidator((data: {
+    merchantSlug?: string | null;
+    targetLanguage: string;
+    sourceLanguage?: string;
+    demoCode?: string | null;
+    demoToken?: string | null;
+  }) => {
     const target = String(data?.targetLanguage ?? "");
     if (!LANGUAGES.some((l) => l.code === target && l.enabled)) {
       throw new Error("Idioma não suportado.");
@@ -38,8 +44,11 @@ export const createSession = createServerFn({ method: "POST" })
       merchantSlug: data?.merchantSlug ? String(data.merchantSlug).slice(0, 80) : null,
       targetLanguage: target,
       sourceLanguage: source,
+      demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+      demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
     };
   })
+
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } = await import(
@@ -84,6 +93,24 @@ export const createSession = createServerFn({ method: "POST" })
       }
     }
 
+    // Sem estabelecimento = demonstração: só entra com sala válida e dentro do orçamento.
+    if (!merchantId) {
+      const { resolveDemoRoom, assertDemoAllowed } = await import("./demo.server");
+      const resolved = data.demoCode && data.demoToken
+        ? await resolveDemoRoom(supabaseAdmin, data.demoCode, data.demoToken)
+        : null;
+      if (!resolved) {
+        throw new Error("Demonstração expirada. Gere um novo QR Code de demonstração.");
+      }
+      const demoLimits = await assertDemoAllowed(supabaseAdmin, { clientHash, room: resolved.room });
+      sessionLimitMinutes = Math.min(sessionLimitMinutes, demoLimits.maxSessionMinutes);
+      await supabaseAdmin
+        .from("demo_rooms")
+        .update({ sessions_used: resolved.room.sessions_used + 1 })
+        .eq("id", resolved.room.id);
+    }
+
+
     const { data: session, error } = await supabaseAdmin
       .from("translation_sessions")
       .insert({
@@ -126,7 +153,7 @@ export const heartbeatSession = createServerFn({ method: "POST" })
 
     const { data: session } = await supabaseAdmin
       .from("translation_sessions")
-      .select("id, started_at, status")
+      .select("id, started_at, status, merchant_id")
       .eq("id", data.sessionId)
       .maybeSingle();
 
@@ -135,7 +162,14 @@ export const heartbeatSession = createServerFn({ method: "POST" })
     }
 
     const elapsed = Math.round((Date.now() - new Date(session.started_at).getTime()) / 1000);
-    const limit = maxSessionMinutes() * 60;
+    let limitMinutes = maxSessionMinutes();
+    if (!session.merchant_id) {
+      const { getDemoLimits } = await import("./demo.server");
+      const demo = await getDemoLimits(supabaseAdmin);
+      limitMinutes = Math.min(limitMinutes, demo.maxSessionMinutes);
+    }
+    const limit = limitMinutes * 60;
+
 
     if (elapsed >= limit) {
       await closeSession(supabaseAdmin, session.id, "timeout");
