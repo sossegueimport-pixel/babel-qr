@@ -1,0 +1,108 @@
+import { Link } from "@tanstack/react-router";
+import { COMPARISON, type Niche } from "@/lib/niches";
+
+export function NichePageView({ niche }: { niche: Niche }) {
+  return (
+    <>
+      <section className="surface-gradient border-b border-border/60">
+        <div className="mx-auto max-w-4xl px-5 py-14">
+          <p className="font-display text-sm font-bold uppercase tracking-widest text-primary">
+            {niche.title}
+          </p>
+          <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{niche.h1}</h1>
+          <p className="mt-4 text-lg text-muted-foreground">{niche.metaDescription}</p>
+          <div className="mt-8 grid max-w-md gap-3 sm:grid-cols-2">
+            <Link to="/auth" className="btn-base btn-primary w-full">
+              {niche.cta}
+            </Link>
+            <Link to="/demo" className="btn-base btn-secondary w-full">
+              Testar a demonstração
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-5 py-12">
+        <h2 className="text-2xl font-bold">{niche.intent}</h2>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <article className="card-soft p-5">
+            <h3 className="font-bold">{niche.pain.heading}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{niche.pain.body}</p>
+          </article>
+          <article className="card-soft p-5">
+            <h3 className="font-bold">{niche.solution.heading}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{niche.solution.body}</p>
+          </article>
+          <article className="card-soft p-5">
+            <h3 className="font-bold">{niche.value.heading}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{niche.value.body}</p>
+          </article>
+        </div>
+
+        <ul className="mt-6 flex flex-wrap gap-2">
+          {niche.solution.keywords.map((k) => (
+            <li
+              key={k}
+              className="rounded-full border border-border bg-muted/40 px-3 py-1.5 text-sm text-muted-foreground"
+            >
+              {k}
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-8 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
+          Quem paga é o estabelecimento, por passe diário ou plano mensal. O turista nunca paga e
+          não precisa instalar nenhum aplicativo.{" "}
+          <Link to="/pricing" className="underline">
+            Ver preços
+          </Link>
+          .
+        </p>
+      </section>
+
+      <section className="border-y border-border/60 bg-muted/30">
+        <div className="mx-auto max-w-5xl px-5 py-12">
+          <h2 className="text-2xl font-bold">Alternativas x TalkGlobal</h2>
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="py-3 pr-4 font-semibold">O que o comerciante tenta fazer</th>
+                  <th className="py-3 pr-4 font-semibold">O problema que ele enfrenta</th>
+                  <th className="py-3 font-semibold">Como a TalkGlobal resolve</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON.map((row) => (
+                  <tr key={row.attempt} className="border-b border-border/60 align-top">
+                    <td className="py-3 pr-4 font-medium">{row.attempt}</td>
+                    <td className="py-3 pr-4 text-muted-foreground">{row.problem}</td>
+                    <td className="py-3 text-muted-foreground">{row.solution}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-3xl px-5 py-12">
+        <h2 className="text-2xl font-bold">Perguntas frequentes</h2>
+        <dl className="mt-6 grid gap-4">
+          {niche.faq.map((f) => (
+            <div key={f.q} className="card-soft p-5">
+              <dt className="font-bold">{f.q}</dt>
+              <dd className="mt-2 text-sm text-muted-foreground">{f.a}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-10">
+          <Link to="/auth" className="btn-base btn-primary inline-flex px-8">
+            {niche.cta}
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+}
