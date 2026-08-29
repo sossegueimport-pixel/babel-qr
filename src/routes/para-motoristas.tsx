@@ -15,10 +15,9 @@ export const Route = createFileRoute("/para-motoristas")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    scripts: nicheJsonLd(niche).map((ld) => ({
-      type: "application/ld+json",
-      children: JSON.stringify(ld),
-    })),
+    scripts: [
+      { type: "application/ld+json", children: JSON.stringify(nicheJsonLd(niche)) },
+    ],
   }),
   component: () => (
     <SitePage>

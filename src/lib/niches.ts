@@ -237,9 +237,10 @@ export const COMPARISON: { attempt: string; problem: string; solution: string }[
 ];
 
 export function nicheJsonLd(niche: Niche, origin = "https://talkglobal.com") {
-  return [
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
     {
-      "@context": "https://schema.org",
       "@type": "Service",
       name: `TalkGlobal — ${niche.title}`,
       serviceType: niche.serviceType,
@@ -259,7 +260,6 @@ export function nicheJsonLd(niche: Niche, origin = "https://talkglobal.com") {
       },
     },
     {
-      "@context": "https://schema.org",
       "@type": "FAQPage",
       mainEntity: niche.faq.map((f) => ({
         "@type": "Question",
@@ -267,5 +267,6 @@ export function nicheJsonLd(niche: Niche, origin = "https://talkglobal.com") {
         acceptedAnswer: { "@type": "Answer", text: f.a },
       })),
     },
-  ];
+    ],
+  };
 }
