@@ -170,7 +170,27 @@ export const BillingService = {
     if (!payment) return { updated: false };
 
     const now = new Date();
-    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    // Passe diário expira pela duração do plano; assinatura mensal por 30 dias.
+    let durationHours = 30 * 24;
+    if (payment.subscription_id) {
+      const { data: sub } = await db
+        .from("merchant_subscriptions")
+        .select("plan_id")
+        .eq("id", payment.subscription_id)
+        .maybeSingle();
+      if (sub?.plan_id) {
+        const { data: planRow } = await db
+          .from("plans")
+          .select("kind, duration_hours")
+          .eq("id", sub.plan_id)
+          .maybeSingle();
+        if (planRow?.kind === "pass" && planRow?.duration_hours) {
+          durationHours = planRow.duration_hours as number;
+        }
+      }
+    }
+    const periodEnd = new Date(now.getTime() + durationHours * 60 * 60 * 1000);
+
 
     await db
       .from("payments")
