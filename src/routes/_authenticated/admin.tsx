@@ -1,7 +1,93 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAdminOverview, endAllSessions, isAdmin } from "@/lib/admin.functions";
+import {
+  getAdminOverview,
+  endAllSessions,
+  isAdmin,
+  getDemoSettings,
+  updateDemoSettings,
+} from "@/lib/admin.functions";
 import { getAzureHealth } from "@/lib/azure.functions";
+
+type DemoLimits = Awaited<ReturnType<typeof getDemoSettings>>;
+
+const DEMO_FIELDS: Array<{ key: keyof Omit<DemoLimits, "enabled">; label: string }> = [
+  { key: "maxSessionMinutes", label: "Minutos por sessão" },
+  { key: "maxSessionsPerDevice", label: "Sessões por dispositivo" },
+  { key: "maxSessionsPerIp", label: "Sessões por IP (24h)" },
+  { key: "maxMinutesPerDay", label: "Minutos por dia (por IP)" },
+  { key: "maxConcurrentSessions", label: "Sessões simultâneas" },
+];
+
+function DemoSettingsCard({ enabled }: { enabled: boolean }) {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["demo-settings"],
+    queryFn: () => getDemoSettings(),
+    enabled,
+  });
+  const [form, setForm] = useState<DemoLimits | null>(null);
+  useEffect(() => {
+    if (data) setForm(data);
+  }, [data]);
+
+  const save = useMutation({
+    mutationFn: (values: DemoLimits) => updateDemoSettings({ data: values }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["demo-settings"] }),
+  });
+
+  if (!form) return null;
+
+  return (
+    <div className="card-soft mt-5 p-5">
+      <h2 className="text-lg font-bold">Orçamento da demonstração</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Limites validados no servidor. A demo pública nunca é acesso ilimitado ao Azure.
+      </p>
+
+      <label className="mt-4 flex items-center gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={form.enabled}
+          onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
+        />
+        Demonstração pública ativa
+      </label>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {DEMO_FIELDS.map((f) => (
+          <label key={f.key} className="grid gap-1 text-sm">
+            <span className="text-muted-foreground">{f.label}</span>
+            <input
+              type="number"
+              min={1}
+              value={form[f.key]}
+              onChange={(e) => setForm({ ...form, [f.key]: Number(e.target.value) })}
+              className="rounded-md border border-border bg-background px-3 py-2"
+            />
+          </label>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => save.mutate(form)}
+        disabled={save.isPending}
+        className="btn-base btn-primary mt-4 w-full"
+      >
+        {save.isPending ? "SALVANDO..." : "SALVAR LIMITES DA DEMO"}
+      </button>
+      {save.isError && (
+        <p className="mt-2 text-sm text-destructive">
+          {save.error instanceof Error ? save.error.message : "Não foi possível salvar."}
+        </p>
+      )}
+      {save.isSuccess && <p className="mt-2 text-sm text-muted-foreground">Limites atualizados.</p>}
+    </div>
+  );
+}
+
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
