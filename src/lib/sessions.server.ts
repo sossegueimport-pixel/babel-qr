@@ -23,6 +23,82 @@ type AnyClient = {
   from: (t: string) => any;
 };
 
+export interface PlanLimits {
+  monthlyMinutes: number;
+  dailyMinutes: number;
+  maxSessionMinutes: number;
+  maxConcurrentSessions: number;
+}
+
+const TRIAL_LIMITS: PlanLimits = {
+  monthlyMinutes: 60,
+  dailyMinutes: 20,
+  maxSessionMinutes: DEFAULT_MAX_SESSION_MINUTES,
+  maxConcurrentSessions: 1,
+};
+
+/** Limites do plano ativo do estabelecimento; sem assinatura ativa, limites de teste. */
+export async function planLimitsFor(db: AnyClient, merchantId: string): Promise<PlanLimits> {
+  const { data: sub } = await db
+    .from("merchant_subscriptions")
+    .select("plan_id, status")
+    .eq("merchant_id", merchantId)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!sub?.plan_id) return TRIAL_LIMITS;
+
+  const { data: plan } = await db
+    .from("plans")
+    .select("monthly_minutes, daily_minutes, max_session_minutes, max_concurrent_sessions")
+    .eq("id", sub.plan_id)
+    .maybeSingle();
+  if (!plan) return TRIAL_LIMITS;
+
+  return {
+    monthlyMinutes: plan.monthly_minutes,
+    dailyMinutes: plan.daily_minutes,
+    maxSessionMinutes: plan.max_session_minutes,
+    maxConcurrentSessions: plan.max_concurrent_sessions,
+  };
+}
+
+/** Verifica cota mensal, diária e sessões simultâneas antes de abrir uma sessão. */
+export async function assertWithinPlan(db: AnyClient, merchantId: string): Promise<PlanLimits> {
+  const limits = await planLimitsFor(db, merchantId);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const { data: rows } = await db
+    .from("usage_daily")
+    .select("date, duration_seconds")
+    .eq("merchant_id", merchantId)
+    .gte("date", monthStart);
+
+  const monthSeconds = (rows ?? []).reduce((a: number, r: any) => a + r.duration_seconds, 0);
+  const todaySeconds = (rows ?? []).find((r: any) => r.date === today)?.duration_seconds ?? 0;
+
+  if (monthSeconds / 60 >= limits.monthlyMinutes) {
+    throw new Error("Este estabelecimento atingiu o limite mensal de tradução do plano.");
+  }
+  if (todaySeconds / 60 >= limits.dailyMinutes) {
+    throw new Error("Este estabelecimento atingiu o limite diário de tradução do plano.");
+  }
+
+  const { count } = await db
+    .from("translation_sessions")
+    .select("id", { count: "exact", head: true })
+    .eq("merchant_id", merchantId)
+    .eq("status", "active");
+
+  if ((count ?? 0) >= limits.maxConcurrentSessions) {
+    throw new Error("Todos os atendimentos deste estabelecimento estão ocupados. Tente em instantes.");
+  }
+
+  return limits;
+}
+
 /** Encerra sessões abandonadas (sem heartbeat) ou que estouraram o limite. */
 export async function reapSessions(db: AnyClient) {
   const limitMs = maxSessionMinutes() * 60 * 1000;
