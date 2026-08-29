@@ -23,6 +23,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
@@ -97,6 +98,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const DemoCodeRoute = DemoCodeRouteImport.update({
+  id: '/$code',
+  path: '/$code',
+  getParentRoute: () => DemoRoute,
+} as any)
 const QCodeRoute = QCodeRouteImport.update({
   id: '/q/$code',
   path: '/q/$code',
@@ -123,7 +129,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
-  '/demo': typeof DemoRoute
+  '/demo': typeof DemoRouteWithChildren
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
@@ -142,7 +149,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
-  '/demo': typeof DemoRoute
+  '/demo': typeof DemoRouteWithChildren
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
@@ -163,7 +171,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
-  '/demo': typeof DemoRoute
+  '/demo': typeof DemoRouteWithChildren
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/painel'
+    | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
     | '/api/public/webhooks/efi'
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/painel'
+    | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
     | '/api/public/webhooks/efi'
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/painel'
+    | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
     | '/api/public/webhooks/efi'
@@ -244,7 +256,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
-  DemoRoute: typeof DemoRoute
+  DemoRoute: typeof DemoRouteWithChildren
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
   HowItWorksRoute: typeof HowItWorksRoute
@@ -357,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/demo/$code': {
+      id: '/demo/$code'
+      path: '/$code'
+      fullPath: '/demo/$code'
+      preLoaderRoute: typeof DemoCodeRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/q/$code': {
       id: '/q/$code'
       path: '/q/$code'
@@ -401,13 +420,23 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface DemoRouteChildren {
+  DemoCodeRoute: typeof DemoCodeRoute
+}
+
+const DemoRouteChildren: DemoRouteChildren = {
+  DemoCodeRoute: DemoCodeRoute,
+}
+
+const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
-  DemoRoute: DemoRoute,
+  DemoRoute: DemoRouteWithChildren,
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
   HowItWorksRoute: HowItWorksRoute,
