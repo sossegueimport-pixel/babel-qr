@@ -27,6 +27,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
@@ -123,6 +124,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAtendimentoRoute =
+  AuthenticatedAtendimentoRouteImport.update({
+    id: '/atendimento',
+    path: '/atendimento',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -172,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
@@ -197,6 +205,7 @@ export interface FileRoutesByTo {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
@@ -224,6 +233,7 @@ export interface FileRoutesById {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/admin'
+    | '/atendimento'
     | '/painel'
     | '/demo/$code'
     | '/q/$code'
@@ -276,6 +287,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/admin'
+    | '/atendimento'
     | '/painel'
     | '/demo/$code'
     | '/q/$code'
@@ -302,6 +314,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/atendimento'
     | '/_authenticated/painel'
     | '/demo/$code'
     | '/q/$code'
@@ -462,6 +475,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/atendimento': {
+      id: '/_authenticated/atendimento'
+      path: '/atendimento'
+      fullPath: '/atendimento'
+      preLoaderRoute: typeof AuthenticatedAtendimentoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -509,11 +529,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAtendimentoRoute: typeof AuthenticatedAtendimentoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAtendimentoRoute: AuthenticatedAtendimentoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
 }
 
