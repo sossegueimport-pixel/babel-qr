@@ -17,11 +17,16 @@ export function TranslationSession({
   merchantSlug,
   sourceLanguage,
   targetLanguage,
+  demoCode = null,
+  demoToken = null,
 }: {
   merchantSlug: string | null;
   sourceLanguage: string;
   targetLanguage: string;
+  demoCode?: string | null;
+  demoToken?: string | null;
 }) {
+
   const create = useServerFn(createSession);
   const token = useServerFn(getAzureToken);
   const beat = useServerFn(heartbeatSession);
