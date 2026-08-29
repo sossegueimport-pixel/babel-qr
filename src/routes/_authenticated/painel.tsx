@@ -40,7 +40,7 @@ function PainelPage() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("restaurante");
   const [country, setCountry] = useState("BR");
-  const [tab, setTab] = useState<"qr" | "uso" | "plano">("qr");
+  const [tab, setTab] = useState<"qr" | "equipe" | "uso" | "plano">("qr");
 
   const { data: merchant, isLoading } = useQuery({
     queryKey: ["my-merchant"],
