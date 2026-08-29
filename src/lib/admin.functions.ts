@@ -38,9 +38,10 @@ export const getAdminOverview = createServerFn({ method: "GET" })
 
     const { data: settings } = await supabaseAdmin
       .from("admin_settings")
-      .select("cost_estimates")
+      .select("value")
+      .eq("key", "cost_estimates")
       .maybeSingle();
-    const costs = (settings?.cost_estimates ?? {}) as Record<string, number>;
+    const costs = (settings?.value ?? {}) as Record<string, number>;
     const azurePerMin = costs["azure_cost_per_minute_usd"] ?? 0.06;
     const stripePercent = costs["stripe_fee_percent"] ?? 2.9;
     const efiPercent = costs["efi_fee_percent"] ?? 1.0;
