@@ -133,7 +133,7 @@ export const BillingService = {
       merchant_id: args.merchant.id,
       subscription_id: subscription?.id ?? null,
       provider: provider.id,
-      kind: "subscription",
+      kind: plan.kind === "pass" ? "one_time" : "subscription",
       currency: plan.currency,
       amount_cents: plan.amountCents,
       status: result.status === "requires_configuration" ? "unavailable" : "pending",
