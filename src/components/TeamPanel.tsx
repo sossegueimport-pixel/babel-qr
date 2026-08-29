@@ -26,7 +26,7 @@ export function TeamPanel() {
 
   const invite = useMutation({
     mutationFn: () =>
-      inviteMember({ data: { email, displayName, role: "attendant", department: department || undefined } }),
+      inviteMember({ data: { email, displayName, role: "attendant" as const, department } }),
     onSuccess: (created: { token: string }) => {
       setEmail("");
       setDisplayName("");
