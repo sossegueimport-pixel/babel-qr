@@ -19,12 +19,17 @@ export function TranslationSession({
   targetLanguage,
   demoCode = null,
   demoToken = null,
+  existingSessionId = null,
+  onEnded,
 }: {
   merchantSlug: string | null;
   sourceLanguage: string;
   targetLanguage: string;
   demoCode?: string | null;
   demoToken?: string | null;
+  /** Sessão já criada pelo despacho (atendente aceitou) — não criar outra. */
+  existingSessionId?: string | null;
+  onEnded?: () => void;
 }) {
 
   const create = useServerFn(createSession);
@@ -68,8 +73,9 @@ export function TranslationSession({
       }
       setTimedOut(reason === "timeout");
       setState("ended");
+      onEnded?.();
     },
-    [finish, elapsed],
+    [finish, elapsed, onEnded],
   );
 
   useEffect(() => {
@@ -126,13 +132,17 @@ export function TranslationSession({
 
     setState("connecting");
     try {
-      const session = await create({
-        data: { merchantSlug, targetLanguage, sourceLanguage, demoCode, demoToken },
-      });
+      const sessionId =
+        existingSessionId ??
+        (
+          await create({
+            data: { merchantSlug, targetLanguage, sourceLanguage, demoCode, demoToken },
+          })
+        ).sessionId;
 
-      sessionIdRef.current = session.sessionId;
+      sessionIdRef.current = sessionId;
 
-      const auth = await token({ data: { sessionId: session.sessionId } });
+      const auth = await token({ data: { sessionId } });
 
       const { startInterpreter } = await import("@/lib/interpreter");
       interpreterRef.current = await startInterpreter({

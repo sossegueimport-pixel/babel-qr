@@ -32,6 +32,62 @@ export type Database = {
         }
         Relationships: []
       }
+      attendant_profiles: {
+        Row: {
+          active_sessions: number
+          available_since: string | null
+          created_at: string
+          department: string | null
+          display_name: string
+          id: string
+          languages: string[]
+          last_seen_at: string
+          location_ids: string[]
+          merchant_id: string
+          status: Database["public"]["Enums"]["attendant_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active_sessions?: number
+          available_since?: string | null
+          created_at?: string
+          department?: string | null
+          display_name?: string
+          id?: string
+          languages?: string[]
+          last_seen_at?: string
+          location_ids?: string[]
+          merchant_id: string
+          status?: Database["public"]["Enums"]["attendant_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_sessions?: number
+          available_since?: string | null
+          created_at?: string
+          department?: string | null
+          display_name?: string
+          id?: string
+          languages?: string[]
+          last_seen_at?: string
+          location_ids?: string[]
+          merchant_id?: string
+          status?: Database["public"]["Enums"]["attendant_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendant_profiles_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -109,12 +165,146 @@ export type Database = {
         }
         Relationships: []
       }
+      locations: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          kind: string
+          merchant_id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          kind?: string
+          merchant_id: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          kind?: string
+          merchant_id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          department: string | null
+          display_name: string
+          email: string
+          expires_at: string
+          id: string
+          languages: string[]
+          merchant_id: string
+          role: Database["public"]["Enums"]["merchant_role"]
+          status: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          department?: string | null
+          display_name?: string
+          email: string
+          expires_at: string
+          id?: string
+          languages?: string[]
+          merchant_id: string
+          role?: Database["public"]["Enums"]["merchant_role"]
+          status?: string
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          department?: string | null
+          display_name?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          languages?: string[]
+          merchant_id?: string
+          role?: Database["public"]["Enums"]["merchant_role"]
+          status?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_invites_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          id: string
+          merchant_id: string
+          role: Database["public"]["Enums"]["merchant_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          merchant_id: string
+          role?: Database["public"]["Enums"]["merchant_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          id?: string
+          merchant_id?: string
+          role?: Database["public"]["Enums"]["merchant_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_members_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchant_qrcodes: {
         Row: {
           active: boolean
           created_at: string
           headline: string
           id: string
+          label: string
+          location_id: string | null
           logo_url: string | null
           merchant_id: string
           public_code: string
@@ -126,6 +316,8 @@ export type Database = {
           created_at?: string
           headline?: string
           id?: string
+          label?: string
+          location_id?: string | null
           logo_url?: string | null
           merchant_id: string
           public_code: string
@@ -137,6 +329,8 @@ export type Database = {
           created_at?: string
           headline?: string
           id?: string
+          label?: string
+          location_id?: string | null
           logo_url?: string | null
           merchant_id?: string
           public_code?: string
@@ -144,6 +338,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "merchant_qrcodes_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "merchant_qrcodes_merchant_id_fkey"
             columns: ["merchant_id"]
@@ -229,6 +430,7 @@ export type Database = {
           id: string
           is_available: boolean
           last_seen_at: string | null
+          legal_name: string | null
           locale: string
           name: string
           native_language: string
@@ -236,6 +438,7 @@ export type Database = {
           slug: string
           stripe_customer_id: string | null
           timezone: string
+          trade_name: string | null
           updated_at: string
         }
         Insert: {
@@ -250,6 +453,7 @@ export type Database = {
           id?: string
           is_available?: boolean
           last_seen_at?: string | null
+          legal_name?: string | null
           locale?: string
           name: string
           native_language?: string
@@ -257,6 +461,7 @@ export type Database = {
           slug: string
           stripe_customer_id?: string | null
           timezone?: string
+          trade_name?: string | null
           updated_at?: string
         }
         Update: {
@@ -271,6 +476,7 @@ export type Database = {
           id?: string
           is_available?: boolean
           last_seen_at?: string | null
+          legal_name?: string | null
           locale?: string
           name?: string
           native_language?: string
@@ -278,6 +484,7 @@ export type Database = {
           slug?: string
           stripe_customer_id?: string | null
           timezone?: string
+          trade_name?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -446,8 +653,145 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_countries: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          currency: string
+          default_language: string
+          id: string
+          name: string
+          payment_provider: string
+          price_region: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          currency: string
+          default_language?: string
+          id?: string
+          name: string
+          payment_provider?: string
+          price_region?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          currency?: string
+          default_language?: string
+          id?: string
+          name?: string
+          payment_provider?: string
+          price_region?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      support_requests: {
+        Row: {
+          accepted_at: string | null
+          assigned_attendant_id: string | null
+          client_hash: string | null
+          created_at: string
+          declined_attendants: string[]
+          ended_at: string | null
+          guest_token: string | null
+          host_token: string | null
+          id: string
+          location_id: string | null
+          merchant_id: string
+          merchant_language: string
+          offer_expires_at: string | null
+          offered_at: string | null
+          offered_attendant_id: string | null
+          qrcode_id: string | null
+          session_id: string | null
+          status: Database["public"]["Enums"]["support_request_status"]
+          updated_at: string
+          visitor_language: string
+          visitor_token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          assigned_attendant_id?: string | null
+          client_hash?: string | null
+          created_at?: string
+          declined_attendants?: string[]
+          ended_at?: string | null
+          guest_token?: string | null
+          host_token?: string | null
+          id?: string
+          location_id?: string | null
+          merchant_id: string
+          merchant_language?: string
+          offer_expires_at?: string | null
+          offered_at?: string | null
+          offered_attendant_id?: string | null
+          qrcode_id?: string | null
+          session_id?: string | null
+          status?: Database["public"]["Enums"]["support_request_status"]
+          updated_at?: string
+          visitor_language: string
+          visitor_token: string
+        }
+        Update: {
+          accepted_at?: string | null
+          assigned_attendant_id?: string | null
+          client_hash?: string | null
+          created_at?: string
+          declined_attendants?: string[]
+          ended_at?: string | null
+          guest_token?: string | null
+          host_token?: string | null
+          id?: string
+          location_id?: string | null
+          merchant_id?: string
+          merchant_language?: string
+          offer_expires_at?: string | null
+          offered_at?: string | null
+          offered_attendant_id?: string | null
+          qrcode_id?: string | null
+          session_id?: string | null
+          status?: Database["public"]["Enums"]["support_request_status"]
+          updated_at?: string
+          visitor_language?: string
+          visitor_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_requests_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_requests_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_requests_qrcode_id_fkey"
+            columns: ["qrcode_id"]
+            isOneToOne: false
+            referencedRelation: "merchant_qrcodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       translation_sessions: {
         Row: {
+          attendant_user_id: string | null
           client_hash: string | null
           created_at: string
           duration_seconds: number
@@ -459,9 +803,11 @@ export type Database = {
           source_language: string
           started_at: string
           status: string
+          support_request_id: string | null
           target_language: string
         }
         Insert: {
+          attendant_user_id?: string | null
           client_hash?: string | null
           created_at?: string
           duration_seconds?: number
@@ -473,9 +819,11 @@ export type Database = {
           source_language?: string
           started_at?: string
           status?: string
+          support_request_id?: string | null
           target_language: string
         }
         Update: {
+          attendant_user_id?: string | null
           client_hash?: string | null
           created_at?: string
           duration_seconds?: number
@@ -487,6 +835,7 @@ export type Database = {
           source_language?: string
           started_at?: string
           status?: string
+          support_request_id?: string | null
           target_language?: string
         }
         Relationships: [
@@ -495,6 +844,13 @@ export type Database = {
             columns: ["merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "translation_sessions_support_request_id_fkey"
+            columns: ["support_request_id"]
+            isOneToOne: false
+            referencedRelation: "support_requests"
             referencedColumns: ["id"]
           },
         ]
@@ -588,6 +944,72 @@ export type Database = {
           },
         ]
       }
+      usage_ledger: {
+        Row: {
+          country: string
+          created_at: string
+          duration_seconds: number
+          ended_at: string
+          estimated_cost_cents: number
+          id: string
+          merchant_id: string | null
+          plan_id: string | null
+          provider: string
+          session_id: string | null
+          source_language: string
+          started_at: string
+          support_request_id: string | null
+          target_language: string
+        }
+        Insert: {
+          country?: string
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string
+          estimated_cost_cents?: number
+          id?: string
+          merchant_id?: string | null
+          plan_id?: string | null
+          provider?: string
+          session_id?: string | null
+          source_language?: string
+          started_at?: string
+          support_request_id?: string | null
+          target_language?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string
+          estimated_cost_cents?: number
+          id?: string
+          merchant_id?: string | null
+          plan_id?: string | null
+          provider?: string
+          session_id?: string | null
+          source_language?: string
+          started_at?: string
+          support_request_id?: string | null
+          target_language?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_ledger_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usage_ledger_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -653,10 +1075,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_merchant_role: {
+        Args: {
+          _merchant_id: string
+          _roles: Database["public"]["Enums"]["merchant_role"][]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_merchant_member: {
+        Args: { _merchant_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_platform_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "merchant"
+      attendant_status: "ONLINE_AVAILABLE" | "PAUSED" | "BUSY" | "OFFLINE"
+      merchant_role: "owner" | "admin" | "manager" | "attendant"
+      support_request_status:
+        | "WAITING"
+        | "OFFERED"
+        | "ACCEPTED"
+        | "IN_SESSION"
+        | "COMPLETED"
+        | "CANCELLED"
+        | "EXPIRED"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -785,6 +1229,17 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "merchant"],
+      attendant_status: ["ONLINE_AVAILABLE", "PAUSED", "BUSY", "OFFLINE"],
+      merchant_role: ["owner", "admin", "manager", "attendant"],
+      support_request_status: [
+        "WAITING",
+        "OFFERED",
+        "ACCEPTED",
+        "IN_SESSION",
+        "COMPLETED",
+        "CANCELLED",
+        "EXPIRED",
+      ],
     },
   },
 } as const

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeDisplay } from "@/components/QRCodeDisplay";
+import { TeamPanel } from "@/components/TeamPanel";
 import {
   getMyMerchant,
   createMerchant,
@@ -40,7 +41,7 @@ function PainelPage() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("restaurante");
   const [country, setCountry] = useState("BR");
-  const [tab, setTab] = useState<"qr" | "uso" | "plano">("qr");
+  const [tab, setTab] = useState<"qr" | "equipe" | "uso" | "plano">("qr");
 
   const { data: merchant, isLoading } = useQuery({
     queryKey: ["my-merchant"],
@@ -234,18 +235,27 @@ function PainelPage() {
               </div>
             </div>
 
-            <div className="flex gap-2 print:hidden">
-              {(["qr", "uso", "plano"] as const).map((t) => (
+            <div className="print:hidden">
+              <Link to="/atendimento" className="btn-base btn-primary w-full">
+                🎧 ABRIR CENTRAL DE ATENDIMENTO
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2 print:hidden">
+              {(["qr", "equipe", "uso", "plano"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTab(t)}
                   className={`btn-base flex-1 ${tab === t ? "btn-primary" : "btn-secondary"}`}
                 >
-                  {t === "qr" ? "QR CODE" : t === "uso" ? "USO" : "PLANO"}
+                  {t === "qr" ? "QR CODE" : t === "equipe" ? "EQUIPE" : t === "uso" ? "USO" : "PLANO"}
                 </button>
               ))}
             </div>
+
+            {tab === "equipe" ? <TeamPanel /> : null}
+
 
             {tab === "qr" && qr ? (
               <>

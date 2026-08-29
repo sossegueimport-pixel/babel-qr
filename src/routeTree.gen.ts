@@ -27,10 +27,12 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
+import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authenticated/convite.$token'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
 
@@ -123,6 +125,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAtendimentoRoute =
+  AuthenticatedAtendimentoRouteImport.update({
+    id: '/atendimento',
+    path: '/atendimento',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -143,6 +151,12 @@ const TSlugRoute = TSlugRouteImport.update({
   path: '/t/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedConviteTokenRoute =
+  AuthenticatedConviteTokenRouteImport.update({
+    id: '/convite/$token',
+    path: '/convite/$token',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWebhooksEfiRoute = ApiPublicWebhooksEfiRouteImport.update({
   id: '/api/public/webhooks/efi',
   path: '/api/public/webhooks/efi',
@@ -172,10 +186,12 @@ export interface FileRoutesByFullPath {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
@@ -197,10 +213,12 @@ export interface FileRoutesByTo {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
@@ -224,10 +242,12 @@ export interface FileRoutesById {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
@@ -251,10 +271,12 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/admin'
+    | '/atendimento'
     | '/painel'
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
   fileRoutesByTo: FileRoutesByTo
@@ -276,10 +298,12 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/admin'
+    | '/atendimento'
     | '/painel'
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
   id:
@@ -302,10 +326,12 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/_authenticated/admin'
+    | '/_authenticated/atendimento'
     | '/_authenticated/painel'
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/_authenticated/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
   fileRoutesById: FileRoutesById
@@ -462,6 +488,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/atendimento': {
+      id: '/_authenticated/atendimento'
+      path: '/atendimento'
+      fullPath: '/atendimento'
+      preLoaderRoute: typeof AuthenticatedAtendimentoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -490,6 +523,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/convite/$token': {
+      id: '/_authenticated/convite/$token'
+      path: '/convite/$token'
+      fullPath: '/convite/$token'
+      preLoaderRoute: typeof AuthenticatedConviteTokenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/webhooks/efi': {
       id: '/api/public/webhooks/efi'
       path: '/api/public/webhooks/efi'
@@ -509,12 +549,16 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAtendimentoRoute: typeof AuthenticatedAtendimentoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedConviteTokenRoute: typeof AuthenticatedConviteTokenRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAtendimentoRoute: AuthenticatedAtendimentoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedConviteTokenRoute: AuthenticatedConviteTokenRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
