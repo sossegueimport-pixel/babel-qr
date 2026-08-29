@@ -153,7 +153,7 @@ export const heartbeatSession = createServerFn({ method: "POST" })
 
     const { data: session } = await supabaseAdmin
       .from("translation_sessions")
-      .select("id, started_at, status")
+      .select("id, started_at, status, merchant_id")
       .eq("id", data.sessionId)
       .maybeSingle();
 
@@ -162,7 +162,14 @@ export const heartbeatSession = createServerFn({ method: "POST" })
     }
 
     const elapsed = Math.round((Date.now() - new Date(session.started_at).getTime()) / 1000);
-    const limit = maxSessionMinutes() * 60;
+    let limitMinutes = maxSessionMinutes();
+    if (!session.merchant_id) {
+      const { getDemoLimits } = await import("./demo.server");
+      const demo = await getDemoLimits(supabaseAdmin);
+      limitMinutes = Math.min(limitMinutes, demo.maxSessionMinutes);
+    }
+    const limit = limitMinutes * 60;
+
 
     if (elapsed >= limit) {
       await closeSession(supabaseAdmin, session.id, "timeout");
