@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeDisplay } from "@/components/QRCodeDisplay";
+import { TeamPanel } from "@/components/TeamPanel";
 import {
   getMyMerchant,
   createMerchant,
