@@ -73,8 +73,9 @@ export function TranslationSession({
       }
       setTimedOut(reason === "timeout");
       setState("ended");
+      onEnded?.();
     },
-    [finish, elapsed],
+    [finish, elapsed, onEnded],
   );
 
   useEffect(() => {
