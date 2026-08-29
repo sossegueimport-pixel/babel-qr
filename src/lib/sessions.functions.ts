@@ -93,6 +93,24 @@ export const createSession = createServerFn({ method: "POST" })
       }
     }
 
+    // Sem estabelecimento = demonstração: só entra com sala válida e dentro do orçamento.
+    if (!merchantId) {
+      const { resolveDemoRoom, assertDemoAllowed } = await import("./demo.server");
+      const resolved = data.demoCode && data.demoToken
+        ? await resolveDemoRoom(supabaseAdmin, data.demoCode, data.demoToken)
+        : null;
+      if (!resolved) {
+        throw new Error("Demonstração expirada. Gere um novo QR Code de demonstração.");
+      }
+      const demoLimits = await assertDemoAllowed(supabaseAdmin, { clientHash, room: resolved.room });
+      sessionLimitMinutes = Math.min(sessionLimitMinutes, demoLimits.maxSessionMinutes);
+      await supabaseAdmin
+        .from("demo_rooms")
+        .update({ sessions_used: resolved.room.sessions_used + 1 })
+        .eq("id", resolved.room.id);
+    }
+
+
     const { data: session, error } = await supabaseAdmin
       .from("translation_sessions")
       .insert({
