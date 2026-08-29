@@ -19,12 +19,17 @@ export function TranslationSession({
   targetLanguage,
   demoCode = null,
   demoToken = null,
+  existingSessionId = null,
+  onEnded,
 }: {
   merchantSlug: string | null;
   sourceLanguage: string;
   targetLanguage: string;
   demoCode?: string | null;
   demoToken?: string | null;
+  /** Sessão já criada pelo despacho (atendente aceitou) — não criar outra. */
+  existingSessionId?: string | null;
+  onEnded?: () => void;
 }) {
 
   const create = useServerFn(createSession);
