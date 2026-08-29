@@ -15,7 +15,10 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
+import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
+import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,9 +49,24 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const QCodeRoute = QCodeRouteImport.update({
+  id: '/q/$code',
+  path: '/q/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TSlugRoute = TSlugRouteImport.update({
   id: '/t/$slug',
   path: '/t/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebhooksEfiRoute = ApiPublicWebhooksEfiRouteImport.update({
+  id: '/api/public/webhooks/efi',
+  path: '/api/public/webhooks/efi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebhooksStripeRoute = ApiPublicWebhooksStripeRouteImport.update({
+  id: '/api/public/webhooks/stripe',
+  path: '/api/public/webhooks/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -58,7 +76,10 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
+  '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -66,7 +87,10 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
+  '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -76,13 +100,34 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
+  '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/demo' | '/admin' | '/painel' | '/t/$slug'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/demo'
+    | '/admin'
+    | '/painel'
+    | '/q/$code'
+    | '/t/$slug'
+    | '/api/public/webhooks/efi'
+    | '/api/public/webhooks/stripe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/demo' | '/admin' | '/painel' | '/t/$slug'
+  to:
+    | '/'
+    | '/auth'
+    | '/demo'
+    | '/admin'
+    | '/painel'
+    | '/q/$code'
+    | '/t/$slug'
+    | '/api/public/webhooks/efi'
+    | '/api/public/webhooks/stripe'
   id:
     | '__root__'
     | '/'
@@ -91,7 +136,10 @@ export interface FileRouteTypes {
     | '/demo'
     | '/_authenticated/admin'
     | '/_authenticated/painel'
+    | '/q/$code'
     | '/t/$slug'
+    | '/api/public/webhooks/efi'
+    | '/api/public/webhooks/stripe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -99,7 +147,10 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
+  QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
+  ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRoute
+  ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -146,11 +197,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/q/$code': {
+      id: '/q/$code'
+      path: '/q/$code'
+      fullPath: '/q/$code'
+      preLoaderRoute: typeof QCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/t/$slug': {
       id: '/t/$slug'
       path: '/t/$slug'
       fullPath: '/t/$slug'
       preLoaderRoute: typeof TSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/efi': {
+      id: '/api/public/webhooks/efi'
+      path: '/api/public/webhooks/efi'
+      fullPath: '/api/public/webhooks/efi'
+      preLoaderRoute: typeof ApiPublicWebhooksEfiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/stripe': {
+      id: '/api/public/webhooks/stripe'
+      path: '/api/public/webhooks/stripe'
+      fullPath: '/api/public/webhooks/stripe'
+      preLoaderRoute: typeof ApiPublicWebhooksStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -174,7 +246,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
+  QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,
+  ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRoute,
+  ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

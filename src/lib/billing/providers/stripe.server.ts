@@ -1,0 +1,117 @@
+import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
+
+/**
+ * Stripe da PagCar. O comerciante estrangeiro nunca cria conta Stripe:
+ * ele é apenas um Customer dentro da conta da PagCar.
+ * Credenciais vivem exclusivamente em variáveis de ambiente do servidor.
+ */
+function secretKey(): string | undefined {
+  return process.env["STRIPE_SECRET_KEY"];
+}
+
+async function stripeApi(path: string, body: URLSearchParams) {
+  const key = secretKey();
+  if (!key) throw new Error("stripe_not_configured");
+  const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+  const json = (await res.json()) as Record<string, unknown>;
+  if (!res.ok) {
+    const err = (json["error"] ?? {}) as { message?: string };
+    throw new Error(`stripe_error:${err.message ?? res.status}`);
+  }
+  return json;
+}
+
+async function hmacHex(secret: string, payload: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export const stripeProvider: PaymentProvider = {
+  id: "stripe",
+
+  isConfigured() {
+    return Boolean(secretKey());
+  },
+
+  async createCheckout(req: CheckoutRequest): Promise<CheckoutResult> {
+    if (!secretKey()) {
+      return {
+        checkoutUrl: null,
+        externalId: null,
+        status: "requires_configuration",
+        message: "Pagamento internacional ainda não está habilitado nesta instalação.",
+      };
+    }
+
+    const params = new URLSearchParams();
+    params.set("mode", "subscription");
+    params.set("success_url", `${req.returnUrl}?checkout=processing`);
+    params.set("cancel_url", `${req.returnUrl}?checkout=cancelled`);
+    params.set("client_reference_id", req.merchantId);
+    params.set("metadata[merchant_id]", req.merchantId);
+    params.set("metadata[plan_code]", req.planCode);
+    params.set("metadata[correlation_id]", req.correlationId);
+    if (req.merchantEmail) params.set("customer_email", req.merchantEmail);
+
+    if (req.externalPriceId) {
+      params.set("line_items[0][price]", req.externalPriceId);
+      params.set("line_items[0][quantity]", "1");
+    } else {
+      params.set("line_items[0][price_data][currency]", req.currency.toLowerCase());
+      params.set("line_items[0][price_data][unit_amount]", String(req.amountCents));
+      params.set("line_items[0][price_data][recurring][interval]", "month");
+      params.set("line_items[0][price_data][product_data][name]", `Talk Global ${req.planName}`);
+      params.set("line_items[0][quantity]", "1");
+    }
+
+    const session = await stripeApi("checkout/sessions", params);
+    return {
+      checkoutUrl: (session["url"] as string) ?? null,
+      externalId: (session["id"] as string) ?? null,
+      status: "pending",
+    };
+  },
+
+  async verifyWebhook(rawBody, headers) {
+    const secret = process.env["STRIPE_WEBHOOK_SECRET"];
+    const header = headers.get("stripe-signature") ?? "";
+    if (!secret) return { ok: false, reason: "webhook_secret_missing" };
+
+    const parts = Object.fromEntries(
+      header.split(",").map((p) => {
+        const [k, v] = p.split("=");
+        return [k?.trim() ?? "", v ?? ""];
+      }),
+    );
+    const timestamp = Number(parts["t"]);
+    const signature = parts["v1"];
+    if (!timestamp || !signature) return { ok: false, reason: "invalid_signature_header" };
+    // Proteção contra replay: tolerância de 5 minutos.
+    if (Math.abs(Date.now() / 1000 - timestamp) > 300) return { ok: false, reason: "timestamp_out_of_tolerance" };
+
+    const expected = await hmacHex(secret, `${timestamp}.${rawBody}`);
+    if (expected.length !== signature.length) return { ok: false, reason: "invalid_signature" };
+    let diff = 0;
+    for (let i = 0; i < expected.length; i += 1) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+    if (diff !== 0) return { ok: false, reason: "invalid_signature" };
+
+    const event = JSON.parse(rawBody) as { id: string; type: string; data?: { object?: Record<string, unknown> } };
+    return { ok: true, eventId: event.id, eventType: event.type, data: event.data?.object ?? {} };
+  },
+};

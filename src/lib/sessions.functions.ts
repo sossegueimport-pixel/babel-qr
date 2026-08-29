@@ -42,7 +42,7 @@ export const createSession = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR } = await import(
+    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } = await import(
       "./sessions.server"
     );
 
@@ -69,6 +69,7 @@ export const createSession = createServerFn({ method: "POST" })
     }
 
     let merchantId: string | null = null;
+    let sessionLimitMinutes = maxSessionMinutes();
     if (data.merchantSlug) {
       const { data: merchant } = await supabaseAdmin
         .from("merchants")
@@ -77,6 +78,10 @@ export const createSession = createServerFn({ method: "POST" })
         .eq("active", true)
         .maybeSingle();
       merchantId = merchant?.id ?? null;
+      if (merchantId) {
+        const limits = await assertWithinPlan(supabaseAdmin, merchantId);
+        sessionLimitMinutes = Math.min(sessionLimitMinutes, limits.maxSessionMinutes);
+      }
     }
 
     const { data: session, error } = await supabaseAdmin
@@ -109,7 +114,7 @@ export const createSession = createServerFn({ method: "POST" })
       sourceLanguage: session.source_language,
       targetLanguage: session.target_language,
       status: "active" as const,
-      maxSessionMinutes: maxSessionMinutes(),
+      maxSessionMinutes: sessionLimitMinutes,
     };
   });
 

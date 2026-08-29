@@ -36,6 +36,42 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     const { data: usage } = await supabaseAdmin.from("usage_daily").select("duration_seconds");
     const totalSeconds = (usage ?? []).reduce((a, r) => a + r.duration_seconds, 0);
 
+    const { data: settings } = await supabaseAdmin
+      .from("admin_settings")
+      .select("value")
+      .eq("key", "cost_estimates")
+      .maybeSingle();
+    const costs = (settings?.value ?? {}) as Record<string, number>;
+    const azurePerMin = costs["azure_cost_per_minute_usd"] ?? 0.06;
+    const stripePercent = costs["stripe_fee_percent"] ?? 2.9;
+    const efiPercent = costs["efi_fee_percent"] ?? 1.0;
+
+    const { data: paid } = await supabaseAdmin
+      .from("payments")
+      .select("provider, currency, amount_cents, status")
+      .eq("status", "paid");
+
+    const revenueByCurrency: Record<string, number> = {};
+    let feesUsdApprox = 0;
+    for (const p of paid ?? []) {
+      revenueByCurrency[p.currency] = (revenueByCurrency[p.currency] ?? 0) + p.amount_cents;
+      const percent = p.provider === "efi" ? efiPercent : stripePercent;
+      feesUsdApprox += (p.amount_cents / 100) * (percent / 100);
+    }
+
+    const { data: countries } = await supabaseAdmin.from("merchants").select("country");
+    const byCountry: Record<string, number> = {};
+    for (const m of countries ?? []) byCountry[m.country] = (byCountry[m.country] ?? 0) + 1;
+
+    const { data: audit } = await supabaseAdmin
+      .from("audit_logs")
+      .select("id, action, merchant_id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    const { BillingService } = await import("./billing/billing.server");
+    const azureCostUsd = Number(((totalSeconds / 60) * azurePerMin).toFixed(2));
+
     return {
       merchants: merchants ?? 0,
       sessions: sessions ?? 0,
@@ -44,7 +80,12 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       totalMinutes: Math.round(totalSeconds / 60),
       // Estimativa apenas indicativa; o custo real do Azure é cobrado
       // separadamente por áudio de entrada, texto e áudio de saída.
-      estimatedCostUsd: Number(((totalSeconds / 60) * 0.06).toFixed(2)),
+      estimatedCostUsd: azureCostUsd,
+      revenueByCurrency,
+      estimatedFeesUsd: Number(feesUsdApprox.toFixed(2)),
+      merchantsByCountry: byCountry,
+      providers: BillingService.providerStatus(),
+      auditLog: audit ?? [],
     };
   });
 
