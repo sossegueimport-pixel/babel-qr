@@ -1,0 +1,34 @@
+export interface CheckoutRequest {
+  merchantId: string;
+  merchantName: string;
+  merchantEmail?: string | null;
+  planCode: string;
+  planName: string;
+  currency: string;
+  amountCents: number;
+  externalPriceId?: string | null;
+  correlationId: string;
+  returnUrl: string;
+}
+
+export interface CheckoutResult {
+  /** URL para onde o comerciante deve ser enviado, quando existir. */
+  checkoutUrl: string | null;
+  /** Identificador do pagamento/checkout no provedor. */
+  externalId: string | null;
+  /** Dados adicionais e não sensíveis (ex.: copia-e-cola do Pix). */
+  details?: Record<string, string>;
+  status: "pending" | "requires_configuration";
+  message?: string;
+}
+
+/** Contrato comum. Adicionar novos PSPs = implementar esta interface. */
+export interface PaymentProvider {
+  readonly id: string;
+  isConfigured(): boolean;
+  createCheckout(req: CheckoutRequest): Promise<CheckoutResult>;
+  verifyWebhook(rawBody: string, headers: Headers): Promise<
+    | { ok: true; eventId: string; eventType: string; data: Record<string, unknown> }
+    | { ok: false; reason: string }
+  >;
+}

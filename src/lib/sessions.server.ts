@@ -52,7 +52,7 @@ export async function closeSession(
 ) {
   const { data: session } = await db
     .from("translation_sessions")
-    .select("id, merchant_id, started_at, status")
+    .select("id, merchant_id, started_at, status, source_language, target_language")
     .eq("id", sessionId)
     .maybeSingle();
   if (!session || session.status !== "active") return null;
@@ -92,6 +92,19 @@ export async function closeSession(
       });
     }
   }
+
+  // Medição de uso por sessão — sem áudio e sem transcrição.
+  await db.from("usage_events").insert({
+    merchant_id: session.merchant_id,
+    session_id: session.id,
+    started_at: session.started_at,
+    ended_at: endedAt.toISOString(),
+    duration_seconds: duration,
+    billable_units: Math.ceil(duration / 60),
+    source_language: session.source_language,
+    target_language: session.target_language,
+    provider: "azure",
+  });
 
   logEvent("SESSION_ENDED", { sessionId, status, durationSeconds: duration });
   return { durationSeconds: duration };

@@ -14,39 +14,390 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          correlation_id: string | null
+          created_at: string
+          id: string
+          merchant_id: string | null
+          metadata: Json
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_id?: string | null
+          metadata?: Json
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_id?: string | null
+          metadata?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_qrcodes: {
+        Row: {
+          active: boolean
+          created_at: string
+          headline: string
+          id: string
+          logo_url: string | null
+          merchant_id: string
+          public_code: string
+          subline: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          headline?: string
+          id?: string
+          logo_url?: string | null
+          merchant_id: string
+          public_code: string
+          subline?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          headline?: string
+          id?: string
+          logo_url?: string | null
+          merchant_id?: string
+          public_code?: string
+          subline?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_qrcodes_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_subscriptions: {
+        Row: {
+          amount_cents: number
+          cancel_at: string | null
+          created_at: string
+          currency: string
+          current_period_end: string | null
+          current_period_start: string | null
+          external_subscription_id: string | null
+          id: string
+          merchant_id: string
+          plan_id: string
+          provider: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          cancel_at?: string | null
+          created_at?: string
+          currency: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          external_subscription_id?: string | null
+          id?: string
+          merchant_id: string
+          plan_id: string
+          provider: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          cancel_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          external_subscription_id?: string | null
+          id?: string
+          merchant_id?: string
+          plan_id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_subscriptions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchants: {
         Row: {
           active: boolean
           available_languages: string[]
+          billing_status: string
           category: string
+          country: string
           created_at: string
+          currency: string
+          efi_customer_ref: string | null
           id: string
+          is_available: boolean
+          last_seen_at: string | null
+          locale: string
           name: string
           native_language: string
           owner_user_id: string | null
           slug: string
+          stripe_customer_id: string | null
+          timezone: string
+          updated_at: string
         }
         Insert: {
           active?: boolean
           available_languages?: string[]
+          billing_status?: string
           category?: string
+          country?: string
           created_at?: string
+          currency?: string
+          efi_customer_ref?: string | null
           id?: string
+          is_available?: boolean
+          last_seen_at?: string | null
+          locale?: string
           name: string
           native_language?: string
           owner_user_id?: string | null
           slug: string
+          stripe_customer_id?: string | null
+          timezone?: string
+          updated_at?: string
         }
         Update: {
           active?: boolean
           available_languages?: string[]
+          billing_status?: string
           category?: string
+          country?: string
           created_at?: string
+          currency?: string
+          efi_customer_ref?: string | null
           id?: string
+          is_available?: boolean
+          last_seen_at?: string | null
+          locale?: string
           name?: string
           native_language?: string
           owner_user_id?: string | null
           slug?: string
+          stripe_customer_id?: string | null
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount_cents: number
+          checkout_url: string | null
+          correlation_id: string | null
+          created_at: string
+          currency: string
+          external_payment_id: string | null
+          id: string
+          kind: string
+          merchant_id: string
+          paid_at: string | null
+          provider: string
+          status: string
+          subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          checkout_url?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          currency: string
+          external_payment_id?: string | null
+          id?: string
+          kind?: string
+          merchant_id: string
+          paid_at?: string | null
+          provider: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          checkout_url?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          currency?: string
+          external_payment_id?: string | null
+          id?: string
+          kind?: string
+          merchant_id?: string
+          paid_at?: string | null
+          provider?: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "merchant_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_prices: {
+        Row: {
+          active: boolean
+          amount_cents: number
+          country: string
+          created_at: string
+          currency: string
+          efi_configuration: Json | null
+          id: string
+          plan_id: string
+          provider: string
+          stripe_price_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          amount_cents: number
+          country: string
+          created_at?: string
+          currency: string
+          efi_configuration?: Json | null
+          id?: string
+          plan_id: string
+          provider: string
+          stripe_price_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount_cents?: number
+          country?: string
+          created_at?: string
+          currency?: string
+          efi_configuration?: Json | null
+          id?: string
+          plan_id?: string
+          provider?: string
+          stripe_price_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_prices_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          daily_minutes: number
+          id: string
+          max_concurrent_sessions: number
+          max_session_minutes: number
+          monthly_minutes: number
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          daily_minutes?: number
+          id?: string
+          max_concurrent_sessions?: number
+          max_session_minutes?: number
+          monthly_minutes?: number
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          daily_minutes?: number
+          id?: string
+          max_concurrent_sessions?: number
+          max_session_minutes?: number
+          monthly_minutes?: number
+          name?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -135,6 +486,63 @@ export type Database = {
           },
         ]
       }
+      usage_events: {
+        Row: {
+          billable_units: number
+          created_at: string
+          duration_seconds: number
+          ended_at: string
+          id: string
+          merchant_id: string | null
+          provider: string
+          session_id: string | null
+          source_language: string
+          started_at: string
+          target_language: string
+        }
+        Insert: {
+          billable_units?: number
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string
+          id?: string
+          merchant_id?: string | null
+          provider?: string
+          session_id?: string | null
+          source_language: string
+          started_at: string
+          target_language: string
+        }
+        Update: {
+          billable_units?: number
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string
+          id?: string
+          merchant_id?: string | null
+          provider?: string
+          session_id?: string | null
+          source_language?: string
+          started_at?: string
+          target_language?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_events_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usage_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "translation_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -153,6 +561,45 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      webhook_events: {
+        Row: {
+          correlation_id: string | null
+          error_message: string | null
+          event_type: string
+          external_event_id: string
+          id: string
+          payload_hash: string | null
+          processed_at: string | null
+          provider: string
+          received_at: string
+          status: string
+        }
+        Insert: {
+          correlation_id?: string | null
+          error_message?: string | null
+          event_type: string
+          external_event_id: string
+          id?: string
+          payload_hash?: string | null
+          processed_at?: string | null
+          provider: string
+          received_at?: string
+          status?: string
+        }
+        Update: {
+          correlation_id?: string | null
+          error_message?: string | null
+          event_type?: string
+          external_event_id?: string
+          id?: string
+          payload_hash?: string | null
+          processed_at?: string | null
+          provider?: string
+          received_at?: string
+          status?: string
         }
         Relationships: []
       }
