@@ -70,6 +70,45 @@ export type Database = {
           },
         ]
       }
+      demo_rooms: {
+        Row: {
+          client_hash: string | null
+          code: string
+          created_at: string
+          expires_at: string
+          guest_language: string
+          guest_token: string
+          host_language: string
+          host_token: string
+          id: string
+          sessions_used: number
+        }
+        Insert: {
+          client_hash?: string | null
+          code: string
+          created_at?: string
+          expires_at: string
+          guest_language?: string
+          guest_token: string
+          host_language?: string
+          host_token: string
+          id?: string
+          sessions_used?: number
+        }
+        Update: {
+          client_hash?: string | null
+          code?: string
+          created_at?: string
+          expires_at?: string
+          guest_language?: string
+          guest_token?: string
+          host_language?: string
+          host_token?: string
+          id?: string
+          sessions_used?: number
+        }
+        Relationships: []
+      }
       merchant_qrcodes: {
         Row: {
           active: boolean
@@ -365,7 +404,9 @@ export type Database = {
           code: string
           created_at: string
           daily_minutes: number
+          duration_hours: number | null
           id: string
+          kind: string
           max_concurrent_sessions: number
           max_session_minutes: number
           monthly_minutes: number
@@ -378,7 +419,9 @@ export type Database = {
           code: string
           created_at?: string
           daily_minutes?: number
+          duration_hours?: number | null
           id?: string
+          kind?: string
           max_concurrent_sessions?: number
           max_session_minutes?: number
           monthly_minutes?: number
@@ -391,7 +434,9 @@ export type Database = {
           code?: string
           created_at?: string
           daily_minutes?: number
+          duration_hours?: number | null
           id?: string
+          kind?: string
           max_concurrent_sessions?: number
           max_session_minutes?: number
           monthly_minutes?: number
