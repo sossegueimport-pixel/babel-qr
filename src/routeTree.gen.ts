@@ -18,9 +18,13 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as ParaGuiasRouteImport } from './routes/para-guias'
+import { Route as ParaHoteisRouteImport } from './routes/para-hoteis'
+import { Route as ParaMotoristasRouteImport } from './routes/para-motoristas'
 import { Route as ParaQuiosquesRouteImport } from './routes/para-quiosques'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
@@ -74,6 +78,21 @@ const HowItWorksRoute = HowItWorksRouteImport.update({
   path: '/how-it-works',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ParaGuiasRoute = ParaGuiasRouteImport.update({
+  id: '/para-guias',
+  path: '/para-guias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParaHoteisRoute = ParaHoteisRouteImport.update({
+  id: '/para-hoteis',
+  path: '/para-hoteis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParaMotoristasRoute = ParaMotoristasRouteImport.update({
+  id: '/para-motoristas',
+  path: '/para-motoristas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ParaQuiosquesRoute = ParaQuiosquesRouteImport.update({
   id: '/para-quiosques',
   path: '/para-quiosques',
@@ -87,6 +106,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SolucoesRoute = SolucoesRouteImport.update({
+  id: '/solucoes',
+  path: '/solucoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -139,9 +163,13 @@ export interface FileRoutesByFullPath {
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/para-guias': typeof ParaGuiasRoute
+  '/para-hoteis': typeof ParaHoteisRoute
+  '/para-motoristas': typeof ParaMotoristasRoute
   '/para-quiosques': typeof ParaQuiosquesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -160,9 +188,13 @@ export interface FileRoutesByTo {
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/para-guias': typeof ParaGuiasRoute
+  '/para-hoteis': typeof ParaHoteisRoute
+  '/para-motoristas': typeof ParaMotoristasRoute
   '/para-quiosques': typeof ParaQuiosquesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -183,9 +215,13 @@ export interface FileRoutesById {
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/para-guias': typeof ParaGuiasRoute
+  '/para-hoteis': typeof ParaHoteisRoute
+  '/para-motoristas': typeof ParaMotoristasRoute
   '/para-quiosques': typeof ParaQuiosquesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
@@ -206,9 +242,13 @@ export interface FileRouteTypes {
     | '/for-business'
     | '/for-travelers'
     | '/how-it-works'
+    | '/para-guias'
+    | '/para-hoteis'
+    | '/para-motoristas'
     | '/para-quiosques'
     | '/pricing'
     | '/privacy'
+    | '/solucoes'
     | '/terms'
     | '/admin'
     | '/painel'
@@ -227,9 +267,13 @@ export interface FileRouteTypes {
     | '/for-business'
     | '/for-travelers'
     | '/how-it-works'
+    | '/para-guias'
+    | '/para-hoteis'
+    | '/para-motoristas'
     | '/para-quiosques'
     | '/pricing'
     | '/privacy'
+    | '/solucoes'
     | '/terms'
     | '/admin'
     | '/painel'
@@ -249,9 +293,13 @@ export interface FileRouteTypes {
     | '/for-business'
     | '/for-travelers'
     | '/how-it-works'
+    | '/para-guias'
+    | '/para-hoteis'
+    | '/para-motoristas'
     | '/para-quiosques'
     | '/pricing'
     | '/privacy'
+    | '/solucoes'
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/painel'
@@ -272,9 +320,13 @@ export interface RootRouteChildren {
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  ParaGuiasRoute: typeof ParaGuiasRoute
+  ParaHoteisRoute: typeof ParaHoteisRoute
+  ParaMotoristasRoute: typeof ParaMotoristasRoute
   ParaQuiosquesRoute: typeof ParaQuiosquesRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
@@ -347,6 +399,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HowItWorksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/para-guias': {
+      id: '/para-guias'
+      path: '/para-guias'
+      fullPath: '/para-guias'
+      preLoaderRoute: typeof ParaGuiasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/para-hoteis': {
+      id: '/para-hoteis'
+      path: '/para-hoteis'
+      fullPath: '/para-hoteis'
+      preLoaderRoute: typeof ParaHoteisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/para-motoristas': {
+      id: '/para-motoristas'
+      path: '/para-motoristas'
+      fullPath: '/para-motoristas'
+      preLoaderRoute: typeof ParaMotoristasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/para-quiosques': {
       id: '/para-quiosques'
       path: '/para-quiosques'
@@ -366,6 +439,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/solucoes': {
+      id: '/solucoes'
+      path: '/solucoes'
+      fullPath: '/solucoes'
+      preLoaderRoute: typeof SolucoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -460,9 +540,13 @@ const rootRouteChildren: RootRouteChildren = {
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
   HowItWorksRoute: HowItWorksRoute,
+  ParaGuiasRoute: ParaGuiasRoute,
+  ParaHoteisRoute: ParaHoteisRoute,
+  ParaMotoristasRoute: ParaMotoristasRoute,
   ParaQuiosquesRoute: ParaQuiosquesRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,

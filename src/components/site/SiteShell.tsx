@@ -32,10 +32,12 @@ export function SiteHeader() {
 
   const links = [
     { to: "/how-it-works", label: t("nav.how") },
+    { to: "/solucoes", label: "Soluções" },
     { to: "/for-business", label: t("nav.business") },
     { to: "/for-travelers", label: t("nav.travelers") },
     { to: "/pricing", label: t("nav.pricing") },
   ] as const;
+
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
