@@ -172,6 +172,10 @@ function AdminPage() {
           </p>
         </div>
 
+        <DemoSettingsCard enabled={allowed} />
+
+
+
         <button
           type="button"
           onClick={() => endAll.mutate()}
