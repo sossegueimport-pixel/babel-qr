@@ -41,13 +41,18 @@ const TRIAL_LIMITS: PlanLimits = {
 export async function planLimitsFor(db: AnyClient, merchantId: string): Promise<PlanLimits> {
   const { data: sub } = await db
     .from("merchant_subscriptions")
-    .select("plan_id, status")
+    .select("plan_id, status, current_period_end")
     .eq("merchant_id", merchantId)
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // Passe diário expirado não concede limites de plano.
+  if (sub?.current_period_end && new Date(sub.current_period_end).getTime() < Date.now()) {
+    return TRIAL_LIMITS;
+  }
   if (!sub?.plan_id) return TRIAL_LIMITS;
+
 
   const { data: plan } = await db
     .from("plans")
