@@ -1,0 +1,162 @@
+import { Link } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { SITE_LOCALES, useI18n } from "@/lib/i18n";
+
+function LocaleSwitch() {
+  const { locale, setLocale } = useI18n();
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label="Language">
+      {SITE_LOCALES.map((l) => (
+        <button
+          key={l.code}
+          type="button"
+          onClick={() => setLocale(l.code)}
+          aria-pressed={locale === l.code}
+          className={`rounded-full px-2.5 py-1 text-sm transition-colors ${
+            locale === l.code
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-muted"
+          }`}
+        >
+          <span aria-hidden="true">{l.flag}</span>
+          <span className="sr-only">{l.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SiteHeader() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+
+  const links = [
+    { to: "/how-it-works", label: t("nav.how") },
+    { to: "/for-business", label: t("nav.business") },
+    { to: "/for-travelers", label: t("nav.travelers") },
+    { to: "/pricing", label: t("nav.pricing") },
+  ] as const;
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
+        <Link to="/" className="font-display text-lg font-extrabold tracking-tight">
+          Talk<span className="text-primary">Global</span>
+        </Link>
+
+        <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
+          {links.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              activeProps={{ className: "text-sm font-semibold text-foreground" }}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <LocaleSwitch />
+          <Link to="/auth" className="hidden text-sm font-medium sm:inline-flex">
+            {t("nav.login")}
+          </Link>
+          <Link to="/auth" className="btn-base btn-primary hidden px-4 py-2 text-sm md:inline-flex">
+            {t("nav.cta")}
+          </Link>
+          <button
+            type="button"
+            className="rounded-md border border-border px-3 py-2 text-sm md:hidden"
+            aria-expanded={open}
+            aria-label="Menu"
+            onClick={() => setOpen((v) => !v)}
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <nav className="border-t border-border/60 px-5 py-3 md:hidden" aria-label="Mobile">
+          <ul className="grid gap-3">
+            {links.map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} onClick={() => setOpen(false)} className="block text-base">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link to="/auth" onClick={() => setOpen(false)} className="btn-base btn-primary w-full">
+                {t("nav.cta")}
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  const { t } = useI18n();
+  return (
+    <footer className="border-t border-border/60 bg-muted/30">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-2 md:grid-cols-4">
+        <div>
+          <p className="font-display text-lg font-extrabold">
+            Talk<span className="text-primary">Global</span>
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("footer.tagline")}</p>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">{t("footer.product")}</p>
+          <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
+            <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
+            <li><Link to="/pricing">{t("nav.pricing")}</Link></li>
+            <li><Link to="/demo">{t("demo.title")}</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">{t("footer.company")}</p>
+          <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
+            <li><Link to="/about">{t("page.about.title")}</Link></li>
+            <li><Link to="/contact">{t("page.contact.title")}</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-sm font-semibold">{t("footer.legal")}</p>
+          <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
+            <li><Link to="/privacy">{t("page.privacy.title")}</Link></li>
+            <li><Link to="/terms">{t("page.terms.title")}</Link></li>
+          </ul>
+        </div>
+      </div>
+      <p className="px-5 pb-8 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} PagCar · Talk Global. {t("footer.rights")}
+      </p>
+    </footer>
+  );
+}
+
+export function SitePage({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <SiteHeader />
+      <main className="flex-1">{children}</main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+export function PageIntro({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <section className="surface-gradient border-b border-border/60">
+      <div className="mx-auto max-w-4xl px-5 py-14">
+        <h1 className="text-3xl font-extrabold sm:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-3 text-lg text-muted-foreground">{subtitle}</p>}
+      </div>
+    </section>
+  );
+}
