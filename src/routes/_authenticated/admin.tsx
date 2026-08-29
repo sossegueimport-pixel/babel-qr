@@ -89,6 +89,59 @@ function AdminPage() {
         </div>
 
         <div className="card-soft mt-5 p-5">
+          <h2 className="text-lg font-bold">Receita e margem</h2>
+          <ul className="mt-3 grid gap-1 text-sm">
+            {Object.entries(overview?.revenueByCurrency ?? {}).length ? (
+              Object.entries(overview?.revenueByCurrency ?? {}).map(([currency, cents]) => (
+                <li key={currency} className="flex justify-between">
+                  <span className="text-muted-foreground">Receita confirmada ({currency})</span>
+                  <span className="font-semibold">
+                    {new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(cents / 100)}
+                  </span>
+                </li>
+              ))
+            ) : (
+              <li className="text-muted-foreground">Nenhum pagamento confirmado ainda.</li>
+            )}
+            <li className="flex justify-between">
+              <span className="text-muted-foreground">Taxas estimadas (US$)</span>
+              <span className="font-semibold">{overview?.estimatedFeesUsd ?? 0}</span>
+            </li>
+            <li className="flex justify-between">
+              <span className="text-muted-foreground">Custo de voz estimado (US$)</span>
+              <span className="font-semibold">{overview?.estimatedCostUsd ?? 0}</span>
+            </li>
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Provedores: Efí {overview?.providers.efi ? "✓ configurado" : "⚠ não configurado"} · Stripe{" "}
+            {overview?.providers.stripe ? "✓ configurado" : "⚠ não configurado"}
+          </p>
+        </div>
+
+        <div className="card-soft mt-5 p-5">
+          <h2 className="text-lg font-bold">Estabelecimentos por país</h2>
+          <ul className="mt-3 grid gap-1 text-sm">
+            {Object.entries(overview?.merchantsByCountry ?? {}).map(([code, total]) => (
+              <li key={code} className="flex justify-between">
+                <span className="text-muted-foreground">{code}</span>
+                <span className="font-semibold">{total}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="card-soft mt-5 p-5">
+          <h2 className="text-lg font-bold">Auditoria recente</h2>
+          <ul className="mt-3 grid gap-1 text-sm text-muted-foreground">
+            {(overview?.auditLog ?? []).map((a) => (
+              <li key={a.id}>
+                {new Date(a.created_at).toLocaleString("pt-BR")} · {a.action}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="card-soft mt-5 p-5">
           <h2 className="text-lg font-bold">Azure Speech</h2>
           <dl className="mt-3 grid gap-2 text-sm">
             <div className="flex justify-between">
