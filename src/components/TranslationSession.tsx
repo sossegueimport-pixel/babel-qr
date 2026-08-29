@@ -132,13 +132,17 @@ export function TranslationSession({
 
     setState("connecting");
     try {
-      const session = await create({
-        data: { merchantSlug, targetLanguage, sourceLanguage, demoCode, demoToken },
-      });
+      const sessionId =
+        existingSessionId ??
+        (
+          await create({
+            data: { merchantSlug, targetLanguage, sourceLanguage, demoCode, demoToken },
+          })
+        ).sessionId;
 
-      sessionIdRef.current = session.sessionId;
+      sessionIdRef.current = sessionId;
 
-      const auth = await token({ data: { sessionId: session.sessionId } });
+      const auth = await token({ data: { sessionId } });
 
       const { startInterpreter } = await import("@/lib/interpreter");
       interpreterRef.current = await startInterpreter({
