@@ -32,6 +32,7 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
+import { Route as AuthenticatedConviteTokenRouteImport } from './routes/_authenticated/convite.$token'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
 
@@ -150,6 +151,12 @@ const TSlugRoute = TSlugRouteImport.update({
   path: '/t/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedConviteTokenRoute =
+  AuthenticatedConviteTokenRouteImport.update({
+    id: '/convite/$token',
+    path: '/convite/$token',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicWebhooksEfiRoute = ApiPublicWebhooksEfiRouteImport.update({
   id: '/api/public/webhooks/efi',
   path: '/api/public/webhooks/efi',
@@ -184,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
@@ -210,6 +218,7 @@ export interface FileRoutesByTo {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
@@ -238,6 +247,7 @@ export interface FileRoutesById {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
 }
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
   fileRoutesByTo: FileRoutesByTo
@@ -292,6 +303,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
   id:
@@ -319,6 +331,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/_authenticated/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
   fileRoutesById: FileRoutesById
@@ -510,6 +523,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/convite/$token': {
+      id: '/_authenticated/convite/$token'
+      path: '/convite/$token'
+      fullPath: '/convite/$token'
+      preLoaderRoute: typeof AuthenticatedConviteTokenRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/webhooks/efi': {
       id: '/api/public/webhooks/efi'
       path: '/api/public/webhooks/efi'
@@ -531,12 +551,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAtendimentoRoute: typeof AuthenticatedAtendimentoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedConviteTokenRoute: typeof AuthenticatedConviteTokenRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAtendimentoRoute: AuthenticatedAtendimentoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedConviteTokenRoute: AuthenticatedConviteTokenRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
