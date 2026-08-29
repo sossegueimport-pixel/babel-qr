@@ -11,6 +11,13 @@ export type LogEvent =
   | "SESSION_ENDED"
   | "SESSION_TIMEOUT"
   | "AZURE_ERROR"
+  | "SUPPORT_REQUESTED"
+  | "SUPPORT_OFFERED"
+  | "SUPPORT_ACCEPTED"
+  | "SUPPORT_DECLINED"
+  | "SUPPORT_CANCELLED"
+  | "SUPPORT_EXPIRED"
+  | "SECURITY_EVENT"
   | "AZURE_HEALTH_CHECK";
 
 const SENSITIVE = /(key|token|secret|password|authorization)/i;
