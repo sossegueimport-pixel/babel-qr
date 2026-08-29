@@ -25,7 +25,13 @@ export const getMerchantBySlug = createServerFn({ method: "GET" })
   });
 
 export const createSession = createServerFn({ method: "POST" })
-  .inputValidator((data: { merchantSlug?: string | null; targetLanguage: string; sourceLanguage?: string }) => {
+  .inputValidator((data: {
+    merchantSlug?: string | null;
+    targetLanguage: string;
+    sourceLanguage?: string;
+    demoCode?: string | null;
+    demoToken?: string | null;
+  }) => {
     const target = String(data?.targetLanguage ?? "");
     if (!LANGUAGES.some((l) => l.code === target && l.enabled)) {
       throw new Error("Idioma não suportado.");
@@ -38,8 +44,11 @@ export const createSession = createServerFn({ method: "POST" })
       merchantSlug: data?.merchantSlug ? String(data.merchantSlug).slice(0, 80) : null,
       targetLanguage: target,
       sourceLanguage: source,
+      demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+      demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
     };
   })
+
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } = await import(
