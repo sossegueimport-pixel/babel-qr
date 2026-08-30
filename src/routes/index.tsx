@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { DEVICE_COMPARISON, NICHES } from "@/lib/niches";
 import { listPlansForCountry } from "@/lib/billing.functions";
 import { track } from "@/lib/analytics";
+import { InstallButton } from "@/components/pwa/InstallPwa";
 
 const title = "TouristTalk — Um QR Code. Qualquer idioma. Atendimento em tempo real.";
 const description =
