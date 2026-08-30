@@ -167,11 +167,16 @@ export function TeamPanel() {
             ENVIAR CONVITE
           </button>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <p className="text-sm text-muted-foreground">
+            O atendente abre este link no próprio celular, entra com o e-mail convidado e cai direto na Central
+            de atendimento, onde ele mesmo marca 🟢 Disponível, ⏸ Pausado ou ⚪ Offline e aceita as chamadas.
+          </p>
           {inviteLink ? (
             <p className="break-all rounded-2xl bg-secondary p-3 text-sm">
               Envie este link ao atendente: <strong>{inviteLink}</strong>
             </p>
           ) : null}
+
         </div>
 
         {(team?.invites ?? []).length ? (
