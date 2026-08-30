@@ -6,12 +6,15 @@ import { createSession, endSession, heartbeatSession } from "@/lib/sessions.func
 import { getAzureToken } from "@/lib/azure.functions";
 import type { ConnectionState, TranscriptLine } from "@/types/translation";
 import type { InterpreterSession } from "@/lib/interpreter";
+import type { PeerChannel, PeerRole } from "@/lib/peer";
 
 function fmt(seconds: number) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+type Line = TranscriptLine & { mine: boolean };
 
 export function TranslationSession({
   merchantSlug,
@@ -20,18 +23,24 @@ export function TranslationSession({
   demoCode = null,
   demoToken = null,
   existingSessionId = null,
+  roomKey = null,
+  role = "host",
   onEnded,
 }: {
   merchantSlug: string | null;
+  /** Idioma de quem usa ESTE aparelho. */
   sourceLanguage: string;
+  /** Idioma da pessoa do outro aparelho. */
   targetLanguage: string;
   demoCode?: string | null;
   demoToken?: string | null;
   /** Sessão já criada pelo despacho (atendente aceitou) — não criar outra. */
   existingSessionId?: string | null;
+  /** Chave da conversa compartilhada pelos dois aparelhos. */
+  roomKey?: string | null;
+  role?: PeerRole;
   onEnded?: () => void;
 }) {
-
   const create = useServerFn(createSession);
   const token = useServerFn(getAzureToken);
   const beat = useServerFn(heartbeatSession);
@@ -45,22 +54,32 @@ export function TranslationSession({
   const [timedOut, setTimedOut] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [partial, setPartial] = useState("");
-  const [lines, setLines] = useState<TranscriptLine[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [peerOnline, setPeerOnline] = useState(false);
 
   const sessionIdRef = useRef<string | null>(null);
   const interpreterRef = useRef<InterpreterSession | null>(null);
+  const peerRef = useRef<PeerChannel | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const teardown = useCallback(
-    async (reason: "user" | "timeout") => {
+    async (reason: "user" | "timeout" | "peer") => {
       const id = sessionIdRef.current;
       sessionIdRef.current = null;
+      if (reason !== "peer") peerRef.current?.send({ type: "end" });
       try {
         await interpreterRef.current?.stop();
       } catch {
         /* ignora */
       }
       interpreterRef.current = null;
+      try {
+        await peerRef.current?.leave();
+      } catch {
+        /* ignora */
+      }
+      peerRef.current = null;
+      setPeerOnline(false);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       if (id) {
@@ -145,21 +164,49 @@ export function TranslationSession({
       const auth = await token({ data: { sessionId } });
 
       const { startInterpreter } = await import("@/lib/interpreter");
-      interpreterRef.current = await startInterpreter({
+      const interpreter = await startInterpreter({
         token: auth.token,
         region: auth.region,
-        languageA: sourceLanguage,
-        languageB: targetLanguage,
+        myLanguage: sourceLanguage,
+        peerLanguage: targetLanguage,
         onStatus: (s) => setState(s as ConnectionState),
         onPartial: setPartial,
         onSpeakingChange: setSpeaking,
-        onLine: (line) =>
-          setLines((prev) => [
-            ...prev.slice(-20),
-            { id: crypto.randomUUID(), ...line },
-          ]),
+        onLine: (line) => {
+          setLines((prev) => [...prev.slice(-20), { id: crypto.randomUUID(), ...line, mine: true }]);
+          peerRef.current?.send({ type: "line", ...line });
+        },
         onError: (msg) => setError(msg),
       });
+      interpreterRef.current = interpreter;
+
+      // Canal entre os dois aparelhos: o que eu falo é ouvido do outro lado.
+      const key = roomKey ?? demoCode ?? sessionId;
+      const { connectPeer } = await import("@/lib/peer");
+      peerRef.current = connectPeer(key, role, {
+        onPeerPresence: setPeerOnline,
+        onMessage: (msg) => {
+          if (msg.type === "end") {
+            void teardown("peer");
+            return;
+          }
+          if (msg.type !== "line") return;
+          setLines((prev) => [
+            ...prev.slice(-20),
+            {
+              id: crypto.randomUUID(),
+              fromLanguage: msg.fromLanguage,
+              toLanguage: msg.toLanguage,
+              original: msg.original,
+              translated: msg.translated,
+              mine: false,
+            },
+          ]);
+          interpreterRef.current?.speak(msg.toLanguage, msg.translated);
+        },
+      });
+      peerRef.current.send({ type: "ready" });
+
       setState("connected");
     } catch (e) {
       const msg =
@@ -190,7 +237,7 @@ export function TranslationSession({
       <div className="card-soft p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="text-lg font-semibold">
-            <span aria-hidden>{src.flag}</span> {src.label}
+            <span aria-hidden>{src.flag}</span> Você fala {src.label}
             <span className="mx-2 text-muted-foreground">↔</span>
             <span aria-hidden>{dst.flag}</span> {dst.label}
           </div>
@@ -200,6 +247,18 @@ export function TranslationSession({
         <div className="mt-4">
           <ConnectionStatus state={state} micActive={running} audioActive={speaking} />
         </div>
+
+        {running ? (
+          <p
+            className={`mt-3 rounded-2xl p-3 text-sm font-semibold ${
+              peerOnline ? "bg-success/10 text-foreground" : "bg-warning/10 text-foreground"
+            }`}
+          >
+            {peerOnline
+              ? "✅ A outra pessoa está conectada. Fale normalmente — ela ouve traduzido no aparelho dela."
+              : "⏳ Aguardando a outra pessoa tocar em INICIAR CONVERSA no aparelho dela."}
+          </p>
+        ) : null}
 
         {micDenied ? (
           <div className="mt-4 rounded-2xl border border-warning bg-warning/10 p-4">
@@ -231,23 +290,23 @@ export function TranslationSession({
 
         <div className="mt-5 grid gap-3">
           {!running ? (
-            <button type="button" onClick={start} className="btn-base btn-primary w-full">
-              🎤 INICIAR TRADUÇÃO
+            <button type="button" onClick={start} className="btn-base btn-primary w-full text-lg">
+              🎤 INICIAR CONVERSA
             </button>
           ) : (
             <button
               type="button"
               onClick={() => void teardown("user")}
-              className="btn-base btn-danger w-full"
+              className="btn-base btn-danger w-full text-lg"
             >
-              ■ ENCERRAR SESSÃO
+              ■ ENCERRAR CONVERSA
             </button>
           )}
         </div>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          Para melhor qualidade, recomendamos usar fone de ouvido. Dois aparelhos próximos em
-          alto-falante podem causar realimentação acústica.
+          Cada pessoa usa o próprio aparelho. Para melhor qualidade, use fone de ouvido: dois
+          aparelhos próximos em alto-falante podem causar realimentação acústica.
         </p>
       </div>
 
@@ -260,7 +319,13 @@ export function TranslationSession({
               .slice()
               .reverse()
               .map((l) => (
-                <li key={l.id} className="rounded-2xl bg-secondary p-3">
+                <li
+                  key={l.id}
+                  className={`rounded-2xl p-3 ${l.mine ? "bg-secondary" : "bg-primary/10"}`}
+                >
+                  <p className="text-xs font-bold uppercase text-muted-foreground">
+                    {l.mine ? "Você" : "A outra pessoa"}
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {getLanguage(l.fromLanguage).flag} {l.original}
                   </p>
