@@ -190,8 +190,7 @@ function Index() {
       </section>
 
       {/* DOIS DISPOSITIVOS */}
-      <section className="border-t border-border/60">
-        <div className="mx-auto max-w-5xl px-5 py-14">
+      <section className="mx-auto max-w-5xl border-t border-border/60 px-5 py-14">
         <h2 className="text-center text-2xl font-bold sm:text-3xl">
           Dois dispositivos. Uma conversa.
         </h2>
