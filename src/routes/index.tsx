@@ -1,107 +1,373 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { SitePage } from "@/components/site/SiteShell";
 import { useI18n } from "@/lib/i18n";
+import { DEVICE_COMPARISON, NICHES } from "@/lib/niches";
+import { listPlansForCountry } from "@/lib/billing.functions";
+import { track } from "@/lib/analytics";
+
+const title = "TouristTalk — Um QR Code. Qualquer idioma. Atendimento em tempo real.";
+const description =
+  "Seu cliente escaneia, sua equipe atende e cada um fala o próprio idioma. Atendimento multilíngue por QR Code para hotéis, restaurantes, quiosques, lojas, transporte e eventos.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Talk Global — tradução de voz em tempo real por QR Code" },
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    scripts: [
       {
-        name: "description",
-        content:
-          "Um QR Code transforma seu negócio em um ponto de atendimento multilíngue. O turista escaneia, escolhe o idioma e conversa — sem app e sem cadastro.",
-      },
-      { property: "og:title", content: "Talk Global — um QR Code, todos os idiomas" },
-      {
-        property: "og:description",
-        content: "Tradução de voz em tempo real para hotéis, restaurantes, guias e lojas em qualquer país.",
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              name: "TouristTalk",
+              url: "https://turistatalk.com.br",
+              description,
+            },
+            {
+              "@type": "WebSite",
+              name: "TouristTalk",
+              url: "https://turistatalk.com.br",
+            },
+            {
+              "@type": "ItemList",
+              name: "Segmentos atendidos pelo TouristTalk",
+              itemListElement: NICHES.map((n, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                name: n.title,
+                url: `https://turistatalk.com.br${n.route}`,
+              })),
+            },
+          ],
+        }),
       },
     ],
   }),
   component: Index,
 });
 
+const STEPS = [
+  { n: 1, t: "O cliente escaneia o QR Code", d: "Sem baixar aplicativo e sem cadastro." },
+  { n: 2, t: "Escolhe o idioma dele", d: "O celular sugere o idioma automaticamente." },
+  { n: 3, t: "Sua equipe recebe o atendimento", d: "O chamado vai para quem está disponível." },
+  { n: 4, t: "A conversa acontece em tempo real", d: "Cada pessoa fala e ouve no próprio idioma." },
+];
+
+function money(cents: number, currency: string, locale: string) {
+  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(cents / 100);
+}
+
 function Index() {
-  const { t, list } = useI18n();
+  const { locale } = useI18n();
+  const fetchPlans = useServerFn(listPlansForCountry);
+
+  useEffect(() => {
+    track("home_view");
+  }, []);
+
+  const { data } = useQuery({
+    queryKey: ["public-plans", "BR"],
+    queryFn: () => fetchPlans({ data: { country: "BR" } }),
+  });
+
+  const pass = (data?.plans ?? []).find((p) => p.kind === "pass");
+
+  useEffect(() => {
+    if (pass) track("pricing_view", { surface: "home" });
+  }, [pass]);
 
   return (
     <SitePage>
+      {/* HERO */}
       <section className="surface-gradient border-b border-border/60">
-        <div className="mx-auto max-w-4xl px-5 py-16 text-center">
+        <div className="mx-auto max-w-5xl px-5 py-16 text-center sm:py-20">
           <p className="font-display text-sm font-bold uppercase tracking-widest text-primary">
-            {t("hero.badge")}
+            Um QR Code. Qualquer idioma. Atendimento em tempo real.
           </p>
           <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-            🌎 {t("hero.title")}
+            Fale com qualquer pessoa. Em qualquer idioma.
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            {t("hero.subtitle")}
+            Seu cliente escaneia. Seu funcionário atende. Cada um fala seu idioma.
           </p>
-          <div className="mx-auto mt-8 grid max-w-md gap-3 sm:grid-cols-2">
-            <Link to="/auth" className="btn-base btn-primary w-full">
-              {t("hero.ctaMerchant")}
+          <div className="mx-auto mt-8 grid max-w-lg gap-3 sm:grid-cols-3">
+            <Link
+              to="/auth"
+              className="btn-base btn-primary w-full"
+              onClick={() => track("hero_cta_click", { cta: "create_qr" })}
+            >
+              Criar meu QR Code
             </Link>
-            <Link to="/for-travelers" className="btn-base btn-secondary w-full">
-              {t("hero.ctaTourist")}
+            <Link
+              to="/demo"
+              className="btn-base btn-secondary w-full"
+              onClick={() => {
+                track("hero_cta_click", { cta: "demo" });
+                track("demo_click", { surface: "hero" });
+              }}
+            >
+              Experimentar agora
+            </Link>
+            <Link
+              to="/solucoes"
+              className="btn-base btn-secondary w-full"
+              onClick={() => track("hero_cta_click", { cta: "segments" })}
+            >
+              Ver segmentos
             </Link>
           </div>
+          <p className="mt-6 text-sm text-muted-foreground">
+            O estabelecimento contrata. O visitante nunca paga e não instala nada.
+          </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-5 py-14 text-center">
-        <h2 className="text-2xl font-bold sm:text-3xl">{t("pitch.title")}</h2>
-        <p className="mt-3 text-lg text-muted-foreground">{t("pitch.body")}</p>
+      {/* DOIS DISPOSITIVOS */}
+      <section className="mx-auto max-w-5xl px-5 py-14">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">
+          Dois dispositivos. Uma conversa.
+        </h2>
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <article className="card-soft p-6">
+            <p aria-hidden="true" className="text-3xl">📱</p>
+            <h3 className="mt-3 font-bold">Visitante</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Escaneia o QR Code, confirma o idioma e fala pelo navegador. Sem app, sem cadastro,
+              sem cartão.
+            </p>
+          </article>
+          <article className="card-soft p-6">
+            <p aria-hidden="true" className="text-3xl">💻</p>
+            <h3 className="mt-3 font-bold">Sua equipe</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Fica disponível na central de atendimento, aceita o chamado e conversa em português
+              enquanto o visitante ouve no idioma dele.
+            </p>
+          </article>
+        </div>
       </section>
 
+      {/* COMO FUNCIONA */}
       <section className="border-y border-border/60 bg-muted/30">
         <div className="mx-auto max-w-5xl px-5 py-14">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">{t("how.title")}</h2>
-          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <li key={n} className="card-soft p-5">
+          <h2 className="text-center text-2xl font-bold sm:text-3xl">Como funciona</h2>
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((s) => (
+              <li key={s.n} className="card-soft p-5">
                 <span className="brand-gradient inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold text-primary-foreground">
-                  {n}
+                  {s.n}
                 </span>
-                <h3 className="mt-3 font-bold">{t(`how.${n}.t`)}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{t(`how.${n}.d`)}</p>
+                <h3 className="mt-3 font-bold">{s.t}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{s.d}</p>
               </li>
             ))}
           </ol>
           <div className="mt-8 text-center">
             <Link to="/how-it-works" className="text-sm font-medium underline">
-              {t("nav.how")}
+              Ver o funcionamento em detalhe
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-5 py-14 text-center">
-        <h2 className="text-2xl font-bold sm:text-3xl">{t("demo.title")}</h2>
-        <p className="mt-3 text-muted-foreground">{t("demo.body")}</p>
-        <Link to="/demo" className="btn-base btn-primary mx-auto mt-6 inline-flex px-8">
-          {t("demo.cta")}
-        </Link>
+      {/* SEGMENTOS */}
+      <section className="mx-auto max-w-6xl px-5 py-14">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">
+          Feito para quem atende o mundo
+        </h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+          Cada segmento tem sua própria operação — escolha o seu e veja como funciona na prática.
+        </p>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {NICHES.map((n) => (
+            <li key={n.slug}>
+              <Link
+                to={n.route}
+                onClick={() => track("segment_click", { segment: n.slug, from: "home" })}
+                className="card-soft flex h-full flex-col p-6 transition-colors hover:border-primary"
+              >
+                <span aria-hidden="true" className="text-3xl">{n.icon}</span>
+                <h3 className="mt-3 font-bold">{n.cardTitle}</h3>
+                <p className="mt-2 flex-1 text-sm text-muted-foreground">{n.cardBody}</p>
+                <span className="mt-4 text-sm font-medium underline">{n.cardCta}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="border-t border-border/60 bg-muted/30">
-        <div className="mx-auto max-w-5xl px-5 py-14">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">{t("segments.title")}</h2>
-          <ul className="mt-6 flex flex-wrap justify-center gap-2">
-            {list("segments.list").map((s) => (
-              <li
-                key={s}
-                className="rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground"
+      {/* PEQUENOS NEGÓCIOS + PASSE DIÁRIO */}
+      <section className="border-y border-border/60 bg-muted/30">
+        <div className="mx-auto grid max-w-5xl gap-8 px-5 py-14 md:grid-cols-2 md:items-center">
+          <div>
+            <h2 className="text-2xl font-bold sm:text-3xl">
+              Não precisa ser uma grande empresa.
+            </h2>
+            <p className="mt-3 text-muted-foreground">
+              Um quiosque, uma van, uma loja de rua ou um guia autônomo podem começar hoje. Ative
+              apenas nos dias em que precisar, com o Passe Diário.
+            </p>
+            <ul className="mt-4 grid gap-2 text-sm text-muted-foreground">
+              <li>• Sem assinatura obrigatória para começar</li>
+              <li>• Sem comprar equipamento</li>
+              <li>• O visitante nunca paga</li>
+            </ul>
+          </div>
+          <article className="card-soft border-2 border-primary p-6">
+            <span className="w-fit rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">
+              Passe Diário
+            </span>
+            <h3 className="mt-3 font-display text-2xl font-extrabold">
+              {pass ? pass.name : "Comece sem assinatura"}
+            </h3>
+            <p className="mt-2 text-3xl font-extrabold">
+              {pass ? (
+                <>
+                  {money(pass.amountCents, pass.currency, locale)}
+                  <span className="text-base font-medium text-muted-foreground">
+                    {` / ${pass.durationHours ?? 24}h`}
+                  </span>
+                </>
+              ) : (
+                <span className="text-base font-medium text-muted-foreground">
+                  Consulte os valores por país
+                </span>
+              )}
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <Link
+                to="/pricing"
+                className="btn-base btn-secondary w-full"
+                onClick={() => track("pricing_view", { surface: "home_cta" })}
               >
-                {s}
-              </li>
-            ))}
-          </ul>
-          <div className="mx-auto mt-10 grid max-w-md gap-3 sm:grid-cols-2">
-            <Link to="/pricing" className="btn-base btn-secondary w-full">
-              {t("nav.pricing")}
+                Ver planos
+              </Link>
+              <Link
+                to="/auth"
+                className="btn-base btn-primary w-full"
+                onClick={() => track("qr_creation_start", { from: "home_pass" })}
+              >
+                Começar agora
+              </Link>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* EQUIPE E ROTEAMENTO */}
+      <section className="mx-auto max-w-5xl px-5 py-14">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">
+          O chamado chega para quem está disponível
+        </h2>
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <article className="card-soft p-5">
+            <h3 className="font-bold">Vários pontos de atendimento</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Recepção, restaurante, quartos, estandes ou mesas — cada ponto com seu QR Code.
+            </p>
+          </article>
+          <article className="card-soft p-5">
+            <h3 className="font-bold">Equipe com disponibilidade</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Seus atendentes ficam online, recebem o chamado e aceitam quando podem atender.
+            </p>
+          </article>
+          <article className="card-soft p-5">
+            <h3 className="font-bold">Fila organizada</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Se todos estiverem ocupados, o visitante vê a posição na fila em vez de ser ignorado.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      {/* COMPARATIVO */}
+      <section className="border-y border-border/60 bg-muted/30">
+        <div className="mx-auto max-w-4xl px-5 py-14">
+          <h2 className="text-2xl font-bold sm:text-3xl">Por que sem equipamento dedicado?</h2>
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="py-3 pr-4 font-semibold">Comparação</th>
+                  <th className="py-3 pr-4 font-semibold">TouristTalk</th>
+                  <th className="py-3 font-semibold">Equipamento dedicado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DEVICE_COMPARISON.map((row) => (
+                  <tr key={row.feature} className="border-b border-border/60 align-top">
+                    <td className="py-3 pr-4 font-medium">{row.feature}</td>
+                    <td className="py-3 pr-4 text-muted-foreground">{row.touristtalk}</td>
+                    <td className="py-3 text-muted-foreground">{row.device}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* VIAJANTE */}
+      <section className="mx-auto max-w-4xl px-5 py-14 text-center">
+        <h2 className="text-2xl font-bold sm:text-3xl">Está viajando?</h2>
+        <p className="mt-3 text-muted-foreground">
+          Procure o QR Code do TouristTalk no estabelecimento, escaneie e fale no seu idioma. É
+          gratuito para você.
+        </p>
+        <div className="mx-auto mt-6 grid max-w-md gap-3 sm:grid-cols-2">
+          <Link
+            to="/for-travelers"
+            className="btn-base btn-secondary w-full"
+            onClick={() => track("segment_click", { to: "travelers", from: "home" })}
+          >
+            Sou viajante
+          </Link>
+          <Link
+            to="/demo"
+            className="btn-base btn-primary w-full"
+            onClick={() => {
+              track("demo_click", { surface: "traveler_block" });
+              track("visitor_demo_start", { surface: "home" });
+            }}
+          >
+            Experimentar agora
+          </Link>
+        </div>
+      </section>
+
+      {/* GLOBAL */}
+      <section className="border-t border-border/60 bg-muted/30">
+        <div className="mx-auto max-w-4xl px-5 py-14 text-center">
+          <h2 className="text-2xl font-bold sm:text-3xl">Pensado para o mundo todo</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+            Cobrança em Pix no Brasil e cartão internacional fora dele, idiomas configuráveis e
+            arquitetura pronta para novos países.
+          </p>
+          <div className="mx-auto mt-8 grid max-w-md gap-3 sm:grid-cols-2">
+            <Link
+              to="/for-business"
+              className="btn-base btn-secondary w-full"
+            >
+              Para o seu negócio
             </Link>
-            <Link to="/auth" className="btn-base btn-primary w-full">
-              {t("merchant.cta")}
+            <Link
+              to="/auth"
+              className="btn-base btn-primary w-full"
+              onClick={() => track("merchant_signup", { from: "home_final" })}
+            >
+              Criar meu TouristTalk
             </Link>
           </div>
         </div>

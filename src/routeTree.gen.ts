@@ -15,17 +15,25 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DemoRouteImport } from './routes/demo'
+import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
+import { Route as HoteisRouteImport } from './routes/hoteis'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as LojasRouteImport } from './routes/lojas'
 import { Route as ParaGuiasRouteImport } from './routes/para-guias'
 import { Route as ParaHoteisRouteImport } from './routes/para-hoteis'
 import { Route as ParaMotoristasRouteImport } from './routes/para-motoristas'
 import { Route as ParaQuiosquesRouteImport } from './routes/para-quiosques'
+import { Route as ParaViajantesRouteImport } from './routes/para-viajantes'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QuiosquesRouteImport } from './routes/quiosques'
+import { Route as ReceptivosRouteImport } from './routes/receptivos'
+import { Route as RestaurantesRouteImport } from './routes/restaurantes'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TransporteRouteImport } from './routes/transporte'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
@@ -65,6 +73,11 @@ const DemoRoute = DemoRouteImport.update({
   path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventosRoute = EventosRouteImport.update({
+  id: '/eventos',
+  path: '/eventos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForBusinessRoute = ForBusinessRouteImport.update({
   id: '/for-business',
   path: '/for-business',
@@ -75,9 +88,19 @@ const ForTravelersRoute = ForTravelersRouteImport.update({
   path: '/for-travelers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HoteisRoute = HoteisRouteImport.update({
+  id: '/hoteis',
+  path: '/hoteis',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojasRoute = LojasRouteImport.update({
+  id: '/lojas',
+  path: '/lojas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ParaGuiasRoute = ParaGuiasRouteImport.update({
@@ -100,6 +123,11 @@ const ParaQuiosquesRoute = ParaQuiosquesRouteImport.update({
   path: '/para-quiosques',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ParaViajantesRoute = ParaViajantesRouteImport.update({
+  id: '/para-viajantes',
+  path: '/para-viajantes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -110,6 +138,21 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuiosquesRoute = QuiosquesRouteImport.update({
+  id: '/quiosques',
+  path: '/quiosques',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReceptivosRoute = ReceptivosRouteImport.update({
+  id: '/receptivos',
+  path: '/receptivos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestaurantesRoute = RestaurantesRouteImport.update({
+  id: '/restaurantes',
+  path: '/restaurantes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SolucoesRoute = SolucoesRouteImport.update({
   id: '/solucoes',
   path: '/solucoes',
@@ -118,6 +161,11 @@ const SolucoesRoute = SolucoesRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TransporteRoute = TransporteRouteImport.update({
+  id: '/transporte',
+  path: '/transporte',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -174,17 +222,25 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRouteWithChildren
+  '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
+  '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
   '/para-motoristas': typeof ParaMotoristasRoute
   '/para-quiosques': typeof ParaQuiosquesRoute
+  '/para-viajantes': typeof ParaViajantesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/quiosques': typeof QuiosquesRoute
+  '/receptivos': typeof ReceptivosRoute
+  '/restaurantes': typeof RestaurantesRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
+  '/transporte': typeof TransporteRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -201,17 +257,25 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRouteWithChildren
+  '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
+  '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
   '/para-motoristas': typeof ParaMotoristasRoute
   '/para-quiosques': typeof ParaQuiosquesRoute
+  '/para-viajantes': typeof ParaViajantesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/quiosques': typeof QuiosquesRoute
+  '/receptivos': typeof ReceptivosRoute
+  '/restaurantes': typeof RestaurantesRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
+  '/transporte': typeof TransporteRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -230,17 +294,25 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRouteWithChildren
+  '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
+  '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
   '/para-motoristas': typeof ParaMotoristasRoute
   '/para-quiosques': typeof ParaQuiosquesRoute
+  '/para-viajantes': typeof ParaViajantesRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/quiosques': typeof QuiosquesRoute
+  '/receptivos': typeof ReceptivosRoute
+  '/restaurantes': typeof RestaurantesRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
+  '/transporte': typeof TransporteRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
@@ -259,17 +331,25 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/demo'
+    | '/eventos'
     | '/for-business'
     | '/for-travelers'
+    | '/hoteis'
     | '/how-it-works'
+    | '/lojas'
     | '/para-guias'
     | '/para-hoteis'
     | '/para-motoristas'
     | '/para-quiosques'
+    | '/para-viajantes'
     | '/pricing'
     | '/privacy'
+    | '/quiosques'
+    | '/receptivos'
+    | '/restaurantes'
     | '/solucoes'
     | '/terms'
+    | '/transporte'
     | '/admin'
     | '/atendimento'
     | '/painel'
@@ -286,17 +366,25 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/demo'
+    | '/eventos'
     | '/for-business'
     | '/for-travelers'
+    | '/hoteis'
     | '/how-it-works'
+    | '/lojas'
     | '/para-guias'
     | '/para-hoteis'
     | '/para-motoristas'
     | '/para-quiosques'
+    | '/para-viajantes'
     | '/pricing'
     | '/privacy'
+    | '/quiosques'
+    | '/receptivos'
+    | '/restaurantes'
     | '/solucoes'
     | '/terms'
+    | '/transporte'
     | '/admin'
     | '/atendimento'
     | '/painel'
@@ -314,17 +402,25 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/demo'
+    | '/eventos'
     | '/for-business'
     | '/for-travelers'
+    | '/hoteis'
     | '/how-it-works'
+    | '/lojas'
     | '/para-guias'
     | '/para-hoteis'
     | '/para-motoristas'
     | '/para-quiosques'
+    | '/para-viajantes'
     | '/pricing'
     | '/privacy'
+    | '/quiosques'
+    | '/receptivos'
+    | '/restaurantes'
     | '/solucoes'
     | '/terms'
+    | '/transporte'
     | '/_authenticated/admin'
     | '/_authenticated/atendimento'
     | '/_authenticated/painel'
@@ -343,17 +439,25 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
   DemoRoute: typeof DemoRouteWithChildren
+  EventosRoute: typeof EventosRoute
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
+  HoteisRoute: typeof HoteisRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  LojasRoute: typeof LojasRoute
   ParaGuiasRoute: typeof ParaGuiasRoute
   ParaHoteisRoute: typeof ParaHoteisRoute
   ParaMotoristasRoute: typeof ParaMotoristasRoute
   ParaQuiosquesRoute: typeof ParaQuiosquesRoute
+  ParaViajantesRoute: typeof ParaViajantesRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  QuiosquesRoute: typeof QuiosquesRoute
+  ReceptivosRoute: typeof ReceptivosRoute
+  RestaurantesRoute: typeof RestaurantesRoute
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
+  TransporteRoute: typeof TransporteRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
   ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRoute
@@ -404,6 +508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/eventos': {
+      id: '/eventos'
+      path: '/eventos'
+      fullPath: '/eventos'
+      preLoaderRoute: typeof EventosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/for-business': {
       id: '/for-business'
       path: '/for-business'
@@ -418,11 +529,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForTravelersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hoteis': {
+      id: '/hoteis'
+      path: '/hoteis'
+      fullPath: '/hoteis'
+      preLoaderRoute: typeof HoteisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/how-it-works': {
       id: '/how-it-works'
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lojas': {
+      id: '/lojas'
+      path: '/lojas'
+      fullPath: '/lojas'
+      preLoaderRoute: typeof LojasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/para-guias': {
@@ -453,6 +578,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParaQuiosquesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/para-viajantes': {
+      id: '/para-viajantes'
+      path: '/para-viajantes'
+      fullPath: '/para-viajantes'
+      preLoaderRoute: typeof ParaViajantesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -467,6 +599,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quiosques': {
+      id: '/quiosques'
+      path: '/quiosques'
+      fullPath: '/quiosques'
+      preLoaderRoute: typeof QuiosquesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/receptivos': {
+      id: '/receptivos'
+      path: '/receptivos'
+      fullPath: '/receptivos'
+      preLoaderRoute: typeof ReceptivosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restaurantes': {
+      id: '/restaurantes'
+      path: '/restaurantes'
+      fullPath: '/restaurantes'
+      preLoaderRoute: typeof RestaurantesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/solucoes': {
       id: '/solucoes'
       path: '/solucoes'
@@ -479,6 +632,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/transporte': {
+      id: '/transporte'
+      path: '/transporte'
+      fullPath: '/transporte'
+      preLoaderRoute: typeof TransporteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -581,17 +741,25 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
   DemoRoute: DemoRouteWithChildren,
+  EventosRoute: EventosRoute,
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
+  HoteisRoute: HoteisRoute,
   HowItWorksRoute: HowItWorksRoute,
+  LojasRoute: LojasRoute,
   ParaGuiasRoute: ParaGuiasRoute,
   ParaHoteisRoute: ParaHoteisRoute,
   ParaMotoristasRoute: ParaMotoristasRoute,
   ParaQuiosquesRoute: ParaQuiosquesRoute,
+  ParaViajantesRoute: ParaViajantesRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  QuiosquesRoute: QuiosquesRoute,
+  ReceptivosRoute: ReceptivosRoute,
+  RestaurantesRoute: RestaurantesRoute,
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
+  TransporteRoute: TransporteRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,
   ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRoute,

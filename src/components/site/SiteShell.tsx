@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { SITE_LOCALES, useI18n } from "@/lib/i18n";
+import { NICHES } from "@/lib/niches";
+import { track } from "@/lib/analytics";
 
 function LocaleSwitch() {
   const { locale, setLocale } = useI18n();
@@ -32,7 +34,7 @@ export function SiteHeader() {
 
   const links = [
     { to: "/how-it-works", label: t("nav.how") },
-    { to: "/solucoes", label: "Soluções" },
+    { to: "/solucoes", label: "Segmentos" },
     { to: "/for-business", label: t("nav.business") },
     { to: "/for-travelers", label: t("nav.travelers") },
     { to: "/pricing", label: t("nav.pricing") },
@@ -43,7 +45,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
         <Link to="/" className="font-display text-lg font-extrabold tracking-tight">
-          Talk<span className="text-primary">Global</span>
+          Tourist<span className="text-primary">Talk</span>
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
@@ -105,10 +107,10 @@ export function SiteFooter() {
   const { t } = useI18n();
   return (
     <footer className="border-t border-border/60 bg-muted/30">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-2 md:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-2 md:grid-cols-5">
         <div>
           <p className="font-display text-lg font-extrabold">
-            Talk<span className="text-primary">Global</span>
+            Tourist<span className="text-primary">Talk</span>
           </p>
           <p className="mt-2 text-sm text-muted-foreground">{t("footer.tagline")}</p>
         </div>
@@ -118,11 +120,24 @@ export function SiteFooter() {
             <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
             <li><Link to="/pricing">{t("nav.pricing")}</Link></li>
             <li><Link to="/demo">{t("demo.title")}</Link></li>
-            <li><Link to="/solucoes">Soluções por segmento</Link></li>
-            <li><Link to="/para-quiosques">Quiosques e praia</Link></li>
-            <li><Link to="/para-hoteis">Hotéis e pousadas</Link></li>
-            <li><Link to="/para-motoristas">Motoristas e transfer</Link></li>
-            <li><Link to="/para-guias">Guias de turismo</Link></li>
+            <li><Link to="/auth">Criar meu QR</Link></li>
+            <li><Link to="/for-travelers">Para viajantes</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold">Segmentos</p>
+          <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
+            {NICHES.map((n) => (
+              <li key={n.slug}>
+                <Link
+                  to={n.route}
+                  onClick={() => track("segment_click", { segment: n.slug, from: "footer" })}
+                >
+                  {n.title}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -142,7 +157,7 @@ export function SiteFooter() {
         </div>
       </div>
       <p className="px-5 pb-8 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} PagCar · Talk Global. {t("footer.rights")}
+        © {new Date().getFullYear()} PagCar · TouristTalk. {t("footer.rights")}
       </p>
     </footer>
   );

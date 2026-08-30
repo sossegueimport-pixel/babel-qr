@@ -2,9 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
 import { COMPARISON, NICHES } from "@/lib/niches";
 
-const title = "Soluções por segmento — TalkGlobal";
+const title = "Segmentos atendidos — TouristTalk";
 const description =
-  "Páginas dedicadas para quiosques, hotéis, motoristas e guias: como atender turista estrangeiro por QR Code em cada tipo de operação.";
+  "Hotéis, restaurantes, quiosques, receptivos, transporte, lojas e eventos: como atender visitantes estrangeiros por QR Code em cada tipo de operação.";
 
 export const Route = createFileRoute("/solucoes")({
   head: () => ({
@@ -22,12 +22,12 @@ export const Route = createFileRoute("/solucoes")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "ItemList",
-          name: "Soluções TalkGlobal por segmento",
+          name: "Segmentos TouristTalk",
           itemListElement: NICHES.map((n, i) => ({
             "@type": "ListItem",
             position: i + 1,
             name: n.title,
-            url: `https://talkglobal.com${n.route}`,
+            url: `https://turistatalk.com.br${n.route}`,
           })),
         }),
       },
@@ -39,13 +39,16 @@ export const Route = createFileRoute("/solucoes")({
 function Solucoes() {
   return (
     <SitePage>
-      <PageIntro title="Soluções por segmento" subtitle={description} />
+      <PageIntro title="Segmentos atendidos" subtitle={description} />
 
       <section className="mx-auto max-w-5xl px-5 py-12">
         <ul className="grid gap-4 sm:grid-cols-2">
           {NICHES.map((n) => (
             <li key={n.slug} className="card-soft p-5">
-              <h2 className="text-lg font-bold">{n.title}</h2>
+              <h2 className="text-lg font-bold">
+                <span aria-hidden="true" className="mr-2">{n.icon}</span>
+                {n.title}
+              </h2>
               <p className="mt-2 text-sm text-muted-foreground">{n.intent}</p>
               <Link to={n.route} className="mt-4 inline-flex text-sm font-medium underline">
                 {n.cta}
@@ -57,14 +60,14 @@ function Solucoes() {
 
       <section className="border-t border-border/60 bg-muted/30">
         <div className="mx-auto max-w-5xl px-5 py-12">
-          <h2 className="text-2xl font-bold">Alternativas x TalkGlobal</h2>
+          <h2 className="text-2xl font-bold">Alternativas x TouristTalk</h2>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border">
                   <th className="py-3 pr-4 font-semibold">O que o comerciante tenta fazer</th>
                   <th className="py-3 pr-4 font-semibold">O problema que ele enfrenta</th>
-                  <th className="py-3 font-semibold">Como a TalkGlobal resolve</th>
+                  <th className="py-3 font-semibold">Como o TouristTalk resolve</th>
                 </tr>
               </thead>
               <tbody>
