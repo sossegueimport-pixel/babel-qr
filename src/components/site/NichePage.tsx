@@ -99,9 +99,47 @@ export function NichePageView({ niche }: { niche: Niche }) {
             </div>
           ))}
         </dl>
-        <div className="mt-10">
-          <Link to="/auth" className="btn-base btn-primary inline-flex px-8">
-            {niche.cta}
+        <div className="mt-10 grid max-w-xl gap-3 sm:grid-cols-2">
+          <Link
+            to="/auth"
+            className="btn-base btn-primary w-full"
+            onClick={() => track("qr_creation_start", { from: `niche:${niche.slug}` })}
+          >
+            Criar meu TouristTalk
+          </Link>
+          <Link
+            to="/for-travelers"
+            className="btn-base btn-secondary w-full"
+            onClick={() => track("segment_click", { to: "travelers", from: niche.slug })}
+          >
+            Sou viajante
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-t border-border/60 bg-muted/30">
+        <div className="mx-auto max-w-5xl px-5 py-12">
+          <h2 className="text-2xl font-bold">Seu negócio é diferente?</h2>
+          <p className="mt-2 text-muted-foreground">
+            O TouristTalk funciona em qualquer atendimento presencial. Veja outros segmentos:
+          </p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {related.map((n) => (
+              <li key={n.slug}>
+                <Link
+                  to={n.route}
+                  onClick={() => track("segment_click", { segment: n.slug, from: niche.slug })}
+                  className="card-soft flex h-full flex-col gap-1 p-4 transition-colors hover:border-primary"
+                >
+                  <span aria-hidden="true" className="text-2xl">{n.icon}</span>
+                  <span className="font-bold">{n.title}</span>
+                  <span className="text-sm text-muted-foreground">{n.cardTitle}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link to="/solucoes" className="mt-6 inline-flex text-sm font-medium underline">
+            Ver todos os segmentos
           </Link>
         </div>
       </section>
