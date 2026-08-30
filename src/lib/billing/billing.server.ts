@@ -103,6 +103,7 @@ export const BillingService = {
         merchantEmail: args.merchantEmail ?? null,
         planCode: plan.code,
         planName: plan.name,
+        planKind: plan.kind,
         currency: plan.currency,
         amountCents: plan.amountCents,
         externalPriceId: plan.externalPriceId,
