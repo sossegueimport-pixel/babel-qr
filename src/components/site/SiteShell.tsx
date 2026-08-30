@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { SITE_LOCALES, useI18n } from "@/lib/i18n";
 import { NICHES } from "@/lib/niches";
 import { track } from "@/lib/analytics";
+import { InstallButton } from "@/components/pwa/InstallPwa";
 
 function LocaleSwitch() {
   const { locale, setLocale } = useI18n();
@@ -62,6 +63,11 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <InstallButton
+            surface="header"
+            label="Instalar app"
+            className="btn-base btn-secondary hidden px-3 py-2 text-sm lg:inline-flex"
+          />
           <LocaleSwitch />
           <Link to="/auth" className="hidden text-sm font-medium sm:inline-flex">
             {t("nav.login")}
@@ -95,6 +101,9 @@ export function SiteHeader() {
               <Link to="/auth" onClick={() => setOpen(false)} className="btn-base btn-primary w-full">
                 {t("nav.cta")}
               </Link>
+            </li>
+            <li>
+              <InstallButton surface="mobile_menu" label="Instalar o app" className="btn-base btn-secondary w-full" />
             </li>
           </ul>
         </nav>

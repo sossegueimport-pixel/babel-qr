@@ -6,6 +6,7 @@ import { getPublicQrTarget } from "@/lib/qrcodes.functions";
 import { requestSupport, pollSupportRequest, cancelSupportRequest } from "@/lib/support.functions";
 import { TranslationSession } from "@/components/TranslationSession";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
+import { InstallButton } from "@/components/pwa/InstallPwa";
 
 export const Route = createFileRoute("/q/$code")({
   head: () => ({
@@ -271,6 +272,17 @@ function QrLandingPage() {
           ) : (
             <p className="mt-6 text-muted-foreground">Nenhum idioma disponível neste ponto.</p>
           )}
+
+          {status === "COMPLETED" ? (
+            <div className="card-soft mt-6 grid gap-2 p-4 text-left">
+              <p className="text-sm font-semibold">Quer o TouristTalk sempre à mão?</p>
+              <p className="text-xs text-muted-foreground">
+                Opcional: instale o app no seu celular para reabrir conversas em outros
+                estabelecimentos com um toque.
+              </p>
+              <InstallButton surface="visitor_after_session" label="INSTALAR O APP" />
+            </div>
+          ) : null}
 
           <p className="mt-6 text-xs text-muted-foreground">
             Sem cadastro, sem cartão e sem instalar aplicativo. Você não paga nada — quem contrata é o
