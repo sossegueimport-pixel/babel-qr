@@ -6,7 +6,7 @@ import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
  * Credenciais vivem exclusivamente em variáveis de ambiente do servidor.
  */
 function secretKey(): string | undefined {
-  return process.env["STRIPE_SECRET_KEY"];
+  return process.env["STRIPE_SECRET_KEY"] ?? process.env["Stripe_Chave_secreta"];
 }
 
 async function stripeApi(path: string, body: URLSearchParams) {
