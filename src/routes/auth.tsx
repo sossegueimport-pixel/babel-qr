@@ -35,7 +35,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/painel` },
+          options: { emailRedirectTo: `${window.location.origin}/inicio` },
         });
         if (error) throw error;
         setMessage("Conta criada. Se pedirmos confirmação, verifique seu e-mail.");

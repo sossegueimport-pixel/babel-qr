@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeDisplay } from "@/components/QRCodeDisplay";
@@ -15,6 +15,7 @@ import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/bill
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
 import { supabase } from "@/integrations/supabase/client";
+import { getMyAccess } from "@/lib/access.functions";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -47,6 +48,15 @@ function PainelPage() {
     queryKey: ["my-merchant"],
     queryFn: () => getMyMerchant(),
   });
+
+  const { data: access } = useQuery({ queryKey: ["my-access"], queryFn: () => getMyAccess() });
+
+  // Colaborador convidado não gerencia estabelecimento: vai direto para a central.
+  useEffect(() => {
+    if (!isLoading && !merchant && access && !access.merchant && access.attendant) {
+      void navigate({ to: "/atendimento", replace: true });
+    }
+  }, [isLoading, merchant, access, navigate]);
 
   const { data: stats } = useQuery({
     queryKey: ["merchant-stats", merchant?.id],
@@ -131,9 +141,16 @@ function PainelPage() {
     <main className="surface-gradient min-h-screen">
       <div className="mx-auto max-w-2xl px-5 py-10">
         <div className="flex items-center justify-between print:hidden">
-          <Link to="/" className="text-sm font-semibold text-primary">
-            ← Início
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link to="/" className="text-sm font-semibold text-primary">
+              ← Início
+            </Link>
+            {access?.admin ? (
+              <Link to="/admin" className="text-sm font-semibold text-primary">
+                Administração da plataforma
+              </Link>
+            ) : null}
+          </div>
           <button
             type="button"
             className="text-sm font-semibold text-muted-foreground"
