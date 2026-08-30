@@ -35,6 +35,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TransporteRouteImport } from './routes/transporte'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
+import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
@@ -174,6 +175,11 @@ const AuthenticatedAtendimentoRoute =
     path: '/atendimento',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/transporte': typeof TransporteRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
+  '/inicio': typeof AuthenticatedInicioRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByTo {
   '/transporte': typeof TransporteRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
+  '/inicio': typeof AuthenticatedInicioRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/transporte': typeof TransporteRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
+  '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
@@ -351,6 +360,7 @@ export interface FileRouteTypes {
     | '/transporte'
     | '/admin'
     | '/atendimento'
+    | '/inicio'
     | '/painel'
     | '/demo/$code'
     | '/q/$code'
@@ -386,6 +396,7 @@ export interface FileRouteTypes {
     | '/transporte'
     | '/admin'
     | '/atendimento'
+    | '/inicio'
     | '/painel'
     | '/demo/$code'
     | '/q/$code'
@@ -422,6 +433,7 @@ export interface FileRouteTypes {
     | '/transporte'
     | '/_authenticated/admin'
     | '/_authenticated/atendimento'
+    | '/_authenticated/inicio'
     | '/_authenticated/painel'
     | '/demo/$code'
     | '/q/$code'
@@ -649,6 +661,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAtendimentoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/inicio': {
+      id: '/_authenticated/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof AuthenticatedInicioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -711,6 +730,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAtendimentoRoute: typeof AuthenticatedAtendimentoRoute
+  AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedConviteTokenRoute: typeof AuthenticatedConviteTokenRoute
 }
@@ -718,6 +738,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAtendimentoRoute: AuthenticatedAtendimentoRoute,
+  AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedConviteTokenRoute: AuthenticatedConviteTokenRoute,
 }

@@ -40,11 +40,11 @@ function AuthPage() {
         if (error) throw error;
         setMessage("Conta criada. Se pedirmos confirmação, verifique seu e-mail.");
         const { data } = await supabase.auth.getSession();
-        if (data.session) void navigate({ to: "/painel" });
+        if (data.session) void navigate({ to: "/inicio" });
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        void navigate({ to: "/painel" });
+        void navigate({ to: "/inicio" });
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
@@ -62,7 +62,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    void navigate({ to: "/painel" });
+    void navigate({ to: "/inicio" });
   }
 
   return (
