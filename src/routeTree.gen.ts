@@ -185,9 +185,9 @@ const DemoIndexRoute = DemoIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoCodeRoute = DemoCodeRouteImport.update({
-  id: '/$code',
-  path: '/$code',
-  getParentRoute: () => DemoRoute,
+  id: '/demo/$code',
+  path: '/demo/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const QCodeRoute = QCodeRouteImport.update({
   id: '/q/$code',
@@ -457,6 +457,7 @@ export interface RootRouteChildren {
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
+  DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
   DemoIndexRoute: typeof DemoIndexRoute
@@ -664,10 +665,10 @@ declare module '@tanstack/react-router' {
     }
     '/demo/$code': {
       id: '/demo/$code'
-      path: '/$code'
+      path: '/demo/$code'
       fullPath: '/demo/$code'
       preLoaderRoute: typeof DemoCodeRouteImport
-      parentRoute: typeof DemoRoute
+      parentRoute: typeof rootRouteImport
     }
     '/q/$code': {
       id: '/q/$code'
@@ -749,6 +750,7 @@ const rootRouteChildren: RootRouteChildren = {
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
+  DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,
   DemoIndexRoute: DemoIndexRoute,
