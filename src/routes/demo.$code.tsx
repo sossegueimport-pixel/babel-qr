@@ -87,6 +87,8 @@ function DemoRoomPage() {
                 targetLanguage={room.targetLanguage}
                 demoCode={room.code}
                 demoToken={t}
+                roomKey={`demo-${room.code}`}
+                role={room.role === "host" ? "host" : "guest"}
               />
             </div>
           </>

@@ -65,13 +65,15 @@ function QrLandingPage() {
     queryFn: () => getPublicQrTarget({ data: { code } }),
   });
 
-  const available = useMemo(
-    () =>
-      (data?.merchant.availableLanguages ?? []).filter((c: string) =>
-        LANGUAGES.some((l) => l.code === c && l.enabled),
-      ),
-    [data],
-  );
+  // O visitante pode falar qualquer idioma habilitado; os idiomas indicados
+  // pelo estabelecimento aparecem primeiro na lista.
+  const available = useMemo(() => {
+    const preferred = (data?.merchant.availableLanguages ?? []).filter((c: string) =>
+      LANGUAGES.some((l) => l.code === c && l.enabled),
+    );
+    const rest = LANGUAGES.filter((l) => l.enabled && !preferred.includes(l.code)).map((l) => l.code);
+    return [...preferred, ...rest];
+  }, [data]);
 
   const suggested = language ?? (available.length ? detectLanguage(available) : null);
 
@@ -171,9 +173,11 @@ function QrLandingPage() {
           </p>
           <TranslationSession
             merchantSlug={data.merchant.slug}
-            sourceLanguage={ticket?.merchantLanguage ?? data.merchant.nativeLanguage}
-            targetLanguage={suggested}
+            sourceLanguage={suggested}
+            targetLanguage={ticket?.merchantLanguage ?? data.merchant.nativeLanguage}
             existingSessionId={sessionId}
+            roomKey={`session-${sessionId}`}
+            role="guest"
             onEnded={() => {
               setSessionId(null);
               setTicket(null);
@@ -263,7 +267,7 @@ function QrLandingPage() {
                         void requestAttendance(c);
                       }}
                     >
-                      {getLanguage(c).flag} {getLanguage(c).label}
+                      {getLanguage(c).flag} {getLanguage(c).nativeLabel}
                     </button>
                   ))}
                 </div>

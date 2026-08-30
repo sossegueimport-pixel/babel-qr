@@ -44,7 +44,7 @@ export const LANGUAGES: LanguageOption[] = [
     nativeLabel: "Français",
     flag: "🇫🇷",
     voice: "fr-FR-DeniseNeural",
-    enabled: false,
+    enabled: true,
   },
   {
     code: "de-DE",
@@ -52,7 +52,7 @@ export const LANGUAGES: LanguageOption[] = [
     nativeLabel: "Deutsch",
     flag: "🇩🇪",
     voice: "de-DE-KatjaNeural",
-    enabled: false,
+    enabled: true,
   },
   {
     code: "it-IT",
@@ -60,7 +60,7 @@ export const LANGUAGES: LanguageOption[] = [
     nativeLabel: "Italiano",
     flag: "🇮🇹",
     voice: "it-IT-ElsaNeural",
-    enabled: false,
+    enabled: true,
   },
   {
     code: "ja-JP",
@@ -68,7 +68,7 @@ export const LANGUAGES: LanguageOption[] = [
     nativeLabel: "日本語",
     flag: "🇯🇵",
     voice: "ja-JP-NanamiNeural",
-    enabled: false,
+    enabled: true,
   },
 ];
 
