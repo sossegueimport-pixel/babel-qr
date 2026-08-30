@@ -9,11 +9,22 @@ export type AttendantStatus = (typeof STATUSES)[number];
 export const getAttendantContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: profile } = await context.supabase
-      .from("attendant_profiles")
-      .select("id, merchant_id, display_name, department, languages, location_ids, status, active_sessions")
-      .eq("user_id", context.userId)
-      .maybeSingle();
+    const read = async () =>
+      (
+        await context.supabase
+          .from("attendant_profiles")
+          .select("id, merchant_id, display_name, department, languages, location_ids, status, active_sessions")
+          .eq("user_id", context.userId)
+          .maybeSingle()
+      ).data;
+
+    let profile = await read();
+    if (!profile) {
+      // Dono do estabelecimento vira atendente automaticamente.
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { ensureOwnerAttendant } = await import("./attendant.server");
+      if (await ensureOwnerAttendant(supabaseAdmin, context.userId)) profile = await read();
+    }
     if (!profile) return null;
 
     const { data: merchant } = await context.supabase
