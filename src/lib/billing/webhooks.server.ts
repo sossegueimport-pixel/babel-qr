@@ -57,10 +57,24 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
 
   try {
     const data = verified.data as Record<string, string | undefined>;
-    const externalId =
+    let externalId =
       providerId === "stripe"
         ? (data["id"] ?? null)
         : (data["txid"] ?? null);
+
+    // API de Cobranças Efí: webhook traz token de notificação; resolvemos
+    // o charge_id pago consultando a própria Efí (server-side).
+    if (providerId === "efi" && data["notificationToken"] && provider.resolveNotification) {
+      externalId = await provider.resolveNotification(data["notificationToken"]);
+      if (!externalId) {
+        await supabaseAdmin
+          .from("webhook_events")
+          .update({ status: "processed", processed_at: new Date().toISOString() })
+          .eq("provider", providerId)
+          .eq("external_event_id", verified.eventId);
+        return new Response("ok", { status: 200 });
+      }
+    }
 
     if (PAID_EVENTS.has(verified.eventType)) {
       await BillingService.confirmPayment(supabaseAdmin, {
