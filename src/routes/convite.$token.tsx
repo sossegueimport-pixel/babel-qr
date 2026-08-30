@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { acceptInvite } from "@/lib/team.functions";
+import { supabase } from "@/integrations/supabase/client";
 
-export const Route = createFileRoute("/_authenticated/convite/$token")({
+export const Route = createFileRoute("/convite/$token")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Aceitar convite de atendimento — TouristTalk" },
@@ -23,19 +25,27 @@ function ConvitePage() {
   const navigate = useNavigate();
   const join = useServerFn(acceptInvite);
   const [error, setError] = useState<string | null>(null);
+  const [needsAuth, setNeedsAuth] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    void join({ data: { token } })
-      .then(() => {
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!alive) return;
+      if (!data.session) {
+        setNeedsAuth(true);
+        return;
+      }
+      try {
+        await join({ data: { token } });
         if (!alive) return;
         setDone(true);
-        void navigate({ to: "/atendimento" });
-      })
-      .catch((e: unknown) => {
+        void navigate({ to: "/atendimento", replace: true });
+      } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : "Convite inválido.");
-      });
+      }
+    })();
     return () => {
       alive = false;
     };
@@ -52,9 +62,22 @@ function ConvitePage() {
               Ir para o início
             </Link>
           </>
+        ) : needsAuth ? (
+          <>
+            <p className="mt-2 text-muted-foreground">
+              Crie sua conta ou entre para ativar seu perfil de atendente neste estabelecimento.
+            </p>
+            <Link
+              to="/auth"
+              search={{ next: `/convite/${token}` }}
+              className="btn-base btn-primary mt-5 w-full"
+            >
+              ENTRAR E ACEITAR
+            </Link>
+          </>
         ) : (
           <p className="mt-2 text-muted-foreground">
-            {done ? "Tudo certo! Redirecionando…" : "Validando seu convite…"}
+            {done ? "Tudo certo! Abrindo sua central de atendimento…" : "Validando seu convite…"}
           </p>
         )}
       </div>

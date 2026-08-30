@@ -153,9 +153,18 @@ function AdminPage() {
   return (
     <main className="surface-gradient min-h-screen">
       <div className="mx-auto max-w-3xl px-5 py-10">
-        <Link to="/" className="text-sm font-semibold text-primary">
-          ← Início
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to="/" className="text-sm font-semibold text-primary">
+            ← Início
+          </Link>
+          <Link to="/painel" className="text-sm font-semibold text-primary">
+            Painel do estabelecimento
+          </Link>
+          <Link to="/atendimento" className="text-sm font-semibold text-primary">
+            Central de atendimento
+          </Link>
+        </div>
+
         <h1 className="mt-3 text-3xl font-extrabold">Administração</h1>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">

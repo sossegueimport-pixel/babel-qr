@@ -15,11 +15,17 @@ export const Route = createFileRoute("/auth")({
       { property: "og:description", content: "Painel do estabelecimento Falaí." },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { next?: string } => {
+    const next = typeof search['next'] === "string" ? (search['next'] as string) : "";
+    return next.startsWith("/") && !next.startsWith("//") ? { next } : {};
+  },
   component: AuthPage,
 });
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
+  const go = () => navigate({ to: (next || "/inicio") as "/inicio" });
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,16 +41,16 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/painel` },
+          options: { emailRedirectTo: `${window.location.origin}/inicio` },
         });
         if (error) throw error;
         setMessage("Conta criada. Se pedirmos confirmação, verifique seu e-mail.");
         const { data } = await supabase.auth.getSession();
-        if (data.session) void navigate({ to: "/painel" });
+        if (data.session) void go();
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        void navigate({ to: "/painel" });
+        void go();
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
@@ -62,7 +68,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    void navigate({ to: "/painel" });
+    void go();
   }
 
   return (
