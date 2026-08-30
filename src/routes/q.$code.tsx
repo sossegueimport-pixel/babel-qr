@@ -171,9 +171,11 @@ function QrLandingPage() {
           </p>
           <TranslationSession
             merchantSlug={data.merchant.slug}
-            sourceLanguage={ticket?.merchantLanguage ?? data.merchant.nativeLanguage}
-            targetLanguage={suggested}
+            sourceLanguage={suggested}
+            targetLanguage={ticket?.merchantLanguage ?? data.merchant.nativeLanguage}
             existingSessionId={sessionId}
+            roomKey={`session-${sessionId}`}
+            role="guest"
             onEnded={() => {
               setSessionId(null);
               setTicket(null);
