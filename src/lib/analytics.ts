@@ -13,7 +13,10 @@ export type AnalyticsEvent =
   | "qr_creation_complete"
   | "merchant_signup"
   | "visitor_demo_start"
-  | "language_selected";
+  | "language_selected"
+  | "pwa_prompt_shown"
+  | "pwa_install_click"
+  | "pwa_installed";
 
 type Props = Record<string, string | number | boolean | undefined>;
 

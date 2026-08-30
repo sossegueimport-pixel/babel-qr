@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { DEVICE_COMPARISON, NICHES } from "@/lib/niches";
 import { listPlansForCountry } from "@/lib/billing.functions";
 import { track } from "@/lib/analytics";
+import { InstallButton } from "@/components/pwa/InstallPwa";
 
 const title = "TouristTalk — Um QR Code. Qualquer idioma. Atendimento em tempo real.";
 const description =
@@ -133,8 +134,64 @@ function Index() {
         </div>
       </section>
 
-      {/* DOIS DISPOSITIVOS */}
+      {/* SEM APP, SEM EQUIPAMENTO, SEM CADASTRO */}
       <section className="mx-auto max-w-5xl px-5 py-14">
+        <h2 className="text-center text-2xl font-bold sm:text-3xl">
+          Sem aplicativo. Sem equipamento. Sem cadastro.
+        </h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">
+          Nada para comprar e nada para instalar. Cada pessoa usa o próprio celular: o turista
+          escaneia o QR Code e escolhe o idioma dele, sua equipe atende no idioma nativo — e os dois
+          conversam ao mesmo tempo, sem passar o telefone de mão em mão.
+        </p>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <li className="card-soft p-5">
+            <p aria-hidden="true" className="text-2xl">🚫📲</p>
+            <h3 className="mt-3 font-bold">Nenhum app para o visitante</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Abre direto no navegador do celular ao escanear o QR Code.
+            </p>
+          </li>
+          <li className="card-soft p-5">
+            <p aria-hidden="true" className="text-2xl">🚫🎧</p>
+            <h3 className="mt-3 font-bold">Nenhum equipamento</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Sem tradutor de bolso, fone ou tablet dedicado. Só o celular que já está no bolso.
+            </p>
+          </li>
+          <li className="card-soft p-5">
+            <p aria-hidden="true" className="text-2xl">🚫📝</p>
+            <h3 className="mt-3 font-bold">Nenhum cadastro</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Sem login, sem e-mail e sem cartão para o turista. Zero atrito no primeiro contato.
+            </p>
+          </li>
+          <li className="card-soft p-5">
+            <p aria-hidden="true" className="text-2xl">📱↔️💻</p>
+            <h3 className="mt-3 font-bold">Cada um no seu aparelho</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              A conversa acontece simultaneamente, cada pessoa falando e ouvindo no próprio idioma.
+            </p>
+          </li>
+        </ul>
+        <div className="mx-auto mt-8 grid max-w-md gap-3 sm:grid-cols-2">
+          <Link
+            to="/demo"
+            className="btn-base btn-secondary w-full"
+            onClick={() => track("demo_click", { surface: "no_app_block" })}
+          >
+            Ver funcionando
+          </Link>
+          <InstallButton
+            surface="home_no_app_block"
+            label="Instalar o app do comerciante"
+            className="btn-base btn-primary w-full"
+          />
+        </div>
+      </section>
+
+      {/* DOIS DISPOSITIVOS */}
+      <section className="mx-auto max-w-5xl border-t border-border/60 px-5 py-14">
         <h2 className="text-center text-2xl font-bold sm:text-3xl">
           Dois dispositivos. Uma conversa.
         </h2>
