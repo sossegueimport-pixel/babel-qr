@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { COMPARISON, type Niche } from "@/lib/niches";
+import { COMPARISON, NICHES, type Niche } from "@/lib/niches";
+import { track } from "@/lib/analytics";
 
 export function NichePageView({ niche }: { niche: Niche }) {
+  const related = NICHES.filter((n) => n.slug !== niche.slug).slice(0, 4);
   return (
     <>
       <section className="surface-gradient border-b border-border/60">
