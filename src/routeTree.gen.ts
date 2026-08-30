@@ -37,6 +37,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as ConviteTokenRouteImport } from './routes/convite.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
@@ -184,6 +185,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ConviteTokenRoute = ConviteTokenRouteImport.update({
+  id: '/convite/$token',
+  path: '/convite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
   id: '/demo/',
   path: '/demo/',
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByTo {
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
@@ -315,6 +323,7 @@ export interface FileRoutesById {
   '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
@@ -352,6 +361,7 @@ export interface FileRouteTypes {
     | '/atendimento'
     | '/inicio'
     | '/painel'
+    | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/atendimento'
     | '/inicio'
     | '/painel'
+    | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
@@ -423,6 +434,7 @@ export interface FileRouteTypes {
     | '/_authenticated/atendimento'
     | '/_authenticated/inicio'
     | '/_authenticated/painel'
+    | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
@@ -456,6 +468,7 @@ export interface RootRouteChildren {
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
+  ConviteTokenRoute: typeof ConviteTokenRoute
   DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
@@ -662,6 +675,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/convite/$token': {
+      id: '/convite/$token'
+      path: '/convite/$token'
+      fullPath: '/convite/$token'
+      preLoaderRoute: typeof ConviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/demo/': {
       id: '/demo/'
       path: '/demo'
@@ -749,6 +769,7 @@ const rootRouteChildren: RootRouteChildren = {
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
+  ConviteTokenRoute: ConviteTokenRoute,
   DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,

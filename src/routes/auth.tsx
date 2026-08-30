@@ -15,9 +15,9 @@ export const Route = createFileRoute("/auth")({
       { property: "og:description", content: "Painel do estabelecimento Falaí." },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>) => {
+  validateSearch: (search: Record<string, unknown>): { next?: string } => {
     const next = typeof search['next'] === "string" ? (search['next'] as string) : "";
-    return { next: next.startsWith("/") && !next.startsWith("//") ? next : "" };
+    return next.startsWith("/") && !next.startsWith("//") ? { next } : {};
   },
   component: AuthPage,
 });
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const { next } = Route.useSearch();
-  const go = () => navigate({ to: next || "/inicio" });
+  const go = () => navigate({ to: (next || "/inicio") as "/inicio" });
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
