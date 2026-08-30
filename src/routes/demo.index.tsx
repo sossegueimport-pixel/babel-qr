@@ -5,7 +5,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { createDemoRoom } from "@/lib/demo.functions";
 
-export const Route = createFileRoute("/demo")({
+export const Route = createFileRoute("/demo/")({
   head: () => ({
     meta: [
       { title: "Demonstração com dois dispositivos — Talk Global" },

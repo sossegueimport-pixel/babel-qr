@@ -14,7 +14,6 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as DemoRouteImport } from './routes/demo'
 import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
@@ -37,6 +36,7 @@ import { Route as TransporteRouteImport } from './routes/transporte'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
@@ -66,11 +66,6 @@ const AuthRoute = AuthRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DemoRoute = DemoRouteImport.update({
-  id: '/demo',
-  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EventosRoute = EventosRouteImport.update({
@@ -184,10 +179,15 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const DemoIndexRoute = DemoIndexRouteImport.update({
+  id: '/demo/',
+  path: '/demo/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DemoCodeRoute = DemoCodeRouteImport.update({
-  id: '/$code',
-  path: '/$code',
-  getParentRoute: () => DemoRoute,
+  id: '/demo/$code',
+  path: '/demo/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const QCodeRoute = QCodeRouteImport.update({
   id: '/q/$code',
@@ -221,7 +221,6 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
-  '/demo': typeof DemoRouteWithChildren
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
@@ -247,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/demo/': typeof DemoIndexRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -256,7 +256,6 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
-  '/demo': typeof DemoRouteWithChildren
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
@@ -282,6 +281,7 @@ export interface FileRoutesByTo {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/demo': typeof DemoIndexRoute
   '/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -293,7 +293,6 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
-  '/demo': typeof DemoRouteWithChildren
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
@@ -319,6 +318,7 @@ export interface FileRoutesById {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/demo/': typeof DemoIndexRoute
   '/_authenticated/convite/$token': typeof AuthenticatedConviteTokenRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -330,7 +330,6 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/contact'
-    | '/demo'
     | '/eventos'
     | '/for-business'
     | '/for-travelers'
@@ -356,6 +355,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/demo/'
     | '/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -365,7 +365,6 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/contact'
-    | '/demo'
     | '/eventos'
     | '/for-business'
     | '/for-travelers'
@@ -391,6 +390,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/demo'
     | '/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -401,7 +401,6 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/contact'
-    | '/demo'
     | '/eventos'
     | '/for-business'
     | '/for-travelers'
@@ -427,6 +426,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/demo/'
     | '/_authenticated/convite/$token'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -438,7 +438,6 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
-  DemoRoute: typeof DemoRouteWithChildren
   EventosRoute: typeof EventosRoute
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
@@ -458,8 +457,10 @@ export interface RootRouteChildren {
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
+  DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
+  DemoIndexRoute: typeof DemoIndexRoute
   ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRoute
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
 }
@@ -499,13 +500,6 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/demo': {
-      id: '/demo'
-      path: '/demo'
-      fullPath: '/demo'
-      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/eventos': {
@@ -662,12 +656,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/demo/': {
+      id: '/demo/'
+      path: '/demo'
+      fullPath: '/demo/'
+      preLoaderRoute: typeof DemoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/demo/$code': {
       id: '/demo/$code'
-      path: '/$code'
+      path: '/demo/$code'
       fullPath: '/demo/$code'
       preLoaderRoute: typeof DemoCodeRouteImport
-      parentRoute: typeof DemoRoute
+      parentRoute: typeof rootRouteImport
     }
     '/q/$code': {
       id: '/q/$code'
@@ -724,23 +725,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface DemoRouteChildren {
-  DemoCodeRoute: typeof DemoCodeRoute
-}
-
-const DemoRouteChildren: DemoRouteChildren = {
-  DemoCodeRoute: DemoCodeRoute,
-}
-
-const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
-  DemoRoute: DemoRouteWithChildren,
   EventosRoute: EventosRoute,
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
@@ -760,8 +750,10 @@ const rootRouteChildren: RootRouteChildren = {
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
+  DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,
+  DemoIndexRoute: DemoIndexRoute,
   ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRoute,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
 }
