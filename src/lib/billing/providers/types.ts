@@ -31,4 +31,6 @@ export interface PaymentProvider {
     | { ok: true; eventId: string; eventType: string; data: Record<string, unknown> }
     | { ok: false; reason: string }
   >;
+  /** Opcional: resolve uma notificação opaca em um externalId pago. */
+  resolveNotification?(token: string): Promise<string | null>;
 }
