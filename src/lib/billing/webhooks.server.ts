@@ -11,6 +11,7 @@ const PAID_EVENTS = new Set([
   "invoice.paid",
   "invoice.payment_succeeded",
   "pix.received",
+  "charge.paid",
 ]);
 const FAILED_EVENTS = new Set([
   "invoice.payment_failed",
