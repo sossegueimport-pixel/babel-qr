@@ -267,7 +267,7 @@ function QrLandingPage() {
                         void requestAttendance(c);
                       }}
                     >
-                      {getLanguage(c).flag} {getLanguage(c).label}
+                      {getLanguage(c).flag} {getLanguage(c).nativeLabel}
                     </button>
                   ))}
                 </div>
