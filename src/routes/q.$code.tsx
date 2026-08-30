@@ -65,13 +65,15 @@ function QrLandingPage() {
     queryFn: () => getPublicQrTarget({ data: { code } }),
   });
 
-  const available = useMemo(
-    () =>
-      (data?.merchant.availableLanguages ?? []).filter((c: string) =>
-        LANGUAGES.some((l) => l.code === c && l.enabled),
-      ),
-    [data],
-  );
+  // O visitante pode falar qualquer idioma habilitado; os idiomas indicados
+  // pelo estabelecimento aparecem primeiro na lista.
+  const available = useMemo(() => {
+    const preferred = (data?.merchant.availableLanguages ?? []).filter((c: string) =>
+      LANGUAGES.some((l) => l.code === c && l.enabled),
+    );
+    const rest = LANGUAGES.filter((l) => l.enabled && !preferred.includes(l.code)).map((l) => l.code);
+    return [...preferred, ...rest];
+  }, [data]);
 
   const suggested = language ?? (available.length ? detectLanguage(available) : null);
 
