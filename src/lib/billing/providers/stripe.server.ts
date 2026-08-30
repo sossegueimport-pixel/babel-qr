@@ -59,8 +59,9 @@ export const stripeProvider: PaymentProvider = {
       };
     }
 
+    const oneTime = req.planKind === "pass";
     const params = new URLSearchParams();
-    params.set("mode", "subscription");
+    params.set("mode", oneTime ? "payment" : "subscription");
     params.set("success_url", `${req.returnUrl}?checkout=processing`);
     params.set("cancel_url", `${req.returnUrl}?checkout=cancelled`);
     params.set("client_reference_id", req.merchantId);
@@ -75,7 +76,7 @@ export const stripeProvider: PaymentProvider = {
     } else {
       params.set("line_items[0][price_data][currency]", req.currency.toLowerCase());
       params.set("line_items[0][price_data][unit_amount]", String(req.amountCents));
-      params.set("line_items[0][price_data][recurring][interval]", "month");
+      if (!oneTime) params.set("line_items[0][price_data][recurring][interval]", "month");
       params.set("line_items[0][price_data][product_data][name]", `Talk Global ${req.planName}`);
       params.set("line_items[0][quantity]", "1");
     }

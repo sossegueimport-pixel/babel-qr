@@ -4,6 +4,7 @@ export interface CheckoutRequest {
   merchantEmail?: string | null;
   planCode: string;
   planName: string;
+  planKind: "monthly" | "pass";
   currency: string;
   amountCents: number;
   externalPriceId?: string | null;
