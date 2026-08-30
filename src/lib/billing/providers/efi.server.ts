@@ -30,9 +30,15 @@ async function getAccessToken(): Promise<string> {
     },
     body: JSON.stringify({ grant_type: "client_credentials" }),
   });
-  const json = (await res.json()) as { access_token?: string };
-  if (!res.ok || !json.access_token) throw new Error("efi_auth_failed");
-  return json.access_token;
+  const raw = await res.text();
+  let token: string | undefined;
+  try {
+    token = (JSON.parse(raw) as { access_token?: string }).access_token;
+  } catch {
+    /* resposta não-JSON (ex.: "unauthorized") */
+  }
+  if (!res.ok || !token) throw new Error(`efi_auth_failed:${res.status}:${raw.slice(0, 80)}`);
+  return token;
 }
 
 export const efiProvider: PaymentProvider = {
