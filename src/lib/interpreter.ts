@@ -1,12 +1,14 @@
 // Motor de tradução em tempo real (executa apenas no navegador).
-// Usa o Azure Speech com identificação contínua de idioma e tradução
-// speech-to-speech. Nenhuma credencial permanente chega aqui: apenas um
-// token temporário emitido pelo servidor.
+// Cada aparelho reconhece SOMENTE a voz de quem o segura (myLanguage) e
+// entrega o texto já traduzido para o idioma do outro lado (peerLanguage).
+// O áudio traduzido é falado no aparelho de quem OUVE, nunca no de quem fala.
+// Nenhuma credencial permanente chega aqui: apenas um token temporário.
 import { getLanguage, shortCode } from "./languages";
 
 export interface InterpreterHandlers {
   onStatus: (status: "connecting" | "connected" | "reconnecting" | "ended" | "error") => void;
   onPartial: (text: string) => void;
+  /** Frase reconhecida localmente e já traduzida para o idioma do outro lado. */
   onLine: (line: { fromLanguage: string; toLanguage: string; original: string; translated: string }) => void;
   onError: (friendlyMessage: string) => void;
   onSpeakingChange?: (speaking: boolean) => void;
@@ -15,27 +17,29 @@ export interface InterpreterHandlers {
 export interface InterpreterOptions extends InterpreterHandlers {
   token: string;
   region: string;
-  languageA: string;
-  languageB: string;
+  /** Idioma de quem está usando ESTE aparelho. */
+  myLanguage: string;
+  /** Idioma da pessoa do outro aparelho. */
+  peerLanguage: string;
 }
 
 export interface InterpreterSession {
   stop: () => Promise<void>;
+  /** Fala em voz alta um texto recebido do outro aparelho. */
+  speak: (language: string, text: string) => void;
 }
 
 export async function startInterpreter(opts: InterpreterOptions): Promise<InterpreterSession> {
   const sdk = await import("microsoft-cognitiveservices-speech-sdk");
-  const { token, region, languageA, languageB } = opts;
+  const { token, region, myLanguage, peerLanguage } = opts;
 
   const config = sdk.SpeechTranslationConfig.fromAuthorizationToken(token, region);
-  config.addTargetLanguage(shortCode(languageA));
-  config.addTargetLanguage(shortCode(languageB));
-  config.setProperty(sdk.PropertyId.SpeechServiceConnection_LanguageIdMode, "Continuous");
+  config.speechRecognitionLanguage = myLanguage;
+  config.addTargetLanguage(shortCode(peerLanguage));
   config.setProfanity(sdk.ProfanityOption.Raw);
 
-  const autoDetect = sdk.AutoDetectSourceLanguageConfig.fromLanguages([languageA, languageB]);
   const audioConfig = sdk.AudioConfig.fromDefaultMicrophoneInput();
-  const recognizer = sdk.TranslationRecognizer.FromConfig(config, autoDetect, audioConfig);
+  const recognizer = new sdk.TranslationRecognizer(config, audioConfig);
 
   // Sintetizadores por idioma de saída (voz neural do próprio Azure Speech).
   const synths = new Map<string, InstanceType<typeof sdk.SpeechSynthesizer>>();
@@ -83,19 +87,16 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
     const original = e.result.text?.trim();
     if (!original) return;
 
-    const detectedRaw =
-      sdk.AutoDetectSourceLanguageResult.fromResult(e.result)?.language || languageA;
-    const detected = detectedRaw.toLowerCase().startsWith(shortCode(languageB).toLowerCase())
-      ? languageB
-      : languageA;
-    const target = detected === languageA ? languageB : languageA;
-
-    const translated = e.result.translations.get(shortCode(target));
+    const translated = e.result.translations.get(shortCode(peerLanguage));
     if (!translated) return;
 
     opts.onPartial("");
-    opts.onLine({ fromLanguage: detected, toLanguage: target, original, translated });
-    speak(target, translated);
+    opts.onLine({
+      fromLanguage: myLanguage,
+      toLanguage: peerLanguage,
+      original,
+      translated,
+    });
   };
 
   recognizer.canceled = (_s, e) => {
@@ -122,6 +123,7 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
   });
 
   return {
+    speak,
     stop: async () => {
       await new Promise<void>((resolve) => {
         recognizer.stopContinuousRecognitionAsync(
