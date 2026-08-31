@@ -8,9 +8,11 @@
 - [x] Testes de capacidade (79 testes verdes)
 
 ## Fase A — sanitização (pendente)
-- [ ] Gate `CAN_CREATE_STAFF` em team.functions
-- [ ] Convite de colaborador: link + QR + código curto (TT-XXXXXX), sem depender de e-mail
-- [ ] Pontos de atendimento (locations) como entidade de 1ª classe no painel
+- [x] Gate `CAN_CREATE_STAFF` em team.functions (mesma raiz: `assertCapability`)
+- [x] Convite de colaborador: link + QR + código curto (TT-XXXXXX), sem depender de e-mail
+- [x] Pontos de atendimento (locations) com descrição, idioma principal e capacidade
+- [ ] Distribuição do chamado por ponto (disponível → menor carga → round-robin)
+- [ ] QR por ponto de atendimento (tenant → ponto), não por pessoa
 - [ ] Painel do comerciante em seções (Visão geral / QR / Atendimento / Equipe / Pontos / Uso / Plano / Pagamentos)
 - [ ] Compartilhamento: Web Share API + baixar + imprimir + copiar link
 - [ ] i18n: remover strings pt-BR hardcoded; arquivos /locales
