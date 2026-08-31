@@ -9,43 +9,91 @@ import {
   createLocation,
   setLocationActive,
 } from "@/lib/team.functions";
-import { getLanguage } from "@/lib/languages";
+import { getLanguage, LANGUAGES } from "@/lib/languages";
+import { InviteShare } from "@/components/InviteShare";
 
-/** Equipe e pontos de atendimento: o QR identifica o local, nunca a pessoa. */
-export function TeamPanel() {
+type Invite = {
+  id: string;
+  email: string | null;
+  display_name: string;
+  role: string;
+  token: string;
+  code: string | null;
+};
+
+type Location = {
+  id: string;
+  name: string;
+  description: string | null;
+  primary_language: string;
+  capacity: number;
+  active: boolean;
+};
+
+const ROLES = [
+  { value: "attendant", label: "Atendente" },
+  { value: "manager", label: "Gerente" },
+  { value: "admin", label: "Administrador" },
+] as const;
+
+/** Equipe e pontos de atendimento: o QR identifica o ponto, nunca a pessoa. */
+export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantName?: string }) {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [department, setDepartment] = useState("");
+  const [role, setRole] = useState<string>("attendant");
+  const [locationId, setLocationId] = useState("");
   const [locationName, setLocationName] = useState("");
+  const [locationDescription, setLocationDescription] = useState("");
+  const [locationLanguage, setLocationLanguage] = useState("pt-BR");
+  const [locationCapacity, setLocationCapacity] = useState(1);
   const [error, setError] = useState<string | null>(null);
-  const [inviteLink, setInviteLink] = useState<string | null>(null);
+  const [lastInvite, setLastInvite] = useState<Invite | null>(null);
 
   const { data: team } = useQuery({ queryKey: ["team"], queryFn: () => listTeam() });
   const { data: locations } = useQuery({ queryKey: ["locations"], queryFn: () => listLocations() });
 
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+
   const invite = useMutation({
     mutationFn: () =>
-      inviteMember({ data: { email, displayName, role: "attendant" as const, department } }),
-    onSuccess: (created: { token: string }) => {
+      inviteMember({
+        data: {
+          email: email.trim() || null,
+          displayName,
+          role: role as "attendant",
+          department,
+          locationId: locationId || null,
+        },
+      }),
+    onSuccess: (created) => {
       setEmail("");
       setDisplayName("");
       setDepartment("");
       setError(null);
-      setInviteLink(
-        typeof window === "undefined" ? null : `${window.location.origin}/convite/${created.token}`,
-      );
+      setLastInvite(created as Invite);
       void qc.invalidateQueries({ queryKey: ["team"] });
     },
     onError: (e: unknown) => setError(e instanceof Error ? e.message : "Não foi possível convidar."),
   });
 
   const addLocation = useMutation({
-    mutationFn: () => createLocation({ data: { name: locationName } }),
+    mutationFn: () =>
+      createLocation({
+        data: {
+          name: locationName,
+          description: locationDescription || null,
+          primaryLanguage: locationLanguage,
+          capacity: locationCapacity,
+        },
+      }),
     onSuccess: () => {
       setLocationName("");
+      setLocationDescription("");
       void qc.invalidateQueries({ queryKey: ["locations"] });
     },
+    onError: (e: unknown) => setError(e instanceof Error ? e.message : "Não foi possível criar o ponto."),
   });
 
   const toggleLocation = useMutation({
@@ -63,14 +111,25 @@ export function TeamPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["team"] }),
   });
 
+  const locationList = (locations ?? []) as Location[];
+
   return (
     <div className="grid gap-5 print:hidden">
       <section className="card-soft p-5">
         <h2 className="text-base font-semibold text-muted-foreground">Pontos de atendimento</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          O ponto é o destino do chamado: Recepção, Concierge, Restaurante, Piscina, Van 01…
+        </p>
         <ul className="mt-3 grid gap-2">
-          {(locations ?? []).map((l: { id: string; name: string; active: boolean }) => (
-            <li key={l.id} className="flex items-center justify-between rounded-2xl bg-secondary p-3">
-              <span className="font-semibold">{l.name}</span>
+          {locationList.map((l) => (
+            <li key={l.id} className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3">
+              <div>
+                <p className="font-semibold">{l.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {l.description ? `${l.description} · ` : ""}
+                  {getLanguage(l.primary_language).flag} · até {l.capacity} atendimento(s)
+                </p>
+              </div>
               <button
                 type="button"
                 className="btn-base btn-secondary px-3 py-1 text-sm"
@@ -80,24 +139,51 @@ export function TeamPanel() {
               </button>
             </li>
           ))}
-          {!(locations ?? []).length ? (
+          {!locationList.length ? (
             <li className="text-sm text-muted-foreground">Nenhum ponto cadastrado ainda.</li>
           ) : null}
         </ul>
-        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+        <div className="mt-4 grid gap-2">
           <input
             value={locationName}
             onChange={(e) => setLocationName(e.target.value)}
             placeholder="Recepção, Quiosque 3, Van 01…"
             className="min-h-12 rounded-2xl border border-input bg-background px-4"
           />
+          <input
+            value={locationDescription}
+            onChange={(e) => setLocationDescription(e.target.value)}
+            placeholder="Descrição (opcional)"
+            className="min-h-12 rounded-2xl border border-input bg-background px-4"
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value={locationLanguage}
+              onChange={(e) => setLocationLanguage(e.target.value)}
+              className="min-h-12 rounded-2xl border border-input bg-background px-4"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.flag} {l.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={locationCapacity}
+              onChange={(e) => setLocationCapacity(Number(e.target.value) || 1)}
+              className="min-h-12 rounded-2xl border border-input bg-background px-4"
+            />
+          </div>
           <button
             type="button"
             className="btn-base btn-secondary"
-            disabled={locationName.trim().length < 2}
+            disabled={locationName.trim().length < 2 || addLocation.isPending}
             onClick={() => addLocation.mutate()}
           >
-            ADICIONAR
+            ADICIONAR PONTO
           </button>
         </div>
       </section>
@@ -139,54 +225,95 @@ export function TeamPanel() {
         </ul>
 
         <div className="mt-5 grid gap-2">
-          <h3 className="text-sm font-semibold">Convidar atendente</h3>
+          <h3 className="text-sm font-semibold">Adicionar atendente</h3>
           <input
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Nome"
-            className="min-h-12 rounded-2xl border border-input bg-background px-4"
-          />
-          <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="email@estabelecimento.com"
+            placeholder="Nome (ex.: João)"
             className="min-h-12 rounded-2xl border border-input bg-background px-4"
           />
           <input
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
-            placeholder="Departamento (opcional)"
+            placeholder="Função/departamento (ex.: Recepção)"
+            className="min-h-12 rounded-2xl border border-input bg-background px-4"
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="min-h-12 rounded-2xl border border-input bg-background px-4"
+            >
+              {ROLES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={locationId}
+              onChange={(e) => setLocationId(e.target.value)}
+              className="min-h-12 rounded-2xl border border-input bg-background px-4"
+            >
+              <option value="">Sem ponto vinculado</option>
+              {locationList.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="E-mail (opcional)"
             className="min-h-12 rounded-2xl border border-input bg-background px-4"
           />
           <button
             type="button"
             className="btn-base btn-primary"
-            disabled={invite.isPending}
+            disabled={invite.isPending || displayName.trim().length < 2}
             onClick={() => invite.mutate()}
           >
-            ENVIAR CONVITE
+            GERAR CONVITE
           </button>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <p className="text-sm text-muted-foreground">
-            O atendente abre este link no próprio celular, entra com o e-mail convidado e cai direto na Central
-            de atendimento, onde ele mesmo marca 🟢 Disponível, ⏸ Pausado ou ⚪ Offline e aceita as chamadas.
+            O convite funciona por QR Code, link ou código curto. O atendente escaneia no próprio celular, confirma o
+            convite, entra e marca 🟢 Disponível, ⏸ Pausado ou ⚪ Offline.
           </p>
-          {inviteLink ? (
-            <p className="break-all rounded-2xl bg-secondary p-3 text-sm">
-              Envie este link ao atendente: <strong>{inviteLink}</strong>
-            </p>
-          ) : null}
-
         </div>
+
+        {lastInvite ? (
+          <InviteShare
+            link={`${origin}/convite/${lastInvite.token}`}
+            code={lastInvite.code}
+            displayName={lastInvite.display_name}
+            merchantName={merchantName}
+          />
+        ) : null}
 
         {(team?.invites ?? []).length ? (
           <ul className="mt-5 grid gap-2">
-            {(team?.invites ?? []).map((i: { id: string; email: string }) => (
-              <li key={i.id} className="flex items-center justify-between rounded-2xl bg-muted p-3 text-sm">
-                <span>Convite pendente: {i.email}</span>
-                <button type="button" className="btn-base btn-secondary px-3 py-1" onClick={() => kill.mutate(i.id)}>
-                  CANCELAR
-                </button>
+            {((team?.invites ?? []) as Invite[]).map((i) => (
+              <li key={i.id} className="grid gap-2 rounded-2xl bg-muted p-3 text-sm sm:grid-cols-[1fr_auto]">
+                <span>
+                  Convite pendente: <strong>{i.display_name}</strong>
+                  {i.code ? ` · ${i.code}` : ""}
+                  {i.email ? ` · ${i.email}` : ""}
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="btn-base btn-secondary px-3 py-1"
+                    onClick={() => setLastInvite(i)}
+                  >
+                    VER QR
+                  </button>
+                  <button type="button" className="btn-base btn-secondary px-3 py-1" onClick={() => kill.mutate(i.id)}>
+                    CANCELAR
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
