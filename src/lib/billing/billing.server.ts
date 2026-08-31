@@ -267,6 +267,48 @@ export const BillingService = {
     };
   },
 
+  /**
+   * Reconciliação: consulta o provedor e confirma o pagamento apenas quando
+   * ele diz PAID. Nunca libera entitlement por clique do usuário.
+   */
+  async refreshPaymentState(db: AnyClient, args: { paymentId: string }) {
+    const { data: payment } = await db
+      .from("payments")
+      .select("id, provider, status, external_payment_id, correlation_id")
+      .eq("id", args.paymentId)
+      .maybeSingle();
+    if (!payment) return { state: "PENDING_PAYMENT" as const };
+
+    const current = fromDbStatus(payment.status);
+    if (current === "PAID" || !payment.external_payment_id) return { state: current };
+
+    const provider = PROVIDERS[payment.provider as string];
+    if (!provider?.fetchStatus) return { state: current };
+
+    const raw = await provider.fetchStatus(payment.external_payment_id).catch(() => null);
+    const next = mapProviderStatus(provider.id, raw);
+
+    logEvent("PAYMENT_STATUS_CHECKED", {
+      correlationId: payment.correlation_id ?? "",
+      provider: provider.id,
+      chargeId: payment.external_payment_id,
+      providerStatus: raw ?? "unknown",
+      state: next,
+    });
+
+    if (next === "PAID") {
+      await BillingService.confirmPayment(db, {
+        provider: provider.id,
+        externalId: payment.external_payment_id,
+        correlationId: payment.correlation_id ?? newCorrelationId(),
+      });
+      return { state: "PAID" as const };
+    }
+    if (next !== current) {
+      await db.from("payments").update({ status: toDbStatus(next) }).eq("id", payment.id);
+    }
+    return { state: next };
+  },
 
 
   /**
