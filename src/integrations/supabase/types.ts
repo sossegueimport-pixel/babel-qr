@@ -1123,6 +1123,9 @@ export type Database = {
         | "COMPLETED"
         | "CANCELLED"
         | "EXPIRED"
+        | "ASSIGNED"
+        | "ACTIVE"
+        | "PAUSED"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1261,6 +1264,9 @@ export const Constants = {
         "COMPLETED",
         "CANCELLED",
         "EXPIRED",
+        "ASSIGNED",
+        "ACTIVE",
+        "PAUSED",
       ],
     },
   },
