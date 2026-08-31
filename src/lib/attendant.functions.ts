@@ -329,6 +329,7 @@ export const transferAttendance = createServerFn({ method: "POST" })
       .select("id, merchant_id, session_id, location_id")
       .maybeSingle();
     if (!transferred) throw new Error("Este atendimento não está mais sob sua responsabilidade.");
+    if (!transferred.session_id) throw new Error("Esta sessão não pode ser transferida.");
 
     await supabaseAdmin
       .from("translation_sessions")
