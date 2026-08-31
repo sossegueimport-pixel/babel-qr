@@ -104,15 +104,21 @@ export const stripeProvider: PaymentProvider = {
     const signature = parts["v1"];
     if (!timestamp || !signature) return { ok: false, reason: "invalid_signature_header" };
     // Proteção contra replay: tolerância de 5 minutos.
-    if (Math.abs(Date.now() / 1000 - timestamp) > 300) return { ok: false, reason: "timestamp_out_of_tolerance" };
+    if (Math.abs(Date.now() / 1000 - timestamp) > 300)
+      return { ok: false, reason: "timestamp_out_of_tolerance" };
 
     const expected = await hmacHex(secret, `${timestamp}.${rawBody}`);
     if (expected.length !== signature.length) return { ok: false, reason: "invalid_signature" };
     let diff = 0;
-    for (let i = 0; i < expected.length; i += 1) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+    for (let i = 0; i < expected.length; i += 1)
+      diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
     if (diff !== 0) return { ok: false, reason: "invalid_signature" };
 
-    const event = JSON.parse(rawBody) as { id: string; type: string; data?: { object?: Record<string, unknown> } };
+    const event = JSON.parse(rawBody) as {
+      id: string;
+      type: string;
+      data?: { object?: Record<string, unknown> };
+    };
     return { ok: true, eventId: event.id, eventType: event.type, data: event.data?.object ?? {} };
   },
 };

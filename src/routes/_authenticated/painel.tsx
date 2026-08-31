@@ -11,7 +11,12 @@ import {
   setAvailability,
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
-import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/billing.functions";
+import {
+  listPlansForCountry,
+  getMyBilling,
+  startPlanCheckout,
+  getPaymentState,
+} from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,6 +113,8 @@ function PainelPage() {
     },
   });
 
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+
   const checkout = useMutation({
     mutationFn: (planCode: string) =>
       startPlanCheckout({
@@ -118,10 +125,28 @@ function PainelPage() {
       }),
     onSuccess: (result) => {
       void qc.invalidateQueries({ queryKey: ["my-billing"] });
+      if (!result.success) return;
+      setPaymentId(result.paymentId ?? null);
       if (result.checkoutUrl && typeof window !== "undefined")
         window.location.href = result.checkoutUrl;
     },
   });
+
+  // Polling: o estado só muda quando o provedor confirma o pagamento.
+  const paymentState = useQuery({
+    queryKey: ["payment-state", paymentId],
+    enabled: Boolean(paymentId),
+    refetchInterval: 5000,
+    queryFn: () => getPaymentState({ data: { paymentId: paymentId! } }),
+  });
+
+  useEffect(() => {
+    if (paymentState.data?.state === "PAID") {
+      setPaymentId(null);
+      void qc.invalidateQueries({ queryKey: ["my-billing"] });
+      void qc.invalidateQueries({ queryKey: ["my-merchant"] });
+    }
+  }, [paymentState.data?.state, qc]);
 
   if (isLoading) {
     return (
@@ -370,14 +395,32 @@ function PainelPage() {
                   </div>
                 ))}
 
-                {checkout.data?.status === "requires_configuration" ? (
+                {checkout.data && !checkout.data.success ? (
+                  <div className="card-soft border-destructive/40 p-5">
+                    <p className="text-sm font-semibold text-destructive">
+                      {checkout.data.userMessage}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Diagnóstico: {checkout.data.provider} · {checkout.data.operation} · HTTP{" "}
+                      {checkout.data.httpStatus} · {checkout.data.code}
+                      {checkout.data.detail ? ` · ${checkout.data.detail}` : ""}
+                      {checkout.data.correlationId ? ` · ref ${checkout.data.correlationId}` : ""}
+                    </p>
+                  </div>
+                ) : null}
+                {checkout.data?.success && checkout.data.status === "requires_configuration" ? (
                   <p className="text-sm text-warning-foreground">{checkout.data.message}</p>
                 ) : null}
-                {checkout.data?.pixCode ? (
+                {checkout.data?.success && checkout.data.pixCode ? (
                   <div className="card-soft p-5">
                     <h3 className="font-bold">Pix copia e cola</h3>
                     <p className="mt-2 break-all text-xs text-muted-foreground">
                       {checkout.data.pixCode}
+                    </p>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      {paymentState.data?.state === "PAID"
+                        ? "Pagamento confirmado pelo provedor."
+                        : "Aguardando confirmação do provedor…"}
                     </p>
                   </div>
                 ) : null}

@@ -81,38 +81,78 @@ export const startPlanCheckout = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { BillingService } = await import("./billing/billing.server");
+    const { ProviderApiError } = await import("./billing/providers/efi-errors");
 
     try {
-      return await BillingService.startCheckout(supabaseAdmin, {
+      const result = await BillingService.startCheckout(supabaseAdmin, {
         merchant,
         merchantEmail: (context.claims as { email?: string } | null)?.email ?? null,
         planCode: data.planCode,
-        returnUrl: data.returnUrl || "https://talkglobal.app/painel",
+        returnUrl: data.returnUrl || "https://touristtalk.com.br/painel",
+        actorUserId: context.userId,
       });
+      return { success: true as const, ...result };
     } catch (error) {
+      // Resposta normalizada: nunca "[object Object]", nunca credenciais.
+      if (error instanceof ProviderApiError) {
+        const p = error.payload;
+        return {
+          success: false as const,
+          provider: p.provider,
+          httpStatus: p.httpStatus,
+          code: p.code,
+          title: p.title,
+          detail: p.detail,
+          correlationId: p.providerCorrelationId ?? "",
+          operation: p.operation,
+          chargeId: p.chargeId,
+          userMessage:
+            p.operation === "authorize"
+              ? "Não foi possível autenticar com o provedor de pagamento. Tente novamente em instantes."
+              : p.operation === "pix_generation"
+                ? "A cobrança foi criada, mas o Pix ainda não pôde ser gerado. Tente novamente em instantes."
+                : "Não foi possível iniciar o pagamento agora. Tente novamente.",
+        };
+      }
       const reason = error instanceof Error ? error.message : "";
-      if (reason.startsWith("efi_auth_failed")) {
-        throw new Error(
-          "A Efí recusou a autenticação. Verifique as credenciais e o ambiente da integração.",
-        );
-      }
-      if (reason.startsWith("efi_charge_failed") || reason.startsWith("efi_pix_failed")) {
-        const detail = reason.split(":").slice(1).join(" ").trim();
-        throw new Error(
-          `A Efí não conseguiu gerar o Pix${detail ? ` (${detail})` : ""}. Verifique se a chave Pix da conta está ativa.`,
-        );
-      }
-
-      if (reason.startsWith("stripe_error")) {
-        throw new Error(
-          "A Stripe não conseguiu abrir o checkout. Verifique a configuração da conta internacional.",
-        );
-      }
-      if (reason === "plan_not_found") {
-        throw new Error(
-          "Este plano não possui preço disponível para o país e a moeda do estabelecimento.",
-        );
-      }
-      throw new Error("Não foi possível iniciar o pagamento agora. Tente novamente.");
+      const userMessage =
+        reason === "plan_not_found"
+          ? "Este plano não possui preço disponível para o país e a moeda do estabelecimento."
+          : reason.startsWith("stripe_error")
+            ? "A Stripe não conseguiu abrir o checkout. Verifique a configuração da conta internacional."
+            : "Não foi possível iniciar o pagamento agora. Tente novamente.";
+      return {
+        success: false as const,
+        provider: "internal",
+        httpStatus: 0,
+        code: reason.split(":")[0] || "internal_error",
+        title: "Falha interna no checkout",
+        detail: reason.slice(0, 240),
+        correlationId: "",
+        operation: "checkout",
+        chargeId: null,
+        userMessage,
+      };
     }
+  });
+
+/** Polling do estado do pagamento — confirma somente pelo provedor. */
+export const getPaymentState = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { paymentId: string }) => ({
+    paymentId: String(data?.paymentId ?? "").slice(0, 64),
+  }))
+  .handler(async ({ data, context }) => {
+    if (!data.paymentId) return { state: "PENDING_PAYMENT" as const };
+    // RLS garante que o pagamento pertence ao comerciante do usuário.
+    const { data: owned } = await context.supabase
+      .from("payments")
+      .select("id")
+      .eq("id", data.paymentId)
+      .maybeSingle();
+    if (!owned) return { state: "PENDING_PAYMENT" as const };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { BillingService } = await import("./billing/billing.server");
+    return BillingService.refreshPaymentState(supabaseAdmin, { paymentId: data.paymentId });
   });

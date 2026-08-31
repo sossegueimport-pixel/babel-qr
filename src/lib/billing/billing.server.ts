@@ -1,5 +1,7 @@
 import { resolvePaymentProvider } from "./provider-resolver";
+import { fromDbStatus, mapProviderStatus, toDbStatus } from "./payment-status";
 import { efiProvider } from "./providers/efi.server";
+import { ProviderApiError } from "./providers/efi-errors";
 import { stripeProvider } from "./providers/stripe.server";
 import type { PaymentProvider } from "./providers/types";
 import { logEvent } from "../logging";
@@ -80,6 +82,7 @@ export const BillingService = {
       merchantEmail?: string | null;
       planCode: string;
       returnUrl: string;
+      actorUserId?: string | null;
     },
   ) {
     const resolved = resolvePaymentProvider({
@@ -93,7 +96,46 @@ export const BillingService = {
     if (!plan) throw new Error("plan_not_found");
 
     const provider = PROVIDERS[resolved.provider]!;
-    const correlationId = newCorrelationId();
+    const paymentAttemptId = newCorrelationId();
+
+    const { data: planRow } = await db
+      .from("plans")
+      .select("id")
+      .eq("code", plan.code)
+      .maybeSingle();
+
+    // ---- Idempotência: reaproveita a tentativa aberta em vez de criar
+    // uma nova cobrança no provedor a cada clique do comerciante.
+    const reuseWindow = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const { data: openPayment } = await db
+      .from("payments")
+      .select("id, subscription_id, external_payment_id, correlation_id, status, amount_cents")
+      .eq("merchant_id", args.merchant.id)
+      .eq("provider", provider.id)
+      .eq("amount_cents", plan.amountCents)
+      .in("status", ["created", "pending", "pix_available"])
+      .gte("created_at", reuseWindow)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const correlationId = openPayment?.correlation_id ?? paymentAttemptId;
+    const requestedAt = new Date().toISOString();
+
+    logEvent("PAYMENT_ATTEMPT_STARTED", {
+      paymentAttemptId,
+      correlationId,
+      provider: provider.id,
+      environment: provider.environment?.() ?? "production",
+      planCode: plan.code,
+      amountCents: plan.amountCents,
+      currency: plan.currency,
+      merchantId: args.merchant.id,
+      chargeId: openPayment?.external_payment_id ?? null,
+      operation: "checkout",
+      reused: Boolean(openPayment?.external_payment_id),
+      requestedAt,
+    });
 
     let result;
     try {
@@ -109,46 +151,103 @@ export const BillingService = {
         externalPriceId: plan.externalPriceId,
         correlationId,
         returnUrl: args.returnUrl,
+        existingExternalId: openPayment?.external_payment_id ?? null,
       });
     } catch (error) {
+      const payload = error instanceof ProviderApiError ? error.payload : null;
       logEvent("BILLING_ERROR", {
+        paymentAttemptId,
         correlationId,
         service: provider.id,
-        reason: String(error).slice(0, 120),
+        environment: provider.environment?.() ?? "production",
+        operation: payload?.operation ?? "checkout",
+        httpStatus: payload?.httpStatus ?? 0,
+        code: payload?.code ?? "unknown",
+        title: payload?.title ?? "",
+        detail:
+          payload?.detail ?? String(error instanceof Error ? error.message : "").slice(0, 200),
+        chargeId: payload?.chargeId ?? openPayment?.external_payment_id ?? null,
+        respondedAt: new Date().toISOString(),
       });
+
+      // Mantém a cobrança já criada vinculada à tentativa (sem duplicar).
+      if (openPayment?.id) {
+        await db.from("payments").update({ status: "pending" }).eq("id", openPayment.id);
+      } else if (payload?.chargeId) {
+        await db.from("payments").insert({
+          merchant_id: args.merchant.id,
+          provider: provider.id,
+          kind: plan.kind === "pass" ? "one_time" : "subscription",
+          currency: plan.currency,
+          amount_cents: plan.amountCents,
+          status: "pending",
+          external_payment_id: payload.chargeId,
+          correlation_id: correlationId,
+        });
+      }
       throw error;
     }
 
-    const { data: planRow } = await db
-      .from("plans")
-      .select("id")
-      .eq("code", plan.code)
-      .maybeSingle();
+    const dbStatus =
+      result.status === "requires_configuration"
+        ? toDbStatus("UNAVAILABLE")
+        : result.details?.["pixCopiaECola"] || result.checkoutUrl
+          ? toDbStatus("PIX_AVAILABLE")
+          : toDbStatus("PENDING_PAYMENT");
 
-    const { data: subscription } = await db
-      .from("merchant_subscriptions")
-      .insert({
-        merchant_id: args.merchant.id,
-        plan_id: planRow?.id,
-        provider: provider.id,
-        currency: plan.currency,
-        amount_cents: plan.amountCents,
-        status: result.status === "requires_configuration" ? "unavailable" : "pending",
-      })
-      .select("id")
-      .single();
+    let subscriptionId = openPayment?.subscription_id ?? null;
+    let paymentId = openPayment?.id ?? null;
 
-    await db.from("payments").insert({
-      merchant_id: args.merchant.id,
-      subscription_id: subscription?.id ?? null,
+    if (!paymentId) {
+      const { data: subscription } = await db
+        .from("merchant_subscriptions")
+        .insert({
+          merchant_id: args.merchant.id,
+          plan_id: planRow?.id,
+          provider: provider.id,
+          currency: plan.currency,
+          amount_cents: plan.amountCents,
+          status: result.status === "requires_configuration" ? "unavailable" : "pending",
+        })
+        .select("id")
+        .single();
+      subscriptionId = subscription?.id ?? null;
+
+      const { data: inserted } = await db
+        .from("payments")
+        .insert({
+          merchant_id: args.merchant.id,
+          subscription_id: subscriptionId,
+          provider: provider.id,
+          kind: plan.kind === "pass" ? "one_time" : "subscription",
+          currency: plan.currency,
+          amount_cents: plan.amountCents,
+          status: dbStatus,
+          external_payment_id: result.externalId,
+          checkout_url: result.checkoutUrl,
+          correlation_id: correlationId,
+        })
+        .select("id")
+        .single();
+      paymentId = inserted?.id ?? null;
+    } else {
+      await db
+        .from("payments")
+        .update({
+          status: dbStatus,
+          external_payment_id: result.externalId,
+          checkout_url: result.checkoutUrl,
+        })
+        .eq("id", paymentId);
+    }
+
+    logEvent("PAYMENT_ATTEMPT_RESULT", {
+      paymentAttemptId,
+      correlationId,
       provider: provider.id,
-      kind: plan.kind === "pass" ? "one_time" : "subscription",
-      currency: plan.currency,
-      amount_cents: plan.amountCents,
-      status: result.status === "requires_configuration" ? "unavailable" : "pending",
-      external_payment_id: result.externalId,
-      checkout_url: result.checkoutUrl,
-      correlation_id: correlationId,
+      chargeId: result.externalId,
+      state: dbStatus,
+      respondedAt: new Date().toISOString(),
     });
 
     return {
@@ -157,10 +256,61 @@ export const BillingService = {
       amountCents: plan.amountCents,
       checkoutUrl: result.checkoutUrl,
       pixCode: result.details?.["pixCopiaECola"] ?? null,
+      pixQrCodeImage: result.details?.["pixQrCodeImage"] ?? null,
       status: result.status,
       message: result.message ?? null,
       correlationId,
+      paymentAttemptId,
+      paymentId,
+      chargeId: result.externalId,
+      state: fromDbStatus(dbStatus),
     };
+  },
+
+  /**
+   * Reconciliação: consulta o provedor e confirma o pagamento apenas quando
+   * ele diz PAID. Nunca libera entitlement por clique do usuário.
+   */
+  async refreshPaymentState(db: AnyClient, args: { paymentId: string }) {
+    const { data: payment } = await db
+      .from("payments")
+      .select("id, provider, status, external_payment_id, correlation_id")
+      .eq("id", args.paymentId)
+      .maybeSingle();
+    if (!payment) return { state: "PENDING_PAYMENT" as const };
+
+    const current = fromDbStatus(payment.status);
+    if (current === "PAID" || !payment.external_payment_id) return { state: current };
+
+    const provider = PROVIDERS[payment.provider as string];
+    if (!provider?.fetchStatus) return { state: current };
+
+    const raw = await provider.fetchStatus(payment.external_payment_id).catch(() => null);
+    const next = mapProviderStatus(provider.id, raw);
+
+    logEvent("PAYMENT_STATUS_CHECKED", {
+      correlationId: payment.correlation_id ?? "",
+      provider: provider.id,
+      chargeId: payment.external_payment_id,
+      providerStatus: raw ?? "unknown",
+      state: next,
+    });
+
+    if (next === "PAID") {
+      await BillingService.confirmPayment(db, {
+        provider: provider.id,
+        externalId: payment.external_payment_id,
+        correlationId: payment.correlation_id ?? newCorrelationId(),
+      });
+      return { state: "PAID" as const };
+    }
+    if (next !== current) {
+      await db
+        .from("payments")
+        .update({ status: toDbStatus(next) })
+        .eq("id", payment.id);
+    }
+    return { state: next };
   },
 
   /**
