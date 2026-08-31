@@ -66,11 +66,12 @@ function PainelPage() {
     refetchInterval: 30000,
   });
 
-  const { data: qr } = useQuery({
+  const { data: qrState } = useQuery({
     queryKey: ["my-qr", merchant?.id],
     queryFn: () => getMyQrCode(),
     enabled: Boolean(merchant?.id),
   });
+  const qr = qrState?.qr ?? null;
 
   const { data: billing } = useQuery({
     queryKey: ["my-billing", merchant?.id],
