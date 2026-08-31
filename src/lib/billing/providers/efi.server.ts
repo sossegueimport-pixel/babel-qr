@@ -69,7 +69,8 @@ function parseNotificationBody(rawBody: string): {
     return parsed;
   } catch {
     const form = new URLSearchParams(rawBody);
-    return { notification: form.get("notification") ?? undefined };
+    const notification = form.get("notification");
+    return notification ? { notification } : {};
   }
 }
 
