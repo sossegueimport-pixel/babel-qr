@@ -66,7 +66,9 @@ describe("BillingService — contratos dos provedores", () => {
     process.env["EFI_PIX_KEY"] = "pix@example.com";
     const fetchMock = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "token-test" }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: "token-test" }), { status: 200 }),
+      )
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ code: 200, data: { charge_id: 123 } }), { status: 200 }),
       )
@@ -97,7 +99,9 @@ describe("BillingService — contratos dos provedores", () => {
       expect.objectContaining({ method: "POST" }),
     );
     const pixRequest = fetchMock.mock.calls[2]?.[1];
-    expect(JSON.parse(String(pixRequest?.body))).toEqual({ payment: { pix: { chave: "pix@example.com" } } });
+    expect(JSON.parse(String(pixRequest?.body))).toEqual({
+      payment: { pix: { chave: "pix@example.com" } },
+    });
     expect(result.details?.["pixCopiaECola"]).toBe("000201-test");
   });
 
