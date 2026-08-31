@@ -281,6 +281,73 @@ export const declineOffer = createServerFn({ method: "POST" })
     return { declined: true };
   });
 
+export const transferAttendance = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { requestId: string; locationId?: string | null }) => ({
+    requestId: String(data?.requestId ?? "").slice(0, 64),
+    locationId: data?.locationId ? String(data.locationId).slice(0, 64) : null,
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { bumpAttendantSessions, offerToNextAttendant } = await import("./dispatch.server");
+    const { recordAuditEvent } = await import("./core/audit.server");
+
+    const { data: profile } = await context.supabase
+      .from("attendant_profiles")
+      .select("merchant_id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!profile) throw new Error("Acesso negado.");
+
+    if (data.locationId) {
+      const { data: location } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("id", data.locationId)
+        .eq("merchant_id", profile.merchant_id)
+        .eq("active", true)
+        .maybeSingle();
+      if (!location) throw new Error("Ponto de atendimento inválido.");
+    }
+
+    // O pedido volta à fila, mas a sessão e os tokens continuam os mesmos.
+    const { data: transferred } = await supabaseAdmin
+      .from("support_requests")
+      .update({
+        status: "WAITING",
+        location_id: data.locationId,
+        assigned_attendant_id: null,
+        accepted_at: null,
+        offered_attendant_id: null,
+        offered_at: null,
+        offer_expires_at: null,
+      })
+      .eq("id", data.requestId)
+      .eq("merchant_id", profile.merchant_id)
+      .eq("assigned_attendant_id", context.userId)
+      .in("status", ["ACCEPTED", "IN_SESSION"])
+      .select("id, merchant_id, session_id, location_id")
+      .maybeSingle();
+    if (!transferred) throw new Error("Este atendimento não está mais sob sua responsabilidade.");
+
+    await supabaseAdmin
+      .from("translation_sessions")
+      .update({ attendant_user_id: null })
+      .eq("id", transferred.session_id)
+      .eq("status", "active");
+    await bumpAttendantSessions(supabaseAdmin, profile.merchant_id, context.userId, -1);
+    await recordAuditEvent({
+      action: "SESSION_TRANSFERRED",
+      merchantId: profile.merchant_id,
+      actorUserId: context.userId,
+      metadata: { requestId: transferred.id, sessionId: transferred.session_id, locationId: transferred.location_id },
+    });
+    logEvent("SESSION_TRANSFERRED", { requestId: transferred.id, sessionId: transferred.session_id });
+
+    await offerToNextAttendant(supabaseAdmin, transferred.id);
+    return { transferred: true, requestId: transferred.id };
+  });
+
 export const completeAttendance = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { requestId: string }) => ({ requestId: String(data?.requestId ?? "").slice(0, 64) }))

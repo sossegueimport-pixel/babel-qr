@@ -128,6 +128,13 @@ export const createSession = createServerFn({ method: "POST" })
       throw new Error("Não foi possível iniciar a tradução neste momento. Tente novamente.");
     }
 
+    const { recordAuditEvent } = await import("./core/audit.server");
+    await recordAuditEvent({
+      action: "SESSION_CREATED",
+      merchantId,
+      metadata: { sessionId: session.id },
+    });
+
     logEvent("SESSION_CREATED", {
       sessionId: session.id,
       merchantId,
