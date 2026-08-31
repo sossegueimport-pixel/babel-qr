@@ -164,7 +164,7 @@ export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantNa
             >
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
-                  {l.flag} {l.name}
+                  {l.flag} {l.label}
                 </option>
               ))}
             </select>
