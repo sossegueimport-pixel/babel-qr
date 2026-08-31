@@ -121,31 +121,53 @@ export const efiProvider: PaymentProvider = {
     }
     const chargeId = charge.data.charge_id;
 
-    // 2) Vincula Pix pelo endpoint oficial de definição da forma de pagamento.
-    const pixRes = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pay`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ payment: { pix: { chave: c.pixKey } } }),
-    });
-    const pixRaw = await pixRes.text();
-    const pix = parseProviderResponse(pixRaw) as {
-      code?: number;
-      data?: {
-        qr_code?: string;
-        qr_code_image?: string;
-        pix_copia_e_cola?: string;
-        pix?: { qrcode?: string; qrcode_image?: string; pix_copia_e_cola?: string };
-      };
+    // 2) Define Pix como forma de pagamento. A chave é opcional (a Efí usa a
+    //    chave padrão da conta); algumas contas rejeitam o campo "chave".
+    type PixData = {
+      qrcode?: string;
+      imagem_qrcode?: string;
+      qr_code?: string;
+      qr_code_image?: string;
+      pix_copia_e_cola?: string;
+      link?: string;
+      pix?: { qrcode?: string; qrcode_image?: string; imagem_qrcode?: string; pix_copia_e_cola?: string };
     };
-    const pixCode =
-      pix.data?.pix_copia_e_cola ??
-      pix.data?.pix?.pix_copia_e_cola ??
-      pix.data?.qr_code ??
-      pix.data?.pix?.qrcode;
-    const pixImage = pix.data?.qr_code_image ?? pix.data?.pix?.qrcode_image;
-    if (!pixRes.ok || pix.code !== 200 || !pixCode) {
-      throw providerFailure("pix", pixRes.status, pixRaw);
+
+    const bodies: Array<Record<string, unknown>> = [
+      { payment: { pix: {} } },
+      ...(c.pixKey ? [{ payment: { pix: { chave: c.pixKey } } }] : []),
+    ];
+
+    let pixCode: string | undefined;
+    let pixImage: string | undefined;
+    let lastStatus = 0;
+    let lastRaw = "";
+
+    for (const body of bodies) {
+      const pixRes = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pay`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const pixRaw = await pixRes.text();
+      const pix = parseProviderResponse(pixRaw) as { code?: number; data?: PixData };
+      const d = pix.data;
+      pixCode =
+        d?.pix_copia_e_cola ??
+        d?.qrcode ??
+        d?.qr_code ??
+        d?.pix?.pix_copia_e_cola ??
+        d?.pix?.qrcode;
+      pixImage =
+        d?.imagem_qrcode ?? d?.qr_code_image ?? d?.pix?.imagem_qrcode ?? d?.pix?.qrcode_image;
+      if (pixRes.ok && pix.code === 200 && pixCode) break;
+      pixCode = undefined;
+      lastStatus = pixRes.status;
+      lastRaw = pixRaw;
     }
+
+    if (!pixCode) throw providerFailure("pix", lastStatus, lastRaw);
+
 
     return {
       checkoutUrl: null,
