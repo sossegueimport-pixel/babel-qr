@@ -156,4 +156,3 @@ export const getPaymentState = createServerFn({ method: "POST" })
     const { BillingService } = await import("./billing/billing.server");
     return BillingService.refreshPaymentState(supabaseAdmin, { paymentId: data.paymentId });
   });
-

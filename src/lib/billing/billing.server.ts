@@ -6,7 +6,6 @@ import { stripeProvider } from "./providers/stripe.server";
 import type { PaymentProvider } from "./providers/types";
 import { logEvent } from "../logging";
 
-
 type AnyClient = { from: (t: string) => any };
 
 const PROVIDERS: Record<string, PaymentProvider> = {
@@ -165,7 +164,8 @@ export const BillingService = {
         httpStatus: payload?.httpStatus ?? 0,
         code: payload?.code ?? "unknown",
         title: payload?.title ?? "",
-        detail: payload?.detail ?? String(error instanceof Error ? error.message : "").slice(0, 200),
+        detail:
+          payload?.detail ?? String(error instanceof Error ? error.message : "").slice(0, 200),
         chargeId: payload?.chargeId ?? openPayment?.external_payment_id ?? null,
         respondedAt: new Date().toISOString(),
       });
@@ -305,11 +305,13 @@ export const BillingService = {
       return { state: "PAID" as const };
     }
     if (next !== current) {
-      await db.from("payments").update({ status: toDbStatus(next) }).eq("id", payment.id);
+      await db
+        .from("payments")
+        .update({ status: toDbStatus(next) })
+        .eq("id", payment.id);
     }
     return { state: next };
   },
-
 
   /**
    * Única fonte de verdade para confirmação: chamada apenas pelos webhooks,

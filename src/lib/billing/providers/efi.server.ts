@@ -26,8 +26,7 @@ function credentials() {
     pixKey: process.env["EFI_PIX_KEY"],
     baseUrl: process.env["EFI_BASE_URL"] ?? "https://cobrancas.api.efipay.com.br",
     environment: process.env["EFI_ENVIRONMENT"] ?? "production",
-    webhookUrl:
-      process.env["EFI_NOTIFICATION_URL"] ?? `${appUrl}/api/public/webhooks/efi`,
+    webhookUrl: process.env["EFI_NOTIFICATION_URL"] ?? `${appUrl}/api/public/webhooks/efi`,
   };
 }
 
@@ -102,7 +101,11 @@ export function getPixQrCode(data: PixData | undefined): {
     data?.pix?.qrcode ??
     null;
   const image =
-    data?.imagem_qrcode ?? data?.qr_code_image ?? data?.pix?.imagem_qrcode ?? data?.pix?.qrcode_image ?? null;
+    data?.imagem_qrcode ??
+    data?.qr_code_image ??
+    data?.pix?.imagem_qrcode ??
+    data?.pix?.qrcode_image ??
+    null;
   return { code, image };
 }
 
@@ -116,7 +119,9 @@ export async function createCharge(
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      items: [{ name: `TouristTalk ${req.planName}`.slice(0, 255), value: req.amountCents, amount: 1 }],
+      items: [
+        { name: `TouristTalk ${req.planName}`.slice(0, 255), value: req.amountCents, amount: 1 },
+      ],
       metadata: { custom_id: req.correlationId, notification_url: c.webhookUrl },
     }),
   });

@@ -32,7 +32,10 @@ export interface PaymentProvider {
   /** Ambiente configurado (homologation | production). */
   environment?(): string;
   createCheckout(req: CheckoutRequest): Promise<CheckoutResult>;
-  verifyWebhook(rawBody: string, headers: Headers): Promise<
+  verifyWebhook(
+    rawBody: string,
+    headers: Headers,
+  ): Promise<
     | { ok: true; eventId: string; eventType: string; data: Record<string, unknown> }
     | { ok: false; reason: string }
   >;

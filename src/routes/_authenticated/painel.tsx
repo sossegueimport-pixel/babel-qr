@@ -148,7 +148,6 @@ function PainelPage() {
     }
   }, [paymentState.data?.state, qc]);
 
-
   if (isLoading) {
     return (
       <main className="surface-gradient flex min-h-screen items-center justify-center">
@@ -428,7 +427,6 @@ function PainelPage() {
                 {checkout.isError ? (
                   <p className="text-sm text-destructive">{checkoutError(checkout.error)}</p>
                 ) : null}
-
 
                 {(billing?.payments ?? []).length ? (
                   <div className="card-soft p-5">

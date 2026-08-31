@@ -14,7 +14,9 @@ export class ProviderApiError extends Error {
   readonly payload: ProviderErrorPayload;
 
   constructor(payload: ProviderErrorPayload) {
-    super(`${payload.provider}_${payload.operation}_failed:${payload.httpStatus}:${payload.detail}`);
+    super(
+      `${payload.provider}_${payload.operation}_failed:${payload.httpStatus}:${payload.detail}`,
+    );
     this.name = "ProviderApiError";
     this.payload = payload;
   }
