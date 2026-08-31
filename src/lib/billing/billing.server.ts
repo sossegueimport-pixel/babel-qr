@@ -67,7 +67,7 @@ export const BillingService = {
         currency: (price?.currency as string) ?? currency,
         amountCents: (price?.amount_cents as number) ?? 0,
         provider: (price?.provider as string) ?? "stripe",
-        externalPriceId: (price?.stripe_price_id as string) ?? null,
+        externalPriceId: (price?.stripe_price_id as string) || null,
       };
     });
   },
@@ -111,8 +111,8 @@ export const BillingService = {
         returnUrl: args.returnUrl,
       });
     } catch (error) {
-      logEvent("AZURE_ERROR", { correlationId, service: provider.id, reason: String(error).slice(0, 120) });
-      throw new Error("checkout_failed");
+      logEvent("BILLING_ERROR", { correlationId, service: provider.id, reason: String(error).slice(0, 120) });
+      throw error;
     }
 
     const { data: planRow } = await db.from("plans").select("id").eq("code", plan.code).maybeSingle();

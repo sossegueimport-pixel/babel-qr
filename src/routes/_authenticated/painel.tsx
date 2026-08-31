@@ -36,6 +36,11 @@ function money(cents: number, currency: string) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(cents / 100);
 }
 
+function checkoutError(error: unknown) {
+  if (error instanceof Error) return error.message.replace(/^Error:\s*/, "");
+  return "Não foi possível iniciar o pagamento agora. Tente novamente.";
+}
+
 function PainelPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -71,7 +76,7 @@ function PainelPage() {
     enabled: Boolean(merchant?.id),
   });
 
-  const { data: catalog } = useQuery({
+  const { data: catalog, isLoading: catalogLoading, isError: catalogError } = useQuery({
     queryKey: ["plans", merchant?.country],
     queryFn: () => listPlansForCountry({ data: { country: merchant?.country ?? "BR" } }),
     enabled: Boolean(merchant?.id),
@@ -291,13 +296,27 @@ function PainelPage() {
                   ) : null}
                 </div>
 
+                <p className="text-sm font-semibold text-muted-foreground">
+                  Forma de pagamento: {merchant.country === "BR" ? "Pix via Efí" : "cartão via Stripe"}
+                </p>
+
+                {catalogLoading ? <p className="text-sm text-muted-foreground">Carregando planos…</p> : null}
+                {catalogError ? (
+                  <p className="text-sm text-destructive">Não foi possível carregar os planos. Atualize a página e tente novamente.</p>
+                ) : null}
+                {!catalogLoading && !catalogError && (catalog?.plans.length ?? 0) === 0 ? (
+                  <p className="text-sm text-destructive">Nenhum plano está disponível para este país no momento.</p>
+                ) : null}
+
                 {(catalog?.plans ?? []).map((p) => (
                   <div key={p.code} className="card-soft p-5">
                     <div className="flex items-baseline justify-between">
                       <h3 className="text-lg font-bold">{p.name}</h3>
                       <p className="font-display text-2xl font-extrabold">
                         {money(p.amountCents, p.currency)}
-                        <span className="text-sm font-normal text-muted-foreground">/mês</span>
+                        <span className="text-sm font-normal text-muted-foreground">
+                          {p.kind === "pass" ? ` / ${p.durationHours ?? 24}h` : "/mês"}
+                        </span>
                       </p>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -325,9 +344,7 @@ function PainelPage() {
                   </div>
                 ) : null}
                 {checkout.isError ? (
-                  <p className="text-sm text-destructive">
-                    Não foi possível iniciar o pagamento agora. Tente novamente.
-                  </p>
+                  <p className="text-sm text-destructive">{checkoutError(checkout.error)}</p>
                 ) : null}
 
                 {(billing?.payments ?? []).length ? (

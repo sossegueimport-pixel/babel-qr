@@ -37,7 +37,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
 
   const verified = await provider.verifyWebhook(rawBody, request.headers);
   if (!verified.ok) {
-    logEvent("AZURE_ERROR", { correlationId, service: providerId, reason: verified.reason });
+    logEvent("BILLING_ERROR", { correlationId, service: providerId, reason: verified.reason });
     return new Response(`invalid:${verified.reason}`, { status: 401 });
   }
 
@@ -105,7 +105,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
       .update({ status: "error", error_message: String(error).slice(0, 200) })
       .eq("provider", providerId)
       .eq("external_event_id", verified.eventId);
-    logEvent("AZURE_ERROR", { correlationId, service: providerId, reason: "webhook_processing_failed" });
+    logEvent("BILLING_ERROR", { correlationId, service: providerId, reason: "webhook_processing_failed" });
     return new Response("error", { status: 500 });
   }
 }

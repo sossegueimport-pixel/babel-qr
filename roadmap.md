@@ -7,6 +7,7 @@
 - [x] Auditoria `QR_CREATED` / `QR_DISABLED`
 - [x] Auditoria de sessão e atendimento (`SESSION_CREATED` / `ASSIGNED` / `ACCEPTED` / `TRANSFERRED` / `COMPLETED`)
 - [x] Testes de capacidade (82 testes verdes)
+- [x] Checkout por país corrigido (Brasil → Pix Efí; exterior → cartão Stripe)
 
 ## Fase A — sanitização (pendente)
 - [x] Gate `CAN_CREATE_STAFF` em team.functions (mesma raiz: `assertCapability`)
