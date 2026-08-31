@@ -11,7 +11,7 @@ import {
   setAvailability,
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
-import { getMyQrCode, updateQrCode, regenerateQrCode } from "@/lib/qrcodes.functions";
+import { getMyQrCode, createQrCode, updateQrCode, regenerateQrCode } from "@/lib/qrcodes.functions";
 import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
@@ -66,11 +66,12 @@ function PainelPage() {
     refetchInterval: 30000,
   });
 
-  const { data: qr } = useQuery({
+  const { data: qrState } = useQuery({
     queryKey: ["my-qr", merchant?.id],
     queryFn: () => getMyQrCode(),
     enabled: Boolean(merchant?.id),
   });
+  const qr = qrState?.qr ?? null;
 
   const { data: billing } = useQuery({
     queryKey: ["my-billing", merchant?.id],
@@ -110,6 +111,11 @@ function PainelPage() {
 
   const qrRegenerate = useMutation({
     mutationFn: () => regenerateQrCode({ data: { qrId: qr!.id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
+  });
+
+  const qrCreate = useMutation({
+    mutationFn: () => createQrCode(),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
   });
 
@@ -321,6 +327,36 @@ function PainelPage() {
                   </div>
                 </div>
               </>
+            ) : null}
+
+            {tab === "qr" && !qr ? (
+              <div className="card-soft grid gap-3 p-5">
+                <h2 className="text-lg font-semibold">QR Code de atendimento</h2>
+                {qrState?.canCreate ? (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      Seu pacote está ativo. Gere o QR do seu ponto de atendimento.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-base btn-primary"
+                      disabled={qrCreate.isPending}
+                      onClick={() => qrCreate.mutate()}
+                    >
+                      {qrCreate.isPending ? "GERANDO…" : "GERAR QR CODE"}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      {qrState?.lockedReason ?? "Escolha um pacote e conclua o pagamento para liberar o QR Code."}
+                    </p>
+                    <button type="button" className="btn-base btn-primary" onClick={() => setTab("plano")}>
+                      VER PACOTES
+                    </button>
+                  </>
+                )}
+              </div>
             ) : null}
 
             {tab === "uso" ? (

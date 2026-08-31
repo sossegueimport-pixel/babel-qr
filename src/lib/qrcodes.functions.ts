@@ -19,31 +19,62 @@ async function ownedMerchant(supabase: any, userId: string) {
   return data as { id: string; name: string };
 }
 
+/**
+ * Leitura do QR operacional. NÃO cria QR: criar exige pacote pago ativo
+ * (ver createQrCode). Retorna também o estado comercial para a interface.
+ */
 export const getMyQrCode = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: merchant } = await context.supabase
-      .from("merchants")
-      .select("id")
-      .eq("owner_user_id", context.userId)
-      .maybeSingle();
-    if (!merchant) return null;
+    const { loadCapabilityContext } = await import("./core/entitlement.server");
+    const { decideCapability, capabilityMessage } = await import("./core/capabilities");
+    const { permissionsFor } = await import("./core/rbac");
+
+    const ctx = await loadCapabilityContext(context.supabase, context.userId);
+    if (!ctx.merchantId) return null;
+
+    const decision = decideCapability("CAN_CREATE_QR", {
+      permissions: permissionsFor({ orgRole: ctx.orgRole, organizationId: ctx.merchantId }),
+      entitlement: ctx.entitlement,
+    });
 
     const { data: qr } = await context.supabase
       .from("merchant_qrcodes")
       .select("id, public_code, headline, subline, active, created_at")
-      .eq("merchant_id", merchant.id)
+      .eq("merchant_id", ctx.merchantId)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (qr) return qr;
+    return {
+      qr: qr ?? null,
+      canCreate: decision.allowed,
+      lockedReason: decision.allowed ? null : capabilityMessage(decision.reason),
+      entitlement: ctx.entitlement,
+    };
+  });
 
-    const { data: created } = await context.supabase
+/** Criação do QR operacional — exige pagamento confirmado (CAN_CREATE_QR). */
+export const createQrCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { assertCapability } = await import("./core/entitlement.server");
+    const ctx = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR");
+
+    const { data: created, error } = await context.supabase
       .from("merchant_qrcodes")
-      .insert({ merchant_id: merchant.id, public_code: newPublicCode() })
+      .insert({ merchant_id: ctx.merchantId, public_code: newPublicCode() })
       .select("id, public_code, headline, subline, active, created_at")
       .single();
+    if (error) throw new Error("Não foi possível criar o QR Code.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("audit_logs").insert({
+      actor_user_id: context.userId,
+      merchant_id: ctx.merchantId,
+      action: "QR_CREATED",
+      metadata: {},
+    });
     return created;
   });
 
@@ -56,7 +87,15 @@ export const updateQrCode = createServerFn({ method: "POST" })
     active: typeof data?.active === "boolean" ? data.active : undefined,
   }))
   .handler(async ({ data, context }) => {
-    const merchant = await ownedMerchant(context.supabase, context.userId);
+    const { assertCapability } = await import("./core/entitlement.server");
+    // Reativar/editar QR operacional exige pacote pago vigente.
+    const merchant =
+      data.active === false
+        ? await ownedMerchant(context.supabase, context.userId)
+        : await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR").then((c) => ({
+            id: c.merchantId,
+            name: "",
+          }));
     const patch: { headline?: string; subline?: string; active?: boolean } = {};
     if (data.headline !== undefined) patch.headline = data.headline;
     if (data.subline !== undefined) patch.subline = data.subline;
@@ -85,7 +124,10 @@ export const regenerateQrCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { qrId: string }) => ({ qrId: String(data?.qrId ?? "") }))
   .handler(async ({ data, context }) => {
-    const merchant = await ownedMerchant(context.supabase, context.userId);
+    const { assertCapability } = await import("./core/entitlement.server");
+    const merchant = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR").then((c) => ({
+      id: c.merchantId,
+    }));
     const { data: updated, error } = await context.supabase
       .from("merchant_qrcodes")
       .update({ public_code: newPublicCode(), active: true })

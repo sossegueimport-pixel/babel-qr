@@ -30,51 +30,9 @@ export const getOfflineStatus = createServerFn({ method: "GET" })
 
     if (!merchant) return blocked("not_paid");
 
-    const { data: subscription } = await context.supabase
-      .from("merchant_subscriptions")
-      .select("status, current_period_start, current_period_end, plan_id")
-      .eq("merchant_id", merchant.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const { data: pass } = await context.supabase
-      .from("payments")
-      .select("kind, status, paid_at, created_at")
-      .eq("merchant_id", merchant.id)
-      .eq("status", "paid")
-      .order("paid_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    let source: import("./core/offline/eligibility").OfflineSource | null = null;
-
-    if (subscription && subscription.status === "active") {
-      source = {
-        kind: "subscription",
-        paid: true,
-        startsAt: subscription.current_period_start ?? new Date(0).toISOString(),
-        endsAt: subscription.current_period_end,
-        status: "active",
-      };
-    } else if (pass?.paid_at) {
-      const { data: plan } = await context.supabase
-        .from("plans")
-        .select("code, kind, duration_hours")
-        .eq("kind", "pass")
-        .order("duration_hours", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      const hours = plan?.duration_hours ?? 24;
-      const startsAt = new Date(pass.paid_at);
-      source = {
-        kind: hours <= 24 ? "daily_pass" : hours <= 72 ? "multi_day_pass" : "weekly_pass",
-        paid: true,
-        startsAt: startsAt.toISOString(),
-        endsAt: new Date(startsAt.getTime() + hours * 3600_000).toISOString(),
-        status: "active",
-      };
-    }
+    // Fonte única do direito comercial (core/entitlement.server).
+    const { resolveBillingSource } = await import("./core/entitlement.server");
+    const source = await resolveBillingSource(context.supabase, merchant.id);
 
     if (!source) return blocked("not_paid");
 
