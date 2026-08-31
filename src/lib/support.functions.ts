@@ -86,6 +86,13 @@ export const requestSupport = createServerFn({ method: "POST" })
       throw new Error("Não foi possível solicitar atendimento agora. Tente novamente.");
     }
 
+    const { recordAuditEvent } = await import("./core/audit.server");
+    await recordAuditEvent({
+      action: "SESSION_CREATED",
+      merchantId: merchant.id,
+      metadata: { requestId: request.id, locationId: qr.location_id },
+    });
+
     await offerToNextAttendant(supabaseAdmin, request.id);
     const position = await queuePosition(supabaseAdmin, merchant.id, request.created_at);
 
