@@ -1,6 +1,7 @@
 # TouristTalk — Homologação (Fase A → C)
 
 ## Concluído
+
 - [x] EntitlementService central (`core/capabilities.ts` + `core/entitlement.server.ts`)
 - [x] QR operacional exige pagamento confirmado (criar/editar/regenerar)
 - [x] Fonte única de direito comercial (offline reutiliza `resolveBillingSource`)
@@ -10,6 +11,7 @@
 - [x] Checkout por país corrigido (Brasil → Pix Efí; exterior → cartão Stripe)
 
 ## Fase A — sanitização (pendente)
+
 - [x] Gate `CAN_CREATE_STAFF` em team.functions (mesma raiz: `assertCapability`)
 - [x] Convite de colaborador: link + QR + código curto (TT-XXXXXX), sem depender de e-mail
 - [x] Pontos de atendimento (locations) com descrição, idioma principal e capacidade
@@ -22,9 +24,11 @@
 - [ ] Separar DEMO/HOMOLOGAÇÃO de PRODUÇÃO explicitamente
 
 ## Fase B — homologação E2E
+
 - [ ] Testes 1–19 da instrução (turista sem login, bloqueio sem pagamento, fila, expiração, webhook duplicado, idioma, bluetooth, offline "preparado")
 - [x] Verificação pública do QR indisponível sem dados privados
 - [ ] Responsividade Android/iPhone/desktop na tela de atendimento
 
 ## Fase C — congelamento da raiz
+
 - [ ] Documentar serviços centrais e travar contratos

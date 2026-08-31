@@ -16,7 +16,8 @@ function credentials() {
     clientSecret: process.env["EFI_CLIENT_SECRET"],
     pixKey: process.env["EFI_PIX_KEY"],
     baseUrl: process.env["EFI_BASE_URL"] ?? "https://cobrancas.api.efipay.com.br",
-    webhookUrl: process.env["EFI_NOTIFICATION_URL"] ?? "https://babel-qr.lovable.app/api/public/webhooks/efi",
+    webhookUrl:
+      process.env["EFI_NOTIFICATION_URL"] ?? "https://babel-qr.lovable.app/api/public/webhooks/efi",
   };
 }
 
@@ -51,7 +52,9 @@ function parseProviderResponse(raw: string) {
 
 function providerFailure(step: string, status: number, raw: string) {
   const parsed = parseProviderResponse(raw);
-  const detail = String(parsed["error_description"] ?? parsed["mensagem"] ?? parsed["message"] ?? "")
+  const detail = String(
+    parsed["error_description"] ?? parsed["mensagem"] ?? parsed["message"] ?? "",
+  )
     .replace(/[\r\n]+/g, " ")
     .slice(0, 100);
   return new Error(`efi_${step}_failed:${status}${detail ? `:${detail}` : ""}`);
@@ -134,7 +137,11 @@ export const efiProvider: PaymentProvider = {
         pix?: { qrcode?: string; qrcode_image?: string; pix_copia_e_cola?: string };
       };
     };
-    const pixCode = pix.data?.pix_copia_e_cola ?? pix.data?.pix?.pix_copia_e_cola ?? pix.data?.qr_code ?? pix.data?.pix?.qrcode;
+    const pixCode =
+      pix.data?.pix_copia_e_cola ??
+      pix.data?.pix?.pix_copia_e_cola ??
+      pix.data?.qr_code ??
+      pix.data?.pix?.qrcode;
     const pixImage = pix.data?.qr_code_image ?? pix.data?.pix?.qrcode_image;
     if (!pixRes.ok || pix.code !== 200 || !pixCode) {
       throw providerFailure("pix", pixRes.status, pixRaw);
@@ -155,9 +162,11 @@ export const efiProvider: PaymentProvider = {
     const secret = process.env["EFI_WEBHOOK_SECRET"];
     const provided = headers.get("x-efi-signature") ?? headers.get("x-webhook-token") ?? "";
     if (provided) {
-      if (!secret || provided.length !== secret.length) return { ok: false, reason: "invalid_signature" };
+      if (!secret || provided.length !== secret.length)
+        return { ok: false, reason: "invalid_signature" };
       let diff = 0;
-      for (let i = 0; i < secret.length; i += 1) diff |= secret.charCodeAt(i) ^ provided.charCodeAt(i);
+      for (let i = 0; i < secret.length; i += 1)
+        diff |= secret.charCodeAt(i) ^ provided.charCodeAt(i);
       if (diff !== 0) return { ok: false, reason: "invalid_signature" };
     }
 
@@ -192,11 +201,19 @@ export const efiProvider: PaymentProvider = {
     });
     const json = (await res.json()) as {
       code?: number;
-      data?: Array<{ type?: string; identifiers?: { charge_id?: number }; status?: { current?: string } }>;
+      data?: Array<{
+        type?: string;
+        identifiers?: { charge_id?: number };
+        status?: { current?: string };
+      }>;
     };
     if (!res.ok || json.code !== 200) return null;
     for (const item of json.data ?? []) {
-      if (item.type === "charge" && item.identifiers?.charge_id && item.status?.current === "paid") {
+      if (
+        item.type === "charge" &&
+        item.identifiers?.charge_id &&
+        item.status?.current === "paid"
+      ) {
         return String(item.identifiers.charge_id);
       }
     }

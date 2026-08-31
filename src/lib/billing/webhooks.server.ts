@@ -58,10 +58,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
 
   try {
     const data = verified.data as Record<string, string | undefined>;
-    let externalId =
-      providerId === "stripe"
-        ? (data["id"] ?? null)
-        : (data["txid"] ?? null);
+    let externalId = providerId === "stripe" ? (data["id"] ?? null) : (data["txid"] ?? null);
 
     // API de Cobranças Efí: webhook traz token de notificação; resolvemos
     // o charge_id pago consultando a própria Efí (server-side).
@@ -105,7 +102,11 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
       .update({ status: "error", error_message: String(error).slice(0, 200) })
       .eq("provider", providerId)
       .eq("external_event_id", verified.eventId);
-    logEvent("BILLING_ERROR", { correlationId, service: providerId, reason: "webhook_processing_failed" });
+    logEvent("BILLING_ERROR", {
+      correlationId,
+      service: providerId,
+      reason: "webhook_processing_failed",
+    });
     return new Response("error", { status: 500 });
   }
 }

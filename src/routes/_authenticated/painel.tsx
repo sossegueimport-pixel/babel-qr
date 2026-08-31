@@ -26,7 +26,10 @@ export const Route = createFileRoute("/_authenticated/painel")({
         content: "Gerencie seu QR Code permanente, atendimento, uso e plano de assinatura.",
       },
       { property: "og:title", content: "Painel do estabelecimento — Talk Global" },
-      { property: "og:description", content: "QR Code, atendimento, consumo e cobrança do seu ponto de tradução." },
+      {
+        property: "og:description",
+        content: "QR Code, atendimento, consumo e cobrança do seu ponto de tradução.",
+      },
     ],
   }),
   component: PainelPage,
@@ -76,7 +79,11 @@ function PainelPage() {
     enabled: Boolean(merchant?.id),
   });
 
-  const { data: catalog, isLoading: catalogLoading, isError: catalogError } = useQuery({
+  const {
+    data: catalog,
+    isLoading: catalogLoading,
+    isError: catalogError,
+  } = useQuery({
     queryKey: ["plans", merchant?.country],
     queryFn: () => listPlansForCountry({ data: { country: merchant?.country ?? "BR" } }),
     enabled: Boolean(merchant?.id),
@@ -93,7 +100,8 @@ function PainelPage() {
   });
 
   const profile = useMutation({
-    mutationFn: (patch: { country?: string; category?: string }) => updateMerchantProfile({ data: patch }),
+    mutationFn: (patch: { country?: string; category?: string }) =>
+      updateMerchantProfile({ data: patch }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["my-merchant"] });
       void qc.invalidateQueries({ queryKey: ["plans"] });
@@ -110,7 +118,8 @@ function PainelPage() {
       }),
     onSuccess: (result) => {
       void qc.invalidateQueries({ queryKey: ["my-billing"] });
-      if (result.checkoutUrl && typeof window !== "undefined") window.location.href = result.checkoutUrl;
+      if (result.checkoutUrl && typeof window !== "undefined")
+        window.location.href = result.checkoutUrl;
     },
   });
 
@@ -163,13 +172,19 @@ function PainelPage() {
                 onChange={(e) => setCategory(e.target.value)}
                 className="min-h-14 rounded-2xl border border-input bg-background px-4 text-base"
               >
-                {["restaurante", "hotel", "quiosque", "locadora", "guia turístico", "loja", "posto turístico"].map(
-                  (c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ),
-                )}
+                {[
+                  "restaurante",
+                  "hotel",
+                  "quiosque",
+                  "locadora",
+                  "guia turístico",
+                  "loja",
+                  "posto turístico",
+                ].map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
               </select>
               <label className="text-sm font-semibold text-muted-foreground">
                 Confirme o país do estabelecimento
@@ -210,7 +225,9 @@ function PainelPage() {
               </p>
               <p className="mt-1 text-muted-foreground">
                 Idiomas disponíveis:{" "}
-                {merchant.available_languages.map((c: string) => `✓ ${getLanguage(c).label}`).join("  ")}
+                {merchant.available_languages
+                  .map((c: string) => `✓ ${getLanguage(c).label}`)
+                  .join("  ")}
               </p>
 
               <button
@@ -218,11 +235,15 @@ function PainelPage() {
                 onClick={() => availability.mutate(!merchant.is_available)}
                 className={`btn-base mt-4 w-full ${merchant.is_available ? "btn-primary" : "btn-secondary"}`}
               >
-                {merchant.is_available ? "🟢 ESTOU DISPONÍVEL" : "⚪ INDISPONÍVEL — ATIVAR ATENDIMENTO"}
+                {merchant.is_available
+                  ? "🟢 ESTOU DISPONÍVEL"
+                  : "⚪ INDISPONÍVEL — ATIVAR ATENDIMENTO"}
               </button>
 
               <div className="mt-4 grid gap-2">
-                <label className="text-sm font-semibold text-muted-foreground">País de atividade</label>
+                <label className="text-sm font-semibold text-muted-foreground">
+                  País de atividade
+                </label>
                 <select
                   value={merchant.country}
                   onChange={(e) => profile.mutate({ country: e.target.value })}
@@ -251,16 +272,22 @@ function PainelPage() {
                   onClick={() => setTab(t)}
                   className={`btn-base flex-1 ${tab === t ? "btn-primary" : "btn-secondary"}`}
                 >
-                  {t === "qr" ? "QR CODE" : t === "equipe" ? "EQUIPE" : t === "uso" ? "USO" : "PLANO"}
+                  {t === "qr"
+                    ? "QR CODE"
+                    : t === "equipe"
+                      ? "EQUIPE"
+                      : t === "uso"
+                        ? "USO"
+                        : "PLANO"}
                 </button>
               ))}
             </div>
 
-            {tab === "equipe" ? <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} /> : null}
-
+            {tab === "equipe" ? (
+              <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} />
+            ) : null}
 
             {tab === "qr" ? <QrCodesPanel onSeePlans={() => setTab("plano")} /> : null}
-
 
             {tab === "uso" ? (
               <div className="grid grid-cols-2 gap-3 print:hidden sm:grid-cols-4">
@@ -291,21 +318,30 @@ function PainelPage() {
                   {billing?.subscription?.current_period_end ? (
                     <p className="text-sm text-muted-foreground">
                       Próxima cobrança:{" "}
-                      {new Date(billing.subscription.current_period_end).toLocaleDateString("pt-BR")}
+                      {new Date(billing.subscription.current_period_end).toLocaleDateString(
+                        "pt-BR",
+                      )}
                     </p>
                   ) : null}
                 </div>
 
                 <p className="text-sm font-semibold text-muted-foreground">
-                  Forma de pagamento: {merchant.country === "BR" ? "Pix via Efí" : "cartão via Stripe"}
+                  Forma de pagamento:{" "}
+                  {merchant.country === "BR" ? "Pix via Efí" : "cartão via Stripe"}
                 </p>
 
-                {catalogLoading ? <p className="text-sm text-muted-foreground">Carregando planos…</p> : null}
+                {catalogLoading ? (
+                  <p className="text-sm text-muted-foreground">Carregando planos…</p>
+                ) : null}
                 {catalogError ? (
-                  <p className="text-sm text-destructive">Não foi possível carregar os planos. Atualize a página e tente novamente.</p>
+                  <p className="text-sm text-destructive">
+                    Não foi possível carregar os planos. Atualize a página e tente novamente.
+                  </p>
                 ) : null}
                 {!catalogLoading && !catalogError && (catalog?.plans.length ?? 0) === 0 ? (
-                  <p className="text-sm text-destructive">Nenhum plano está disponível para este país no momento.</p>
+                  <p className="text-sm text-destructive">
+                    Nenhum plano está disponível para este país no momento.
+                  </p>
                 ) : null}
 
                 {(catalog?.plans ?? []).map((p) => (
@@ -320,8 +356,8 @@ function PainelPage() {
                       </p>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {p.monthlyMinutes} min/mês · até {p.maxConcurrentSessions} sessões simultâneas · sessões de
-                      até {p.maxSessionMinutes} min
+                      {p.monthlyMinutes} min/mês · até {p.maxConcurrentSessions} sessões simultâneas
+                      · sessões de até {p.maxSessionMinutes} min
                     </p>
                     <button
                       type="button"
@@ -340,7 +376,9 @@ function PainelPage() {
                 {checkout.data?.pixCode ? (
                   <div className="card-soft p-5">
                     <h3 className="font-bold">Pix copia e cola</h3>
-                    <p className="mt-2 break-all text-xs text-muted-foreground">{checkout.data.pixCode}</p>
+                    <p className="mt-2 break-all text-xs text-muted-foreground">
+                      {checkout.data.pixCode}
+                    </p>
                   </div>
                 ) : null}
                 {checkout.isError ? (
