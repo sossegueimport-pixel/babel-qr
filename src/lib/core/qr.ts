@@ -81,3 +81,29 @@ export function grantsAdministrativeAccess(type: QrType): boolean {
   void type;
   return false;
 }
+
+/**
+ * Texto personalizado do QR (nome do ponto, mensagem ao turista).
+ * Nunca aceitamos HTML arbitrário nem dado sensível.
+ */
+export function sanitizeQrText(input: unknown, maxLength = 120): string {
+  const raw = typeof input === "string" ? input : "";
+  const clean = raw
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[<>]/g, " ")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
+  assertQrPayloadIsSafe(clean);
+  return clean;
+}
+
+/** Comprimento mínimo de token público não enumerável. */
+export const PUBLIC_TOKEN_LENGTH = 14;
+
+/** Token público do ponto de atendimento — opaco, aleatório e revogável. */
+export function generatePublicToken(): string {
+  return generateQrCode(PUBLIC_TOKEN_LENGTH);
+}
