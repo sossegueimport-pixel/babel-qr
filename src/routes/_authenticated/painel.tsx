@@ -11,7 +11,7 @@ import {
   setAvailability,
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
-import { getMyQrCode, updateQrCode, regenerateQrCode } from "@/lib/qrcodes.functions";
+import { getMyQrCode, createQrCode, updateQrCode, regenerateQrCode } from "@/lib/qrcodes.functions";
 import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
