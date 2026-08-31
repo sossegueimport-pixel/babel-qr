@@ -20,3 +20,7 @@ Nunca criar implementação específica de segmento (hotel, restaurante,
 aeroporto, táxi, evento) quando a capacidade puder pertencer ao CORE.
 Arquitetura e regras completas: `docs/ARQUITETURA-CORE.md`.
 Auditoria da Fase 1: `docs/AUDITORIA-FASE-1.md`.
+
+Online First + Offline Contingency: `docs/ARQUITETURA-OFFLINE.md`. Comunicação local
+sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sempre via
+`TranslationService` (Azure online | provider offline). Uso offline exige licença assinada.

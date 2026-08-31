@@ -73,3 +73,46 @@ export function trialEntitlement(organizationId: string | null, now: Date = new 
     limits: TRIAL_ENTITLEMENT_LIMITS,
   };
 }
+
+/**
+ * OfflineEntitlement — direito de usar o modo offline (contingência).
+ * É um recurso à parte do consumo online: licença por PERÍODO, nunca cobrança
+ * por frase. A compra/renovação acontece sempre online; o aparelho apenas
+ * carrega a licença assinada correspondente (ver core/offline/license.ts).
+ */
+export interface OfflineEntitlement {
+  userId: string;
+  organizationId: string | null;
+  planCode: string;
+  deviceId: string;
+  languages: string[];
+  validFrom: string;
+  validUntil: string;
+  status: "active" | "expired" | "revoked";
+  /** Limite de aparelhos autorizados por este direito. */
+  maxDevices: number;
+}
+
+export type OfflineDecision =
+  | { allowed: true; validUntil: string }
+  | { allowed: false; reason: "revoked" | "expired" | "not_yet_valid" | "device_limit" | "language_not_licensed" };
+
+export function canUseOffline(
+  entitlement: OfflineEntitlement,
+  ctx: { deviceCount: number; languagePair?: string },
+  now: Date = new Date(),
+): OfflineDecision {
+  if (entitlement.status === "revoked") return { allowed: false, reason: "revoked" };
+  if (new Date(entitlement.validFrom) > now) return { allowed: false, reason: "not_yet_valid" };
+  if (entitlement.status === "expired" || new Date(entitlement.validUntil) <= now) {
+    return { allowed: false, reason: "expired" };
+  }
+  if (ctx.deviceCount > entitlement.maxDevices) return { allowed: false, reason: "device_limit" };
+  if (ctx.languagePair) {
+    const [a, b] = ctx.languagePair.split(":");
+    if (!entitlement.languages.includes(a ?? "") || !entitlement.languages.includes(b ?? "")) {
+      return { allowed: false, reason: "language_not_licensed" };
+    }
+  }
+  return { allowed: true, validUntil: entitlement.validUntil };
+}
