@@ -168,29 +168,38 @@ export type Database = {
       locations: {
         Row: {
           active: boolean
+          capacity: number
           created_at: string
+          description: string | null
           id: string
           kind: string
           merchant_id: string
           name: string
+          primary_language: string
           updated_at: string
         }
         Insert: {
           active?: boolean
+          capacity?: number
           created_at?: string
+          description?: string | null
           id?: string
           kind?: string
           merchant_id: string
           name: string
+          primary_language?: string
           updated_at?: string
         }
         Update: {
           active?: boolean
+          capacity?: number
           created_at?: string
+          description?: string | null
           id?: string
           kind?: string
           merchant_id?: string
           name?: string
+          primary_language?: string
           updated_at?: string
         }
         Relationships: [
@@ -206,13 +215,15 @@ export type Database = {
       member_invites: {
         Row: {
           accepted_at: string | null
+          code: string | null
           created_at: string
           department: string | null
           display_name: string
-          email: string
+          email: string | null
           expires_at: string
           id: string
           languages: string[]
+          location_id: string | null
           merchant_id: string
           role: Database["public"]["Enums"]["merchant_role"]
           status: string
@@ -221,13 +232,15 @@ export type Database = {
         }
         Insert: {
           accepted_at?: string | null
+          code?: string | null
           created_at?: string
           department?: string | null
           display_name?: string
-          email: string
+          email?: string | null
           expires_at: string
           id?: string
           languages?: string[]
+          location_id?: string | null
           merchant_id: string
           role?: Database["public"]["Enums"]["merchant_role"]
           status?: string
@@ -236,13 +249,15 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          code?: string | null
           created_at?: string
           department?: string | null
           display_name?: string
-          email?: string
+          email?: string | null
           expires_at?: string
           id?: string
           languages?: string[]
+          location_id?: string | null
           merchant_id?: string
           role?: Database["public"]["Enums"]["merchant_role"]
           status?: string
@@ -250,6 +265,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "member_invites_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "member_invites_merchant_id_fkey"
             columns: ["merchant_id"]
