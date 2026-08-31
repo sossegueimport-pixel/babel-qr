@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { QRCodeDisplay } from "@/components/QRCodeDisplay";
+import { QrCodesPanel } from "@/components/QrCodesPanel";
 import { TeamPanel } from "@/components/TeamPanel";
 import { OfflineReadiness } from "@/components/OfflineReadiness";
 import {
@@ -11,7 +11,6 @@ import {
   setAvailability,
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
-import { getMyQrCode, createQrCode, updateQrCode, regenerateQrCode } from "@/lib/qrcodes.functions";
 import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
@@ -66,13 +65,6 @@ function PainelPage() {
     refetchInterval: 30000,
   });
 
-  const { data: qrState } = useQuery({
-    queryKey: ["my-qr", merchant?.id],
-    queryFn: () => getMyQrCode(),
-    enabled: Boolean(merchant?.id),
-  });
-  const qr = qrState?.qr ?? null;
-
   const { data: billing } = useQuery({
     queryKey: ["my-billing", merchant?.id],
     queryFn: () => getMyBilling(),
@@ -103,22 +95,6 @@ function PainelPage() {
     },
   });
 
-  const qrUpdate = useMutation({
-    mutationFn: (patch: { headline?: string; subline?: string; active?: boolean }) =>
-      updateQrCode({ data: { qrId: qr!.id, ...patch } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
-  });
-
-  const qrRegenerate = useMutation({
-    mutationFn: () => regenerateQrCode({ data: { qrId: qr!.id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
-  });
-
-  const qrCreate = useMutation({
-    mutationFn: () => createQrCode(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
-  });
-
   const checkout = useMutation({
     mutationFn: (planCode: string) =>
       startPlanCheckout({
@@ -140,9 +116,6 @@ function PainelPage() {
       </main>
     );
   }
-
-  const qrUrl =
-    qr && typeof window !== "undefined" ? `${window.location.origin}/q/${qr.public_code}` : `/q/${qr?.public_code ?? ""}`;
 
   return (
     <main className="surface-gradient min-h-screen">
