@@ -1,24 +1,56 @@
+import { describeProviderPayload, ProviderApiError } from "./efi-errors";
 import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
 
 /**
- * Efí Bank — cobrança Pix dos comerciantes brasileiros pela PagCar.
+ * Efí Bank — cobrança Pix dos comerciantes brasileiros.
  *
  * Usa a API de Cobranças (cobrancas.api.efipay.com.br), que aceita OAuth2
- * client_credentials sem certificado mTLS (a API Pix nativa exigiria
+ * client_credentials sem certificado mTLS (a API Pix nativa /v2/cob exigiria
  * certificado, incompatível com o runtime serverless).
  *
- * Credenciais (client id/secret, chave Pix, secret de webhook) ficam apenas
- * em variáveis de ambiente do servidor.
+ * Fluxo em etapas separadas e observáveis:
+ *   createCharge()    → POST /v1/charge          (cria a cobrança)
+ *   createPixCharge() → POST /v1/charge/:id/pay  (associa Pix à cobrança)
+ *   getPixQrCode()    → extrai copia-e-cola/imagem da resposta acima
+ *   getChargeStatus() → GET  /v1/charge/:id      (consulta status real)
+ *   verifyWebhook()/resolveNotification() → confirmação assíncrona
+ *
+ * Credenciais ficam apenas em variáveis de ambiente do servidor e nunca
+ * atravessam o boundary de resposta.
  */
 function credentials() {
+  const appUrl = process.env["NEXT_PUBLIC_APP_URL"] ?? "https://touristtalk.com.br";
   return {
     clientId: process.env["EFI_CLIENT_ID"],
     clientSecret: process.env["EFI_CLIENT_SECRET"],
     pixKey: process.env["EFI_PIX_KEY"],
     baseUrl: process.env["EFI_BASE_URL"] ?? "https://cobrancas.api.efipay.com.br",
+    environment: process.env["EFI_ENVIRONMENT"] ?? "production",
     webhookUrl:
-      process.env["EFI_NOTIFICATION_URL"] ?? "https://babel-qr.lovable.app/api/public/webhooks/efi",
+      process.env["EFI_NOTIFICATION_URL"] ?? `${appUrl}/api/public/webhooks/efi`,
   };
+}
+
+function parseProviderResponse(raw: string) {
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return raw ? { message: raw.slice(0, 240) } : {};
+  }
+}
+
+function failure(operation: string, status: number, raw: string, chargeId: string | null = null) {
+  const described = describeProviderPayload(parseProviderResponse(raw));
+  return new ProviderApiError({
+    provider: "efi",
+    operation,
+    httpStatus: status,
+    code: described.code,
+    title: described.title,
+    detail: described.detail,
+    chargeId,
+    providerCorrelationId: described.correlationId,
+  });
 }
 
 async function getAccessToken(): Promise<string> {
@@ -38,26 +70,109 @@ async function getAccessToken(): Promise<string> {
   } catch {
     /* resposta não-JSON (ex.: "unauthorized") */
   }
-  if (!res.ok || !token) throw new Error(`efi_auth_failed:${res.status}:${raw.slice(0, 80)}`);
+  if (!res.ok || !token) throw failure("authorize", res.status, raw);
   return token;
 }
 
-function parseProviderResponse(raw: string) {
-  try {
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
+type PixData = {
+  qrcode?: string;
+  imagem_qrcode?: string;
+  qr_code?: string;
+  qr_code_image?: string;
+  pix_copia_e_cola?: string;
+  link?: string;
+  pix?: {
+    qrcode?: string;
+    qrcode_image?: string;
+    imagem_qrcode?: string;
+    pix_copia_e_cola?: string;
+  };
+};
+
+/** Extrai copia-e-cola e imagem do payload de Pix, independente do formato. */
+export function getPixQrCode(data: PixData | undefined): {
+  code: string | null;
+  image: string | null;
+} {
+  const code =
+    data?.pix_copia_e_cola ??
+    data?.qrcode ??
+    data?.qr_code ??
+    data?.pix?.pix_copia_e_cola ??
+    data?.pix?.qrcode ??
+    null;
+  const image =
+    data?.imagem_qrcode ?? data?.qr_code_image ?? data?.pix?.imagem_qrcode ?? data?.pix?.qrcode_image ?? null;
+  return { code, image };
 }
 
-function providerFailure(step: string, status: number, raw: string) {
-  const parsed = parseProviderResponse(raw);
-  const detail = String(
-    parsed["error_description"] ?? parsed["mensagem"] ?? parsed["message"] ?? "",
-  )
-    .replace(/[\r\n]+/g, " ")
-    .slice(0, 100);
-  return new Error(`efi_${step}_failed:${status}${detail ? `:${detail}` : ""}`);
+/** Etapa 1 — cria a cobrança na Efí e devolve o charge_id. */
+export async function createCharge(
+  token: string,
+  req: { planName: string; amountCents: number; correlationId: string },
+): Promise<string> {
+  const c = credentials();
+  const res = await fetch(`${c.baseUrl}/v1/charge`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: [{ name: `TouristTalk ${req.planName}`.slice(0, 255), value: req.amountCents, amount: 1 }],
+      metadata: { custom_id: req.correlationId, notification_url: c.webhookUrl },
+    }),
+  });
+  const raw = await res.text();
+  const parsed = parseProviderResponse(raw) as { code?: number; data?: { charge_id?: number } };
+  if (!res.ok || parsed.code !== 200 || !parsed.data?.charge_id) {
+    throw failure("charge_creation", res.status, raw);
+  }
+  return String(parsed.data.charge_id);
+}
+
+/** Etapa 2 — associa o Pix a uma cobrança JÁ existente (não cria outra cobrança). */
+export async function createPixCharge(
+  token: string,
+  chargeId: string,
+): Promise<{ code: string; image: string | null }> {
+  const c = credentials();
+  // A chave é opcional (a Efí usa a chave padrão da conta); algumas contas
+  // recusam o campo "chave". Tentamos sem e, se falhar, com a chave.
+  const bodies: Array<Record<string, unknown>> = [
+    { payment: { pix: {} } },
+    ...(c.pixKey ? [{ payment: { pix: { chave: c.pixKey } } }] : []),
+  ];
+
+  let lastStatus = 0;
+  let lastRaw = "";
+  for (const body of bodies) {
+    const res = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pay`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const raw = await res.text();
+    const parsed = parseProviderResponse(raw) as { code?: number; data?: PixData };
+    const pix = getPixQrCode(parsed.data);
+    if (res.ok && parsed.code === 200 && pix.code) return { code: pix.code, image: pix.image };
+    lastStatus = res.status;
+    lastRaw = raw;
+  }
+  throw failure("pix_generation", lastStatus, lastRaw, chargeId);
+}
+
+/** Etapa 4 — consulta o status real da cobrança na Efí. */
+export async function getChargeStatus(chargeId: string): Promise<string | null> {
+  const c = credentials();
+  const token = await getAccessToken();
+  const res = await fetch(`${c.baseUrl}/v1/charge/${chargeId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const raw = await res.text();
+  const parsed = parseProviderResponse(raw) as {
+    code?: number;
+    data?: { status?: string };
+  };
+  if (!res.ok || parsed.code !== 200) return null;
+  return parsed.data?.status ?? null;
 }
 
 function parseNotificationBody(rawBody: string): {
@@ -65,11 +180,10 @@ function parseNotificationBody(rawBody: string): {
   pix?: Array<{ txid?: string; endToEndId?: string }>;
 } {
   try {
-    const parsed = JSON.parse(rawBody) as {
+    return JSON.parse(rawBody) as {
       notification?: string;
       pix?: Array<{ txid?: string; endToEndId?: string }>;
     };
-    return parsed;
   } catch {
     const form = new URLSearchParams(rawBody);
     const notification = form.get("notification");
@@ -82,11 +196,14 @@ export const efiProvider: PaymentProvider = {
 
   isConfigured() {
     const c = credentials();
-    return Boolean(c.clientId && c.clientSecret && c.pixKey);
+    return Boolean(c.clientId && c.clientSecret);
+  },
+
+  environment() {
+    return credentials().environment;
   },
 
   async createCheckout(req: CheckoutRequest): Promise<CheckoutResult> {
-    const c = credentials();
     if (!this.isConfigured()) {
       return {
         checkoutUrl: null,
@@ -98,83 +215,24 @@ export const efiProvider: PaymentProvider = {
 
     const token = await getAccessToken();
 
-    // 1) Cria a cobrança (valor em centavos). custom_id carrega a correlação
-    //    e notification_url aponta para o nosso webhook assinado.
-    const chargeRes = await fetch(`${c.baseUrl}/v1/charge`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: [{ name: `Talk Global ${req.planName}`, value: req.amountCents, amount: 1 }],
-        metadata: {
-          custom_id: req.correlationId,
-          notification_url: c.webhookUrl,
-        },
-      }),
-    });
-    const chargeRaw = await chargeRes.text();
-    const charge = parseProviderResponse(chargeRaw) as {
-      code?: number;
-      data?: { charge_id?: number };
-    };
-    if (!chargeRes.ok || charge.code !== 200 || !charge.data?.charge_id) {
-      throw providerFailure("charge", chargeRes.status, chargeRaw);
-    }
-    const chargeId = charge.data.charge_id;
+    // Idempotência: reaproveita a cobrança já criada para esta tentativa,
+    // em vez de gerar 1056601594, 1056601595, ... a cada novo clique.
+    const chargeId =
+      req.existingExternalId ??
+      (await createCharge(token, {
+        planName: req.planName,
+        amountCents: req.amountCents,
+        correlationId: req.correlationId,
+      }));
 
-    // 2) Define Pix como forma de pagamento. A chave é opcional (a Efí usa a
-    //    chave padrão da conta); algumas contas rejeitam o campo "chave".
-    type PixData = {
-      qrcode?: string;
-      imagem_qrcode?: string;
-      qr_code?: string;
-      qr_code_image?: string;
-      pix_copia_e_cola?: string;
-      link?: string;
-      pix?: { qrcode?: string; qrcode_image?: string; imagem_qrcode?: string; pix_copia_e_cola?: string };
-    };
-
-    const bodies: Array<Record<string, unknown>> = [
-      { payment: { pix: {} } },
-      ...(c.pixKey ? [{ payment: { pix: { chave: c.pixKey } } }] : []),
-    ];
-
-    let pixCode: string | undefined;
-    let pixImage: string | undefined;
-    let lastStatus = 0;
-    let lastRaw = "";
-
-    for (const body of bodies) {
-      const pixRes = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pay`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const pixRaw = await pixRes.text();
-      const pix = parseProviderResponse(pixRaw) as { code?: number; data?: PixData };
-      const d = pix.data;
-      pixCode =
-        d?.pix_copia_e_cola ??
-        d?.qrcode ??
-        d?.qr_code ??
-        d?.pix?.pix_copia_e_cola ??
-        d?.pix?.qrcode;
-      pixImage =
-        d?.imagem_qrcode ?? d?.qr_code_image ?? d?.pix?.imagem_qrcode ?? d?.pix?.qrcode_image;
-      if (pixRes.ok && pix.code === 200 && pixCode) break;
-      pixCode = undefined;
-      lastStatus = pixRes.status;
-      lastRaw = pixRaw;
-    }
-
-    if (!pixCode) throw providerFailure("pix", lastStatus, lastRaw);
-
+    const pix = await createPixCharge(token, chargeId);
 
     return {
       checkoutUrl: null,
-      externalId: String(chargeId),
+      externalId: chargeId,
       details: {
-        pixCopiaECola: pixCode,
-        ...(pixImage ? { pixQrCodeImage: pixImage } : {}),
+        pixCopiaECola: pix.code,
+        ...(pix.image ? { pixQrCodeImage: pix.image } : {}),
       },
       status: "pending",
     };
@@ -194,7 +252,6 @@ export const efiProvider: PaymentProvider = {
 
     // API de Cobranças envia { notification: "<token>" } — a confirmação do
     // pagamento é consultada com OAuth na própria Efí, que autentica o evento.
-    // O callback oficial pode ser JSON ou application/x-www-form-urlencoded.
     const body = parseNotificationBody(rawBody);
     if (body.notification && /^[a-zA-Z0-9-]{12,120}$/.test(body.notification)) {
       return {
@@ -240,5 +297,9 @@ export const efiProvider: PaymentProvider = {
       }
     }
     return null;
+  },
+
+  async fetchStatus(externalId: string) {
+    return getChargeStatus(externalId);
   },
 };
