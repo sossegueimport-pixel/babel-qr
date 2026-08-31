@@ -57,7 +57,10 @@ function providerFailure(step: string, status: number, raw: string) {
   return new Error(`efi_${step}_failed:${status}${detail ? `:${detail}` : ""}`);
 }
 
-function parseNotificationBody(rawBody: string) {
+function parseNotificationBody(rawBody: string): {
+  notification?: string;
+  pix?: Array<{ txid?: string; endToEndId?: string }>;
+} {
   try {
     const parsed = JSON.parse(rawBody) as {
       notification?: string;
