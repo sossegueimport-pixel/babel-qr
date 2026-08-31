@@ -9,9 +9,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const getOfflineStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { evaluateOfflineEligibility, offlineBlockMessage, type OfflineSource } = await import(
+    const { evaluateOfflineEligibility, offlineBlockMessage } = await import(
       "./core/offline/eligibility"
-    ).then((m) => ({ ...m, type: undefined as never }));
+    );
+
 
     const { data: merchant } = await context.supabase
       .from("merchants")
