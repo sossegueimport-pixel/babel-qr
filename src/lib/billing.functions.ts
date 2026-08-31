@@ -97,10 +97,12 @@ export const startPlanCheckout = createServerFn({ method: "POST" })
         );
       }
       if (reason.startsWith("efi_charge_failed") || reason.startsWith("efi_pix_failed")) {
+        const detail = reason.split(":").slice(1).join(" ").trim();
         throw new Error(
-          "A Efí não conseguiu gerar o Pix. Verifique se Pix e emissão de cobranças estão habilitados na conta.",
+          `A Efí não conseguiu gerar o Pix${detail ? ` (${detail})` : ""}. Verifique se a chave Pix da conta está ativa.`,
         );
       }
+
       if (reason.startsWith("stripe_error")) {
         throw new Error(
           "A Stripe não conseguiu abrir o checkout. Verifique a configuração da conta internacional.",
