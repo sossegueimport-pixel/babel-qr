@@ -21,6 +21,8 @@ export interface OfflineLicensePayload {
   validUntil: string;
   /** Versões de pacote autorizadas por par de idiomas. */
   packages?: Record<string, string>;
+  /** Limites de uso do plano (quando houver). Ausente = sem limite próprio. */
+  limits?: { maxSessions?: number; maxMinutes?: number };
   nonce: string;
 }
 
@@ -38,7 +40,10 @@ export type LicenseFailure =
   | "device_mismatch"
   | "language_not_licensed"
   | "revoked"
-  | "replayed";
+  | "replayed"
+  | "usage_exhausted"
+  | "clock_tampered"
+  | "chain_broken";
 
 export type LicenseVerification =
   | { valid: true; payload: OfflineLicensePayload }
@@ -70,6 +75,10 @@ export interface VerifyOptions {
   revokedLicenseIds?: readonly string[];
   /** Nonces já consumidos neste aparelho (proteção contra replay). */
   seenNonces?: readonly string[];
+  /** Totais do contador local encadeado (core/offline/counter.ts). */
+  usage?: { sessions: number; minutes: number; lastEndedAt: string | null };
+  /** Resultado de verifyUsageChain: cadeia adulterada invalida o offline. */
+  usageChainValid?: boolean;
 }
 
 export async function verifyOfflineLicense(
@@ -90,6 +99,19 @@ export async function verifyOfflineLicense(
     const [a, b] = opts.languagePair.split(":");
     if (!p.languages.includes(a ?? "") || !p.languages.includes(b ?? "")) {
       return { valid: false, reason: "language_not_licensed" };
+    }
+  }
+
+  if (opts.usageChainValid === false) return { valid: false, reason: "chain_broken" };
+  if (opts.usage) {
+    const { isClockTampered } = await import("./counter");
+    if (isClockTampered(now, opts.usage)) return { valid: false, reason: "clock_tampered" };
+    const limits = p.limits;
+    if (limits?.maxSessions !== undefined && opts.usage.sessions >= limits.maxSessions) {
+      return { valid: false, reason: "usage_exhausted" };
+    }
+    if (limits?.maxMinutes !== undefined && opts.usage.minutes >= limits.maxMinutes) {
+      return { valid: false, reason: "usage_exhausted" };
     }
   }
 
@@ -121,6 +143,12 @@ export function offlineLicenseMessage(reason: LicenseFailure): string {
   }
   if (reason === "language_not_licensed") {
     return "Este par de idiomas não está incluído no seu acesso offline.";
+  }
+  if (reason === "usage_exhausted") {
+    return "Você usou todo o limite offline do seu pacote. Conecte-se à Internet para renovar.";
+  }
+  if (reason === "clock_tampered" || reason === "chain_broken") {
+    return "Não foi possível validar seu uso offline neste aparelho. Conecte-se à Internet.";
   }
   return "Não foi possível validar seu acesso offline. Conecte-se à Internet.";
 }

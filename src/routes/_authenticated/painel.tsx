@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeDisplay } from "@/components/QRCodeDisplay";
 import { TeamPanel } from "@/components/TeamPanel";
+import { OfflineReadiness } from "@/components/OfflineReadiness";
 import {
   getMyMerchant,
   createMerchant,
@@ -340,6 +341,8 @@ function PainelPage() {
 
             {tab === "plano" ? (
               <div className="grid gap-4 print:hidden">
+                <OfflineReadiness languages={merchant?.available_languages ?? []} />
+
                 <div className="card-soft p-5">
                   <h2 className="text-lg font-bold">Assinatura</h2>
                   <p className="mt-1 text-muted-foreground">
