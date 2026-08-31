@@ -185,7 +185,7 @@ function QrCard({
   const [copied, setCopied] = useState(false);
 
   const url = useMemo(
-    () => (typeof window === "undefined" ? `/t/${qr.public_code}` : `${window.location.origin}/t/${qr.public_code}`),
+    () => (typeof window === "undefined" ? `/q/${qr.public_code}` : `${window.location.origin}/q/${qr.public_code}`),
     [qr.public_code],
   );
 
