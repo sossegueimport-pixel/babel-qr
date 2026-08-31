@@ -278,7 +278,7 @@ function PainelPage() {
               ))}
             </div>
 
-            {tab === "equipe" ? <TeamPanel /> : null}
+            {tab === "equipe" ? <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} /> : null}
 
 
             {tab === "qr" && qr ? (
