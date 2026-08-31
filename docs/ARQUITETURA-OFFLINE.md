@@ -65,11 +65,37 @@ Falhou qualquer etapa: **não instala** e a versão anterior continua funcionand
 Modelos **não** ficam no Git nem no servidor da aplicação: object storage/CDN
 distribui o binário; o app server apenas autoriza e cataloga o manifesto.
 
+## Offline é benefício de pacote PAGO
+
+`core/offline/eligibility.ts` é a regra única:
+
+| Situação | Offline |
+|---|---|
+| Demonstração / teste | bloqueado |
+| Conta criada sem pacote | bloqueado |
+| Passe diário pago (porta de entrada) | liberado |
+| Passe 2/3 dias, semanal, mensal | liberado |
+| Assinatura ativa | liberado |
+| Créditos pagos ativos | conforme regra do plano |
+| Pacote expirado | bloqueado |
+| Estorno / cancelamento | revogado |
+| Fraude / abuso | revogado |
+
+O painel do comerciante mostra `🛡️ Modo Emergência Offline` (🟢 Preparado com
+idiomas e validade, ou 🔴 Não preparado) — o usuário descobre isso ANTES de
+ficar sem sinal, nunca durante. Mensagem comercial: online é o produto
+principal, offline é seguro de emergência — nunca "tradutor gratuito".
+
 ## Antifraude do direito offline
 
 Nunca `if (offline) allow`. A licença é ECDSA P-256 assinada pelo backend e
 verificada localmente com: validade, device binding, idiomas licenciados,
-nonce/licenseId contra replay e lista de revogação. Pagamento só acontece
+nonce/licenseId contra replay, limite de uso do plano (`limits.maxSessions` /
+`maxMinutes`) e lista de revogação. O consumo offline é registrado em uma
+cadeia local encadeada por hash (`core/offline/counter.ts`): apagar, reordenar
+ou editar um registro quebra a cadeia; relógio atrasado é detectado
+(`clock_tampered`); copiar o pacote para outro aparelho falha no device
+binding. Ao voltar online, a cadeia é sincronizada e o consumo contabilizado. Pagamento só acontece
 online; o aparelho offline apenas consulta o entitlement já emitido.
 
 ## Privacidade
