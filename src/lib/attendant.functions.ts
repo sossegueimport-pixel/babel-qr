@@ -135,6 +135,7 @@ export const acceptOffer = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertMerchantCanServe, newToken, bumpAttendantSessions } = await import("./dispatch.server");
+    const { recordAuditEvent } = await import("./core/audit.server");
 
     // Update condicional: só vence quem estiver com a oferta em aberto.
     const { data: claimed } = await supabaseAdmin
@@ -144,10 +145,17 @@ export const acceptOffer = createServerFn({ method: "POST" })
       .eq("merchant_id", profile.merchant_id)
       .eq("status", "OFFERED")
       .eq("offered_attendant_id", context.userId)
-      .select("id, merchant_id, visitor_language, merchant_language")
+      .select("id, merchant_id, location_id, visitor_language, merchant_language")
       .maybeSingle();
 
     if (!claimed) throw new Error("Esta solicitação já foi atendida ou expirou.");
+
+    await recordAuditEvent({
+      action: "SESSION_ASSIGNED",
+      merchantId: claimed.merchant_id,
+      actorUserId: context.userId,
+      metadata: { requestId: claimed.id, locationId: claimed.location_id },
+    });
 
     try {
       await assertMerchantCanServe(supabaseAdmin, claimed.merchant_id);
