@@ -114,6 +114,11 @@ function PainelPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
   });
 
+  const qrCreate = useMutation({
+    mutationFn: () => createQrCode(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
+  });
+
   const checkout = useMutation({
     mutationFn: (planCode: string) =>
       startPlanCheckout({
