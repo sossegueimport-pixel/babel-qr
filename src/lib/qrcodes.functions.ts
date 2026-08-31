@@ -1,29 +1,36 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-function newPublicCode() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return Array.from(bytes)
-    .map((b) => alphabet[b % alphabet.length])
-    .join("");
+const QR_COLUMNS =
+  "id, public_code, label, location_id, headline, subline, active, created_at";
+
+async function ownedMerchantId(supabase: any, userId: string) {
+  const { resolveMerchantContext } = await import("./core/entitlement.server");
+  const ctx = await resolveMerchantContext(supabase, userId);
+  if (!ctx.merchantId) throw new Error("Crie seu ponto de tradução primeiro.");
+  return ctx.merchantId;
 }
 
-async function ownedMerchant(supabase: any, userId: string) {
-  const { data } = await supabase
-    .from("merchants")
-    .select("id, name")
-    .eq("owner_user_id", userId)
-    .maybeSingle();
-  if (!data) throw new Error("Crie seu ponto de tradução primeiro.");
-  return data as { id: string; name: string };
+async function audit(
+  userId: string | null,
+  merchantId: string,
+  action: string,
+  metadata: Record<string, string> = {},
+) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.from("audit_logs").insert({
+    actor_user_id: userId,
+    merchant_id: merchantId,
+    action,
+    metadata,
+  });
 }
 
 /**
- * Leitura do QR operacional. NÃO cria QR: criar exige pacote pago ativo
- * (ver createQrCode). Retorna também o estado comercial para a interface.
+ * QR Codes do estabelecimento — um por ponto de atendimento.
+ * O QR nunca é vinculado a uma pessoa: representa "quero falar com alguém deste ponto".
  */
-export const getMyQrCode = createServerFn({ method: "GET" })
+export const listQrCodes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { loadCapabilityContext } = await import("./core/entitlement.server");
@@ -38,144 +45,225 @@ export const getMyQrCode = createServerFn({ method: "GET" })
       entitlement: ctx.entitlement,
     });
 
-    const { data: qr } = await context.supabase
-      .from("merchant_qrcodes")
-      .select("id, public_code, headline, subline, active, created_at")
-      .eq("merchant_id", ctx.merchantId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const [{ data: qrs }, { data: locations }, { data: attendants }] = await Promise.all([
+      context.supabase
+        .from("merchant_qrcodes")
+        .select(QR_COLUMNS)
+        .eq("merchant_id", ctx.merchantId)
+        .order("created_at", { ascending: true }),
+      context.supabase
+        .from("locations")
+        .select("id, name, active, primary_language")
+        .eq("merchant_id", ctx.merchantId)
+        .order("created_at", { ascending: true }),
+      context.supabase
+        .from("attendant_profiles")
+        .select("status, location_ids")
+        .eq("merchant_id", ctx.merchantId),
+    ]);
+
+    const available = (attendants ?? []).filter((a: any) => a.status === "ONLINE_AVAILABLE");
+    const teamFor = (locationId: string | null) =>
+      locationId
+        ? available.filter((a: any) => (a.location_ids ?? []).includes(locationId)).length
+        : available.length;
 
     return {
-      qr: qr ?? null,
+      qrcodes: (qrs ?? []).map((qr: any) => ({
+        ...qr,
+        locationName:
+          (locations ?? []).find((l: any) => l.id === qr.location_id)?.name ?? null,
+        availableTeam: teamFor(qr.location_id),
+      })),
+      locations: locations ?? [],
       canCreate: decision.allowed,
       lockedReason: decision.allowed ? null : capabilityMessage(decision.reason),
       entitlement: ctx.entitlement,
     };
   });
 
-/** Criação do QR operacional — exige pagamento confirmado (CAN_CREATE_QR). */
+/** Criação do QR de um ponto — exige direito comercial vigente (CAN_CREATE_QR). */
 export const createQrCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator(async (data: { locationId?: string | null; label?: string; headline?: string; subline?: string }) => {
+    const { sanitizeQrText } = await import("./core/qr");
+    return {
+      locationId: data?.locationId ? String(data.locationId).slice(0, 64) : null,
+      label: sanitizeQrText(data?.label ?? "Atendimento", 60) || "Atendimento",
+      headline: sanitizeQrText(data?.headline ?? "", 120),
+      subline: sanitizeQrText(data?.subline ?? "", 120),
+    };
+  })
+  .handler(async ({ data, context }) => {
     const { assertCapability } = await import("./core/entitlement.server");
+    const { generatePublicToken } = await import("./core/qr");
     const ctx = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR");
+
+    // Isolamento de tenant: o ponto precisa pertencer ao próprio estabelecimento.
+    if (data.locationId) {
+      const { data: loc } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("id", data.locationId)
+        .eq("merchant_id", ctx.merchantId)
+        .maybeSingle();
+      if (!loc) throw new Error("Ponto de atendimento inválido.");
+    }
+
+    const insert = {
+      merchant_id: ctx.merchantId,
+      public_code: generatePublicToken(),
+      label: data.label,
+      location_id: data.locationId,
+      ...(data.headline ? { headline: data.headline } : {}),
+      ...(data.subline ? { subline: data.subline } : {}),
+    };
 
     const { data: created, error } = await context.supabase
       .from("merchant_qrcodes")
-      .insert({ merchant_id: ctx.merchantId, public_code: newPublicCode() })
-      .select("id, public_code, headline, subline, active, created_at")
+      .insert(insert)
+      .select(QR_COLUMNS)
       .single();
     if (error) throw new Error("Não foi possível criar o QR Code.");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("audit_logs").insert({
-      actor_user_id: context.userId,
-      merchant_id: ctx.merchantId,
-      action: "QR_CREATED",
-      metadata: {},
-    });
+    await audit(context.userId, ctx.merchantId, "QR_CREATED", { qrId: created.id });
     return created;
   });
 
 export const updateQrCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { qrId: string; headline?: string; subline?: string; active?: boolean }) => ({
-    qrId: String(data?.qrId ?? ""),
-    headline: data?.headline === undefined ? undefined : String(data.headline).slice(0, 80),
-    subline: data?.subline === undefined ? undefined : String(data.subline).slice(0, 80),
-    active: typeof data?.active === "boolean" ? data.active : undefined,
-  }))
+  .inputValidator(
+    async (data: {
+      qrId: string;
+      label?: string;
+      locationId?: string | null;
+      headline?: string;
+      subline?: string;
+      active?: boolean;
+    }) => {
+      const { sanitizeQrText } = await import("./core/qr");
+      return {
+        qrId: String(data?.qrId ?? "").slice(0, 64),
+        label: data?.label === undefined ? undefined : sanitizeQrText(data.label, 60),
+        locationId: data?.locationId === undefined ? undefined : data.locationId ? String(data.locationId).slice(0, 64) : null,
+        headline: data?.headline === undefined ? undefined : sanitizeQrText(data.headline, 120),
+        subline: data?.subline === undefined ? undefined : sanitizeQrText(data.subline, 120),
+        active: typeof data?.active === "boolean" ? data.active : undefined,
+      };
+    },
+  )
   .handler(async ({ data, context }) => {
     const { assertCapability } = await import("./core/entitlement.server");
-    // Reativar/editar QR operacional exige pacote pago vigente.
-    const merchant =
+    // Desativar é sempre permitido ao dono; editar/reativar exige pacote vigente.
+    const merchantId =
       data.active === false
-        ? await ownedMerchant(context.supabase, context.userId)
-        : await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR").then((c) => ({
-            id: c.merchantId,
-            name: "",
-          }));
-    const patch: { headline?: string; subline?: string; active?: boolean } = {};
-    if (data.headline !== undefined) patch.headline = data.headline;
-    if (data.subline !== undefined) patch.subline = data.subline;
-    if (data.active !== undefined) patch.active = data.active;
+        ? await ownedMerchantId(context.supabase, context.userId)
+        : (await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR")).merchantId;
+
+    if (data.locationId) {
+      const { data: loc } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("id", data.locationId)
+        .eq("merchant_id", merchantId)
+        .maybeSingle();
+      if (!loc) throw new Error("Ponto de atendimento inválido.");
+    }
+
+    const patch = {
+      ...(data.label !== undefined ? { label: data.label } : {}),
+      ...(data.locationId !== undefined ? { location_id: data.locationId } : {}),
+      ...(data.headline !== undefined ? { headline: data.headline } : {}),
+      ...(data.subline !== undefined ? { subline: data.subline } : {}),
+      ...(data.active !== undefined ? { active: data.active } : {}),
+    };
 
     const { data: updated, error } = await context.supabase
       .from("merchant_qrcodes")
       .update(patch)
       .eq("id", data.qrId)
-      .eq("merchant_id", merchant.id)
-      .select("id, public_code, headline, subline, active, created_at")
+      .eq("merchant_id", merchantId)
+      .select(QR_COLUMNS)
       .single();
     if (error) throw new Error("Não foi possível atualizar o QR Code.");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("audit_logs").insert({
-      actor_user_id: context.userId,
-      merchant_id: merchant.id,
-      action: data.active === false ? "QR_DISABLED" : "QR_UPDATED",
-      metadata: {},
-    });
+    await audit(
+      context.userId,
+      merchantId,
+      data.active === false ? "QR_DISABLED" : "QR_UPDATED",
+      { qrId: data.qrId },
+    );
     return updated;
   });
 
 export const regenerateQrCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { qrId: string }) => ({ qrId: String(data?.qrId ?? "") }))
+  .inputValidator((data: { qrId: string }) => ({ qrId: String(data?.qrId ?? "").slice(0, 64) }))
   .handler(async ({ data, context }) => {
     const { assertCapability } = await import("./core/entitlement.server");
-    const merchant = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR").then((c) => ({
-      id: c.merchantId,
-    }));
+    const { generatePublicToken } = await import("./core/qr");
+    const { merchantId } = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR");
+
     const { data: updated, error } = await context.supabase
       .from("merchant_qrcodes")
-      .update({ public_code: newPublicCode(), active: true })
+      .update({ public_code: generatePublicToken(), active: true })
       .eq("id", data.qrId)
-      .eq("merchant_id", merchant.id)
-      .select("id, public_code, headline, subline, active, created_at")
+      .eq("merchant_id", merchantId)
+      .select(QR_COLUMNS)
       .single();
     if (error) throw new Error("Não foi possível regenerar o QR Code.");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("audit_logs").insert({
-      actor_user_id: context.userId,
-      merchant_id: merchant.id,
-      action: "QR_REGENERATED",
-      metadata: {},
-    });
+    await audit(context.userId, merchantId, "QR_REGENERATED", { qrId: data.qrId });
     return updated;
   });
 
-/** Consulta pública do QR permanente — não expõe dados sensíveis. */
+/**
+ * Leitura pública do QR do ponto — não revela nada privado do estabelecimento
+ * nem a composição da equipe. QR inativo ou direito comercial vencido
+ * devolvem sempre a mesma resposta genérica (null).
+ */
 export const getPublicQrTarget = createServerFn({ method: "GET" })
   .inputValidator((data: { code: string }) => ({
-    code: String(data?.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12),
+    code: String(data?.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24),
   }))
   .handler(async ({ data }) => {
+    if (!data.code) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { resolveEntitlementState } = await import("./core/entitlement.server");
+
     const { data: qr } = await supabaseAdmin
       .from("merchant_qrcodes")
-      .select("public_code, headline, subline, active, merchant_id")
+      .select("id, public_code, label, headline, subline, active, merchant_id, location_id")
       .eq("public_code", data.code)
       .maybeSingle();
     if (!qr || !qr.active) return null;
 
     const { data: merchant } = await supabaseAdmin
       .from("merchants")
-      .select("id, name, slug, category, native_language, available_languages, active, is_available, last_seen_at")
+      .select("id, name, slug, category, native_language, available_languages, active")
       .eq("id", qr.merchant_id)
       .maybeSingle();
     if (!merchant || !merchant.active) return null;
 
-    const fresh =
-      merchant.is_available &&
-      merchant.last_seen_at &&
-      Date.now() - new Date(merchant.last_seen_at).getTime() < 120_000;
+    // Regra 19: plano vencido → indisponível, sem revelar motivo financeiro.
+    const entitlement = await resolveEntitlementState(supabaseAdmin, merchant.id);
+    if (!entitlement.active) return null;
+
+    let point: string | null = qr.label ?? null;
+    if (qr.location_id) {
+      const { data: loc } = await supabaseAdmin
+        .from("locations")
+        .select("name, active")
+        .eq("id", qr.location_id)
+        .maybeSingle();
+      if (loc && loc.active === false) return null;
+      point = loc?.name ?? point;
+    }
 
     return {
       headline: qr.headline,
       subline: qr.subline,
+      point,
       merchant: {
         id: merchant.id,
         name: merchant.name,
@@ -184,6 +272,5 @@ export const getPublicQrTarget = createServerFn({ method: "GET" })
         nativeLanguage: merchant.native_language,
         availableLanguages: merchant.available_languages,
       },
-      online: Boolean(fresh),
     };
   });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { QRCodeDisplay } from "@/components/QRCodeDisplay";
+import { QrCodesPanel } from "@/components/QrCodesPanel";
 import { TeamPanel } from "@/components/TeamPanel";
 import { OfflineReadiness } from "@/components/OfflineReadiness";
 import {
@@ -11,7 +11,6 @@ import {
   setAvailability,
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
-import { getMyQrCode, createQrCode, updateQrCode, regenerateQrCode } from "@/lib/qrcodes.functions";
 import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
@@ -66,13 +65,6 @@ function PainelPage() {
     refetchInterval: 30000,
   });
 
-  const { data: qrState } = useQuery({
-    queryKey: ["my-qr", merchant?.id],
-    queryFn: () => getMyQrCode(),
-    enabled: Boolean(merchant?.id),
-  });
-  const qr = qrState?.qr ?? null;
-
   const { data: billing } = useQuery({
     queryKey: ["my-billing", merchant?.id],
     queryFn: () => getMyBilling(),
@@ -103,22 +95,6 @@ function PainelPage() {
     },
   });
 
-  const qrUpdate = useMutation({
-    mutationFn: (patch: { headline?: string; subline?: string; active?: boolean }) =>
-      updateQrCode({ data: { qrId: qr!.id, ...patch } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
-  });
-
-  const qrRegenerate = useMutation({
-    mutationFn: () => regenerateQrCode({ data: { qrId: qr!.id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
-  });
-
-  const qrCreate = useMutation({
-    mutationFn: () => createQrCode(),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["my-qr"] }),
-  });
-
   const checkout = useMutation({
     mutationFn: (planCode: string) =>
       startPlanCheckout({
@@ -140,9 +116,6 @@ function PainelPage() {
       </main>
     );
   }
-
-  const qrUrl =
-    qr && typeof window !== "undefined" ? `${window.location.origin}/q/${qr.public_code}` : `/q/${qr?.public_code ?? ""}`;
 
   return (
     <main className="surface-gradient min-h-screen">
@@ -281,83 +254,8 @@ function PainelPage() {
             {tab === "equipe" ? <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} /> : null}
 
 
-            {tab === "qr" && qr ? (
-              <>
-                <QRCodeDisplay merchantName={merchant.name} url={qrUrl} />
-                <div className="card-soft grid gap-3 p-5 print:hidden">
-                  <label className="text-sm font-semibold text-muted-foreground">Texto superior</label>
-                  <input
-                    defaultValue={qr.headline}
-                    onBlur={(e) => qrUpdate.mutate({ headline: e.target.value })}
-                    className="min-h-12 rounded-2xl border border-input bg-background px-4"
-                  />
-                  <label className="text-sm font-semibold text-muted-foreground">Texto inferior</label>
-                  <input
-                    defaultValue={qr.subline}
-                    onBlur={(e) => qrUpdate.mutate({ subline: e.target.value })}
-                    className="min-h-12 rounded-2xl border border-input bg-background px-4"
-                  />
-                  <p className="break-all text-sm text-muted-foreground">{qrUrl}</p>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <button
-                      type="button"
-                      className="btn-base btn-secondary"
-                      onClick={() => {
-                        if (typeof navigator !== "undefined") void navigator.clipboard.writeText(qrUrl);
-                      }}
-                    >
-                      COPIAR URL
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-base btn-secondary"
-                      onClick={() => qrUpdate.mutate({ active: !qr.active })}
-                    >
-                      {qr.active ? "DESATIVAR QR" : "REATIVAR QR"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-base btn-secondary"
-                      onClick={() => {
-                        if (confirm("Regenerar invalida o QR impresso atual. Continuar?")) qrRegenerate.mutate();
-                      }}
-                    >
-                      REGENERAR QR
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : null}
+            {tab === "qr" ? <QrCodesPanel onSeePlans={() => setTab("plano")} /> : null}
 
-            {tab === "qr" && !qr ? (
-              <div className="card-soft grid gap-3 p-5">
-                <h2 className="text-lg font-semibold">QR Code de atendimento</h2>
-                {qrState?.canCreate ? (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      Seu pacote está ativo. Gere o QR do seu ponto de atendimento.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn-base btn-primary"
-                      disabled={qrCreate.isPending}
-                      onClick={() => qrCreate.mutate()}
-                    >
-                      {qrCreate.isPending ? "GERANDO…" : "GERAR QR CODE"}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      {qrState?.lockedReason ?? "Escolha um pacote e conclua o pagamento para liberar o QR Code."}
-                    </p>
-                    <button type="button" className="btn-base btn-primary" onClick={() => setTab("plano")}>
-                      VER PACOTES
-                    </button>
-                  </>
-                )}
-              </div>
-            ) : null}
 
             {tab === "uso" ? (
               <div className="grid grid-cols-2 gap-3 print:hidden sm:grid-cols-4">

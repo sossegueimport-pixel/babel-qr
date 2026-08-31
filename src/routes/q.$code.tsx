@@ -151,9 +151,9 @@ function QrLandingPage() {
     return (
       <main className="surface-gradient flex min-h-screen items-center justify-center px-5">
         <div className="card-soft max-w-sm p-6 text-center">
-          <h1 className="text-2xl font-bold">QR Code indisponível</h1>
+          <h1 className="text-2xl font-bold">Atendimento indisponível</h1>
           <p className="mt-2 text-muted-foreground">
-            Este código foi desativado ou não existe mais. Peça um novo ao estabelecimento.
+            Este atendimento está temporariamente indisponível. Peça ajuda ao estabelecimento.
           </p>
           <Link to="/" className="btn-base btn-secondary mt-5 w-full">
             Ir para o início
@@ -169,7 +169,7 @@ function QrLandingPage() {
       <main className="surface-gradient min-h-screen px-5 py-8">
         <div className="mx-auto max-w-md">
           <p className="mb-4 text-center text-sm font-semibold text-muted-foreground">
-            Você está conectado com um atendente de {data.merchant.name}.
+            Você está conectado com a equipe de {data.merchant.name}.
           </p>
           <TranslationSession
             merchantSlug={data.merchant.slug}
@@ -194,9 +194,10 @@ function QrLandingPage() {
       <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
         <div className="card-soft p-6 text-center">
           <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            {data.subline}
+            Você está entrando em contato com
           </p>
           <h1 className="mt-2 text-3xl font-extrabold">{data.merchant.name}</h1>
+          {data.point ? <p className="mt-1 text-lg font-semibold">{data.point}</p> : null}
           <p className="mt-2 text-muted-foreground">{data.headline}</p>
 
           {error ? (
@@ -208,14 +209,12 @@ function QrLandingPage() {
           {ticket ? (
             <div className="mt-6 grid gap-3">
               <div className="rounded-2xl bg-secondary p-5">
-                <p className="text-lg font-bold">
-                  {status === "OFFERED" ? "Chamando um atendente…" : "Aguardando atendimento…"}
-                </p>
+                <p className="text-lg font-bold">Conectando você a um atendente…</p>
                 <p className="mt-1 text-muted-foreground">
                   Posição na fila: <strong className="text-foreground">{position}</strong>
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Assim que alguém aceitar, a conversa traduzida começa automaticamente.
+                  Assim que alguém da equipe aceitar, a conversa traduzida começa automaticamente.
                 </p>
               </div>
               <button type="button" className="btn-base btn-secondary w-full" onClick={() => void cancel()}>
@@ -226,7 +225,7 @@ function QrLandingPage() {
             <div className="mt-6 grid gap-3">
               {status === "EXPIRED" ? (
                 <p className="rounded-2xl bg-warning/10 p-4 text-sm">
-                  Nenhum atendente respondeu a tempo. Você pode tentar novamente.
+                  Nossa equipe está ocupada no momento. Você pode aguardar ou tentar novamente.
                 </p>
               ) : null}
               {status === "COMPLETED" ? (
