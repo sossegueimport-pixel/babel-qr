@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * Auditoria operacional sem conteúdo de conversa, tokens ou dados pessoais.
@@ -15,12 +16,13 @@ export async function recordAuditEvent({
   actorUserId?: string | null;
   metadata?: Record<string, unknown>;
 }) {
-  const safeMetadata = Object.fromEntries(
-    Object.entries(metadata).filter(([key, value]) => {
-      if (/(key|token|secret|password|authorization|email|cpf)/i.test(key)) return false;
-      return typeof value !== "string" || value.length <= 120;
-    }),
-  );
+  const safeMetadata: Record<string, Json> = {};
+  for (const [key, value] of Object.entries(metadata)) {
+    if (/(key|token|secret|password|authorization|email|cpf)/i.test(key)) continue;
+    if (typeof value === "string" && value.length <= 120) safeMetadata[key] = value;
+    else if (typeof value === "number" && Number.isFinite(value)) safeMetadata[key] = value;
+    else if (typeof value === "boolean" || value === null) safeMetadata[key] = value;
+  }
 
   await supabaseAdmin.from("audit_logs").insert({
     action,
@@ -29,3 +31,4 @@ export async function recordAuditEvent({
     metadata: safeMetadata,
   });
 }
+
