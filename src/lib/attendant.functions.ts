@@ -145,7 +145,7 @@ export const acceptOffer = createServerFn({ method: "POST" })
       .eq("merchant_id", profile.merchant_id)
       .eq("status", "OFFERED")
       .eq("offered_attendant_id", context.userId)
-      .select("id, merchant_id, location_id, visitor_language, merchant_language")
+      .select("id, merchant_id, location_id, visitor_language, merchant_language, session_id, host_token, guest_token")
       .maybeSingle();
 
     if (!claimed) throw new Error("Esta solicitação já foi atendida ou expirou.");
@@ -165,6 +165,35 @@ export const acceptOffer = createServerFn({ method: "POST" })
         .update({ status: "EXPIRED", ended_at: new Date().toISOString() })
         .eq("id", claimed.id);
       throw e;
+    }
+
+    if (claimed.session_id) {
+      // Transferência: a sessão e o canal entre aparelhos permanecem os mesmos.
+      await supabaseAdmin
+        .from("translation_sessions")
+        .update({ attendant_user_id: context.userId })
+        .eq("id", claimed.session_id)
+        .eq("status", "active");
+      await supabaseAdmin
+        .from("support_requests")
+        .update({ status: "IN_SESSION" })
+        .eq("id", claimed.id);
+
+      await bumpAttendantSessions(supabaseAdmin, claimed.merchant_id, context.userId, 1);
+      await recordAuditEvent({
+        action: "SESSION_ACCEPTED",
+        merchantId: claimed.merchant_id,
+        actorUserId: context.userId,
+        metadata: { requestId: claimed.id, sessionId: claimed.session_id, transferred: true },
+      });
+      logEvent("SESSION_ACCEPTED", { requestId: claimed.id, sessionId: claimed.session_id });
+      return {
+        requestId: claimed.id,
+        sessionId: claimed.session_id,
+        hostToken: claimed.host_token,
+        sourceLanguage: claimed.merchant_language,
+        targetLanguage: claimed.visitor_language,
+      };
     }
 
     const hostToken = newToken(16);
@@ -194,8 +223,13 @@ export const acceptOffer = createServerFn({ method: "POST" })
       .eq("id", claimed.id);
 
     await bumpAttendantSessions(supabaseAdmin, claimed.merchant_id, context.userId, 1);
-
-    logEvent("SUPPORT_ACCEPTED", { requestId: claimed.id, sessionId: session.id });
+    await recordAuditEvent({
+      action: "SESSION_ACCEPTED",
+      merchantId: claimed.merchant_id,
+      actorUserId: context.userId,
+      metadata: { requestId: claimed.id, sessionId: session.id },
+    });
+    logEvent("SESSION_ACCEPTED", { requestId: claimed.id, sessionId: session.id });
 
     return {
       requestId: claimed.id,
@@ -254,6 +288,7 @@ export const completeAttendance = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { bumpAttendantSessions } = await import("./dispatch.server");
     const { closeSession } = await import("./sessions.server");
+    const { recordAuditEvent } = await import("./core/audit.server");
 
     const { data: req } = await supabaseAdmin
       .from("support_requests")
@@ -268,6 +303,13 @@ export const completeAttendance = createServerFn({ method: "POST" })
       .update({ status: "COMPLETED", ended_at: new Date().toISOString() })
       .eq("id", req.id);
     await bumpAttendantSessions(supabaseAdmin, req.merchant_id, context.userId, -1);
+    await recordAuditEvent({
+      action: "SESSION_COMPLETED",
+      merchantId: req.merchant_id,
+      actorUserId: context.userId,
+      metadata: { requestId: req.id, sessionId: req.session_id },
+    });
+    logEvent("SESSION_COMPLETED", { requestId: req.id, sessionId: req.session_id });
 
     return { completed: true };
   });
