@@ -10,6 +10,8 @@ export interface CheckoutRequest {
   externalPriceId?: string | null;
   correlationId: string;
   returnUrl: string;
+  /** Idempotência: cobrança já criada no provedor para esta tentativa. */
+  existingExternalId?: string | null;
 }
 
 export interface CheckoutResult {
@@ -27,6 +29,8 @@ export interface CheckoutResult {
 export interface PaymentProvider {
   readonly id: string;
   isConfigured(): boolean;
+  /** Ambiente configurado (homologation | production). */
+  environment?(): string;
   createCheckout(req: CheckoutRequest): Promise<CheckoutResult>;
   verifyWebhook(rawBody: string, headers: Headers): Promise<
     | { ok: true; eventId: string; eventType: string; data: Record<string, unknown> }
@@ -34,4 +38,6 @@ export interface PaymentProvider {
   >;
   /** Opcional: resolve uma notificação opaca em um externalId pago. */
   resolveNotification?(token: string): Promise<string | null>;
+  /** Opcional: consulta o status bruto do pagamento no provedor. */
+  fetchStatus?(externalId: string): Promise<string | null>;
 }
