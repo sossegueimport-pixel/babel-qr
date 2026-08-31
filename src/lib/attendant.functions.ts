@@ -150,13 +150,6 @@ export const acceptOffer = createServerFn({ method: "POST" })
 
     if (!claimed) throw new Error("Esta solicitação já foi atendida ou expirou.");
 
-    await recordAuditEvent({
-      action: "SESSION_ASSIGNED",
-      merchantId: claimed.merchant_id,
-      actorUserId: context.userId,
-      metadata: { requestId: claimed.id, locationId: claimed.location_id },
-    });
-
     try {
       await assertMerchantCanServe(supabaseAdmin, claimed.merchant_id);
     } catch (e) {
@@ -223,6 +216,18 @@ export const acceptOffer = createServerFn({ method: "POST" })
       .eq("id", claimed.id);
 
     await bumpAttendantSessions(supabaseAdmin, claimed.merchant_id, context.userId, 1);
+    await recordAuditEvent({
+      action: "SESSION_CREATED",
+      merchantId: claimed.merchant_id,
+      actorUserId: context.userId,
+      metadata: { requestId: claimed.id, sessionId: session.id, locationId: claimed.location_id },
+    });
+    await recordAuditEvent({
+      action: "SESSION_ASSIGNED",
+      merchantId: claimed.merchant_id,
+      actorUserId: context.userId,
+      metadata: { requestId: claimed.id, sessionId: session.id, locationId: claimed.location_id },
+    });
     await recordAuditEvent({
       action: "SESSION_ACCEPTED",
       merchantId: claimed.merchant_id,
