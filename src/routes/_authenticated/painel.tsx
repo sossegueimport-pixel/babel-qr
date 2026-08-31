@@ -11,7 +11,12 @@ import {
   setAvailability,
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
-import { listPlansForCountry, getMyBilling, startPlanCheckout } from "@/lib/billing.functions";
+import {
+  listPlansForCountry,
+  getMyBilling,
+  startPlanCheckout,
+  getPaymentState,
+} from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
 import { getLanguage } from "@/lib/languages";
 import { supabase } from "@/integrations/supabase/client";
