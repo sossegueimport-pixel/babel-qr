@@ -37,6 +37,15 @@ function assertManager(role: MerchantRole) {
   }
 }
 
+/** Código curto legível do convite (TT-XXXXXX), sem caracteres ambíguos. */
+function newInviteCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return `TT-${Array.from(bytes)
+    .map((b) => alphabet[b % alphabet.length])
+    .join("")}`;
+}
+
 export const getMyMembership = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -45,7 +54,9 @@ export const getMyMembership = createServerFn({ method: "GET" })
     return { merchantId: ctx.merchant.id, merchantName: ctx.merchant.name, role: ctx.role };
   });
 
-/* ---------- Pontos de atendimento ---------- */
+/* ---------- Pontos de atendimento (sockets do tenant) ---------- */
+
+const LOCATION_COLUMNS = "id, name, kind, description, primary_language, capacity, active, created_at";
 
 export const listLocations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -54,30 +65,81 @@ export const listLocations = createServerFn({ method: "GET" })
     if (!ctx) return [];
     const { data } = await context.supabase
       .from("locations")
-      .select("id, name, kind, active, created_at")
+      .select(LOCATION_COLUMNS)
       .eq("merchant_id", ctx.merchant.id)
       .order("created_at", { ascending: true });
     return data ?? [];
   });
 
+function normalizeLocationInput(data: {
+  name?: string;
+  kind?: string;
+  description?: string | null;
+  primaryLanguage?: string;
+  capacity?: number;
+}) {
+  const name = String(data?.name ?? "").trim().slice(0, 80);
+  const primaryLanguage = LANGUAGES.some((l) => l.code === data?.primaryLanguage)
+    ? String(data.primaryLanguage)
+    : "pt-BR";
+  const capacity = Math.min(50, Math.max(1, Number(data?.capacity ?? 1) || 1));
+  return {
+    name,
+    kind: String(data?.kind ?? "general").slice(0, 40),
+    description: data?.description ? String(data.description).slice(0, 240) : null,
+    primary_language: primaryLanguage,
+    capacity,
+  };
+}
+
 export const createLocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { name: string; kind?: string }) => {
-    const name = String(data?.name ?? "").trim().slice(0, 80);
-    if (name.length < 2) throw new Error("Informe o nome do ponto de atendimento.");
-    return { name, kind: String(data?.kind ?? "general").slice(0, 40) };
-  })
+  .inputValidator(
+    (data: { name: string; kind?: string; description?: string | null; primaryLanguage?: string; capacity?: number }) => {
+      const normalized = normalizeLocationInput(data);
+      if (normalized.name.length < 2) throw new Error("Informe o nome do ponto de atendimento.");
+      return normalized;
+    },
+  )
   .handler(async ({ data, context }) => {
     const ctx = await currentMerchant(context.supabase, context.userId);
     if (!ctx) throw new Error("Acesso negado.");
     assertManager(ctx.role);
     const { data: created, error } = await context.supabase
       .from("locations")
-      .insert({ merchant_id: ctx.merchant.id, name: data.name, kind: data.kind })
-      .select("id, name, kind, active, created_at")
+      .insert({ merchant_id: ctx.merchant.id, ...data })
+      .select(LOCATION_COLUMNS)
       .single();
     if (error) throw new Error("Não foi possível criar o ponto de atendimento.");
     return created;
+  });
+
+export const updateLocation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      id: string;
+      name: string;
+      description?: string | null;
+      primaryLanguage?: string;
+      capacity?: number;
+    }) => {
+      const normalized = normalizeLocationInput(data);
+      if (normalized.name.length < 2) throw new Error("Informe o nome do ponto de atendimento.");
+      return { id: String(data?.id ?? "").slice(0, 64), ...normalized };
+    },
+  )
+  .handler(async ({ data, context }) => {
+    const ctx = await currentMerchant(context.supabase, context.userId);
+    if (!ctx) throw new Error("Acesso negado.");
+    assertManager(ctx.role);
+    const { id, kind: _kind, ...patch } = data;
+    await context.supabase
+      .from("locations")
+      .update(patch)
+      .eq("id", id)
+      .eq("merchant_id", ctx.merchant.id);
+    return { ok: true };
   });
 
 export const setLocationActive = createServerFn({ method: "POST" })
@@ -114,7 +176,7 @@ export const listTeam = createServerFn({ method: "GET" })
 
     const { data: invites } = await context.supabase
       .from("member_invites")
-      .select("id, email, display_name, role, department, languages, status, expires_at, token")
+      .select("id, email, display_name, role, department, languages, status, expires_at, token, code, location_id")
       .eq("merchant_id", ctx.merchant.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false });
@@ -122,37 +184,52 @@ export const listTeam = createServerFn({ method: "GET" })
     return { members: members ?? [], invites: invites ?? [] };
   });
 
+/**
+ * Convite de colaborador. O e-mail é opcional: o caminho principal é
+ * link/QR/código curto, entregue pelo próprio comerciante.
+ * Exige pacote pago ativo (CAN_CREATE_STAFF), decidido pela raiz única.
+ */
 export const inviteMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: {
-    email: string;
+    email?: string | null;
     displayName: string;
     role: MerchantRole;
     department?: string;
     languages?: string[];
+    locationId?: string | null;
   }) => {
-    const email = String(data?.email ?? "").trim().toLowerCase().slice(0, 160);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("E-mail inválido.");
+    const rawEmail = String(data?.email ?? "").trim().toLowerCase().slice(0, 160);
+    if (rawEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rawEmail)) throw new Error("E-mail inválido.");
     const displayName = String(data?.displayName ?? "").trim().slice(0, 80);
     if (displayName.length < 2) throw new Error("Informe o nome do atendente.");
     const role = String(data?.role ?? "attendant") as MerchantRole;
-    if (!["owner", "admin", "manager", "attendant"].includes(role)) throw new Error("Função inválida.");
+    if (!["admin", "manager", "attendant"].includes(role)) throw new Error("Função inválida.");
     const languages = (Array.isArray(data?.languages) ? data.languages : ["pt-BR"])
       .map(String)
       .filter((c) => LANGUAGES.some((l) => l.code === c));
     return {
-      email,
+      email: rawEmail || null,
       displayName,
       role,
       department: String(data?.department ?? "").slice(0, 60) || null,
       languages: languages.length ? languages : ["pt-BR"],
+      locationId: data?.locationId ? String(data.locationId).slice(0, 64) : null,
     };
   })
   .handler(async ({ data, context }) => {
-    const ctx = await currentMerchant(context.supabase, context.userId);
-    if (!ctx) throw new Error("Acesso negado.");
-    assertManager(ctx.role);
-    if (data.role === "owner") throw new Error("Não é possível convidar outro proprietário.");
+    const { assertCapability } = await import("./core/entitlement.server");
+    const entitled = await assertCapability(context.supabase, context.userId, "CAN_CREATE_STAFF");
+
+    if (data.locationId) {
+      const { data: loc } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("id", data.locationId)
+        .eq("merchant_id", entitled.merchantId)
+        .maybeSingle();
+      if (!loc) throw new Error("Ponto de atendimento inválido.");
+    }
 
     const token = Array.from(crypto.getRandomValues(new Uint8Array(18)))
       .map((b) => b.toString(16).padStart(2, "0"))
@@ -161,20 +238,22 @@ export const inviteMember = createServerFn({ method: "POST" })
     const { data: invite, error } = await context.supabase
       .from("member_invites")
       .insert({
-        merchant_id: ctx.merchant.id,
+        merchant_id: entitled.merchantId,
         email: data.email,
         display_name: data.displayName,
         role: data.role,
         department: data.department,
         languages: data.languages,
+        location_id: data.locationId,
+        code: newInviteCode(),
         token,
         expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       })
-      .select("id, email, display_name, role, token, expires_at")
+      .select("id, email, display_name, role, token, code, expires_at, location_id")
       .single();
     if (error) throw new Error("Não foi possível criar o convite.");
 
-    logEvent("SECURITY_EVENT", { kind: "attendant.invited", merchantId: ctx.merchant.id });
+    logEvent("SECURITY_EVENT", { kind: "attendant.invited", merchantId: entitled.merchantId });
     return invite;
   });
 
@@ -245,16 +324,67 @@ export const updateAttendant = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Aceite de convite: o próprio convidado cria a credencial e entra na equipe. */
+function normalizeInviteKey(raw: unknown) {
+  return String(raw ?? "").trim().slice(0, 64);
+}
+
+/**
+ * Pré-visualização pública do convite (link, QR ou código curto).
+ * Expõe apenas o mínimo necessário para o convidado reconhecer o convite.
+ */
+export const getInvitePreview = createServerFn({ method: "GET" })
+  .inputValidator((data: { key: string }) => ({ key: normalizeInviteKey(data?.key) }))
+  .handler(async ({ data }) => {
+    if (!data.key) return null;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const upper = data.key.toUpperCase();
+
+    const { data: invite } = await supabaseAdmin
+      .from("member_invites")
+      .select("id, merchant_id, display_name, role, department, status, expires_at, email, location_id")
+      .or(`token.eq.${data.key},code.eq.${upper}`)
+      .maybeSingle();
+
+    if (!invite) return null;
+    const valid = invite.status === "pending" && new Date(invite.expires_at).getTime() > Date.now();
+
+    const { data: merchant } = await supabaseAdmin
+      .from("merchants")
+      .select("name")
+      .eq("id", invite.merchant_id)
+      .maybeSingle();
+
+    let locationName: string | null = null;
+    if (invite.location_id) {
+      const { data: loc } = await supabaseAdmin
+        .from("locations")
+        .select("name")
+        .eq("id", invite.location_id)
+        .maybeSingle();
+      locationName = (loc?.name as string | null) ?? null;
+    }
+
+    return {
+      valid,
+      merchantName: (merchant?.name as string | null) ?? "Estabelecimento",
+      displayName: invite.display_name as string,
+      role: invite.role as MerchantRole,
+      department: (invite.department as string | null) ?? null,
+      locationName,
+      requiresEmail: Boolean(invite.email),
+    };
+  });
+
+/** Aceite de convite: o próprio convidado ativa seu perfil de atendente. */
 export const acceptInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { token: string }) => ({ token: String(data?.token ?? "").slice(0, 64) }))
+  .inputValidator((data: { token: string }) => ({ token: normalizeInviteKey(data?.token) }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: invite } = await supabaseAdmin
       .from("member_invites")
-      .select("id, merchant_id, email, display_name, role, department, languages, status, expires_at")
-      .eq("token", data.token)
+      .select("id, merchant_id, email, display_name, role, department, languages, status, expires_at, location_id")
+      .or(`token.eq.${data.token},code.eq.${data.token.toUpperCase()}`)
       .maybeSingle();
 
     if (!invite || invite.status !== "pending" || new Date(invite.expires_at).getTime() < Date.now()) {
@@ -262,7 +392,7 @@ export const acceptInvite = createServerFn({ method: "POST" })
     }
 
     const email = String((context.claims as Record<string, unknown>)["email"] ?? "").toLowerCase();
-    if (email && invite.email && email !== invite.email) {
+    if (invite.email && email && email !== invite.email) {
       logEvent("SECURITY_EVENT", { kind: "invite_email_mismatch" });
       throw new Error("Este convite foi enviado para outro e-mail.");
     }
@@ -284,6 +414,7 @@ export const acceptInvite = createServerFn({ method: "POST" })
         display_name: invite.display_name,
         department: invite.department,
         languages: invite.languages,
+        location_ids: invite.location_id ? [invite.location_id] : [],
         status: "OFFLINE",
       },
       { onConflict: "merchant_id,user_id" },
