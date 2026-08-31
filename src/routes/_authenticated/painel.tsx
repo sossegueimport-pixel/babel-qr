@@ -108,6 +108,8 @@ function PainelPage() {
     },
   });
 
+  const [paymentId, setPaymentId] = useState<string | null>(null);
+
   const checkout = useMutation({
     mutationFn: (planCode: string) =>
       startPlanCheckout({
@@ -118,10 +120,29 @@ function PainelPage() {
       }),
     onSuccess: (result) => {
       void qc.invalidateQueries({ queryKey: ["my-billing"] });
+      if (!result.success) return;
+      setPaymentId(result.paymentId ?? null);
       if (result.checkoutUrl && typeof window !== "undefined")
         window.location.href = result.checkoutUrl;
     },
   });
+
+  // Polling: o estado só muda quando o provedor confirma o pagamento.
+  const paymentState = useQuery({
+    queryKey: ["payment-state", paymentId],
+    enabled: Boolean(paymentId),
+    refetchInterval: 5000,
+    queryFn: () => getPaymentState({ data: { paymentId: paymentId! } }),
+  });
+
+  useEffect(() => {
+    if (paymentState.data?.state === "PAID") {
+      setPaymentId(null);
+      void qc.invalidateQueries({ queryKey: ["my-billing"] });
+      void qc.invalidateQueries({ queryKey: ["my-merchant"] });
+    }
+  }, [paymentState.data?.state, qc]);
+
 
   if (isLoading) {
     return (
