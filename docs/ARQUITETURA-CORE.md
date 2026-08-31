@@ -16,13 +16,21 @@ TOURISTTALK
 │   ├── Audit                tabela audit_logs
 │   ├── Security             src/lib/core/{errors,rate-limit,resilience}.ts
 │   └── Configuration        src/lib/languages.ts, admin_settings, platform_countries
+│   ├── Configuration        src/lib/languages.ts, admin_settings, platform_countries
+│   ├── Connectivity         src/lib/core/connectivity.ts (online first / local)
+│   └── Offline              src/lib/core/offline/{license,device,packages,sync}.ts
 ├── COMMUNICATION            src/lib/core/communication/* (service + provider)
+│   └── LOCAL                src/lib/core/communication/local/* (Wi-Fi, Direct, BT)
+├── TRANSLATION              src/lib/core/translation/* (Azure online | provider offline)
 ├── ACCESS (QR/Links)        src/lib/core/qr.ts, routes /q/$code, /t/$slug
 ├── ATTENDANCE               src/lib/{support.functions,dispatch.server,attendant.*}.ts
 ├── BILLING PROVIDERS        src/lib/billing/providers/{stripe,efi}.server.ts
 ├── LANGUAGE PROVIDERS       src/lib/core/communication/azure.server.ts
 └── MODULES (segmentos)      src/lib/niches.ts + components/site/NichePage.tsx
 ```
+
+Complemento obrigatório: `docs/ARQUITETURA-OFFLINE.md` (Online First + Offline Contingency).
+
 
 ## Fluxos de decisão únicos
 
