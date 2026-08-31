@@ -8,3 +8,15 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Regra anti-hidra (TouristTalk — obrigatória)
+
+Antes de criar qualquer serviço, componente, tabela, endpoint, função ou fluxo,
+verificar se já existe capacidade equivalente no CORE (`src/lib/core/*`,
+`src/lib/billing/*`, `src/lib/sessions.*`). Se existir, reutilizar. Se não
+existir, criar de forma genérica e parametrizada por `context`.
+
+Nunca criar implementação específica de segmento (hotel, restaurante,
+aeroporto, táxi, evento) quando a capacidade puder pertencer ao CORE.
+Arquitetura e regras completas: `docs/ARQUITETURA-CORE.md`.
+Auditoria da Fase 1: `docs/AUDITORIA-FASE-1.md`.

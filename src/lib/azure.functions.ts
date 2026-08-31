@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { logEvent } from "./logging";
+import { toSafeMessage } from "./core/errors";
 
 /**
- * Corretor de credenciais do Azure Speech.
- * A chave permanente NUNCA sai do servidor: entregamos apenas um token
- * temporário (validade de 10 minutos) emitido pelo endpoint oficial de STS.
+ * Fronteira HTTP da camada de comunicação.
+ * Toda a lógica de provedor vive em CORE/Communication (CommunicationService),
+ * que hoje resolve para o Azure. A chave permanente NUNCA sai do servidor:
+ * entregamos apenas um token temporário emitido pelo STS oficial.
  */
 export const getAzureToken = createServerFn({ method: "POST" })
   .inputValidator((data: { sessionId: string }) => {
@@ -14,9 +16,9 @@ export const getAzureToken = createServerFn({ method: "POST" })
     return { sessionId: data.sessionId };
   })
   .handler(async ({ data }) => {
-    const key = process.env["AZURE_SPEECH_KEY"];
-    const region = process.env["AZURE_SPEECH_REGION"];
-    if (!key || !region) {
+    const { CommunicationService } = await import("./core/communication/service.server");
+
+    if (!CommunicationService.isConfigured()) {
       logEvent("AZURE_ERROR", { reason: "not_configured" });
       throw new Error("Serviço de tradução indisponível no momento.");
     }
@@ -33,55 +35,19 @@ export const getAzureToken = createServerFn({ method: "POST" })
     }
 
     try {
-      const res = await fetch(
-        `https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`,
-        { method: "POST", headers: { "Ocp-Apim-Subscription-Key": key, "Content-Length": "0" } },
-      );
-      if (!res.ok) {
-        logEvent("AZURE_ERROR", { reason: "token_http_error", status: res.status });
-        throw new Error("token_error");
-      }
-      const token = await res.text();
+      const credential = await CommunicationService.issueRealtimeCredential();
       logEvent("AZURE_TOKEN_ISSUED", { sessionId: data.sessionId });
       // Somente token de vida curta + região são devolvidos ao navegador.
-      return { token, region, expiresInSeconds: 540 };
+      return credential;
     } catch (err) {
-      logEvent("AZURE_ERROR", { reason: "token_exception" });
-      void err;
-      throw new Error("Não foi possível iniciar a tradução neste momento. Tente novamente.");
+      throw new Error(toSafeMessage(err, "provider_unavailable"));
     }
   });
 
 /** Health check: valida a configuração sem jamais expor credenciais. */
 export const getAzureHealth = createServerFn({ method: "GET" }).handler(async () => {
-  const key = process.env["AZURE_SPEECH_KEY"];
-  const region = process.env["AZURE_SPEECH_REGION"];
-  const endpoint = process.env["AZURE_SPEECH_ENDPOINT"];
-
-  const configured = Boolean(key && region);
-  let connection: "ok" | "fail" | "unknown" = "unknown";
-
-  if (configured) {
-    try {
-      const res = await fetch(
-        `https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`,
-        { method: "POST", headers: { "Ocp-Apim-Subscription-Key": key!, "Content-Length": "0" } },
-      );
-      connection = res.ok ? "ok" : "fail";
-    } catch {
-      connection = "fail";
-    }
-  }
-
-  logEvent("AZURE_HEALTH_CHECK", { configured, connection });
-
-  const mask = (v?: string) => (v ? `${v.slice(0, 2)}${"*".repeat(Math.max(3, v.length - 2))}` : null);
-
-  return {
-    configured,
-    connection,
-    api: "Live Interpreter (Speech Translation)",
-    regionMasked: mask(region),
-    endpointMasked: endpoint ? "*****" : null,
-  };
+  const { CommunicationService } = await import("./core/communication/service.server");
+  const health = await CommunicationService.health();
+  logEvent("AZURE_HEALTH_CHECK", { configured: health.configured, connection: health.connection });
+  return health;
 });
