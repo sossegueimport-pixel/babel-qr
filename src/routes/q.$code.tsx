@@ -20,7 +20,8 @@ export const Route = createFileRoute("/q/$code")({
       { property: "og:title", content: "Atendimento em seu idioma — TouristTalk" },
       {
         property: "og:description",
-        content: "Tradução de voz em tempo real, sem cadastro, sem instalar aplicativo e sem custo para o visitante.",
+        content:
+          "Tradução de voz em tempo real, sem cadastro, sem instalar aplicativo e sem custo para o visitante.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -71,7 +72,9 @@ function QrLandingPage() {
     const preferred = (data?.merchant.availableLanguages ?? []).filter((c: string) =>
       LANGUAGES.some((l) => l.code === c && l.enabled),
     );
-    const rest = LANGUAGES.filter((l) => l.enabled && !preferred.includes(l.code)).map((l) => l.code);
+    const rest = LANGUAGES.filter((l) => l.enabled && !preferred.includes(l.code)).map(
+      (l) => l.code,
+    );
     return [...preferred, ...rest];
   }, [data]);
 
@@ -217,7 +220,11 @@ function QrLandingPage() {
                   Assim que alguém da equipe aceitar, a conversa traduzida começa automaticamente.
                 </p>
               </div>
-              <button type="button" className="btn-base btn-secondary w-full" onClick={() => void cancel()}>
+              <button
+                type="button"
+                className="btn-base btn-secondary w-full"
+                onClick={() => void cancel()}
+              >
                 CANCELAR SOLICITAÇÃO
               </button>
             </div>
@@ -229,7 +236,9 @@ function QrLandingPage() {
                 </p>
               ) : null}
               {status === "COMPLETED" ? (
-                <p className="rounded-2xl bg-secondary p-4 text-sm">Atendimento encerrado. Obrigado!</p>
+                <p className="rounded-2xl bg-secondary p-4 text-sm">
+                  Atendimento encerrado. Obrigado!
+                </p>
               ) : null}
 
               {!choosing ? (
@@ -243,7 +252,9 @@ function QrLandingPage() {
                     disabled={pending}
                     onClick={() => void requestAttendance(suggested)}
                   >
-                    {pending ? "SOLICITANDO…" : `FALAR EM ${getLanguage(suggested).label.toUpperCase()}`}
+                    {pending
+                      ? "SOLICITANDO…"
+                      : `FALAR EM ${getLanguage(suggested).label.toUpperCase()}`}
                   </button>
                   <button
                     type="button"
@@ -288,8 +299,8 @@ function QrLandingPage() {
           ) : null}
 
           <p className="mt-6 text-xs text-muted-foreground">
-            Sem cadastro, sem cartão e sem instalar aplicativo. Você não paga nada — quem contrata é o
-            estabelecimento. Nada da conversa é gravado.
+            Sem cadastro, sem cartão e sem instalar aplicativo. Você não paga nada — quem contrata é
+            o estabelecimento. Nada da conversa é gravado.
           </p>
         </div>
       </div>

@@ -18,7 +18,13 @@ type QrRow = {
 type LocationRow = { id: string; name: string; active: boolean };
 
 function slug(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "") || "qrcode";
+  return (
+    value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[^\w]+/g, "-")
+      .replace(/^-|-$/g, "") || "qrcode"
+  );
 }
 
 /**
@@ -36,20 +42,27 @@ export function QrCodesPanel({ onSeePlans }: { onSeePlans: () => void }) {
   const invalidate = () => qc.invalidateQueries({ queryKey: ["qrcodes"] });
 
   const create = useMutation({
-    mutationFn: () =>
-      createQrCode({ data: { label: newLabel, locationId: newLocation || null } }),
+    mutationFn: () => createQrCode({ data: { label: newLabel, locationId: newLocation || null } }),
     onSuccess: () => {
       setError(null);
       void invalidate();
     },
-    onError: (e: unknown) => setError(e instanceof Error ? e.message : "Não foi possível criar o QR."),
+    onError: (e: unknown) =>
+      setError(e instanceof Error ? e.message : "Não foi possível criar o QR."),
   });
 
   const update = useMutation({
-    mutationFn: (v: { qrId: string; label?: string; locationId?: string | null; headline?: string; subline?: string; active?: boolean }) =>
-      updateQrCode({ data: v }),
+    mutationFn: (v: {
+      qrId: string;
+      label?: string;
+      locationId?: string | null;
+      headline?: string;
+      subline?: string;
+      active?: boolean;
+    }) => updateQrCode({ data: v }),
     onSuccess: () => void invalidate(),
-    onError: (e: unknown) => setError(e instanceof Error ? e.message : "Não foi possível atualizar o QR."),
+    onError: (e: unknown) =>
+      setError(e instanceof Error ? e.message : "Não foi possível atualizar o QR."),
   });
 
   const regenerate = useMutation({
@@ -78,11 +91,15 @@ export function QrCodesPanel({ onSeePlans }: { onSeePlans: () => void }) {
   return (
     <div className="grid gap-5 print:hidden">
       <section className="card-soft grid gap-3 p-5">
-        <h2 className="text-base font-semibold text-muted-foreground">Novo QR de ponto de atendimento</h2>
+        <h2 className="text-base font-semibold text-muted-foreground">
+          Novo QR de ponto de atendimento
+        </h2>
         <p className="text-sm text-muted-foreground">
           Um QR por ponto: Recepção, Concierge, Restaurante, Piscina, Transporte, Balcão…
         </p>
-        {error ? <p className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <p className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
+        ) : null}
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input
             value={newLabel}
@@ -111,9 +128,7 @@ export function QrCodesPanel({ onSeePlans }: { onSeePlans: () => void }) {
             {create.isPending ? "GERANDO…" : "GERAR QR"}
           </button>
         </div>
-        {!canCreate ? (
-          <p className="text-sm text-muted-foreground">{data?.lockedReason}</p>
-        ) : null}
+        {!canCreate ? <p className="text-sm text-muted-foreground">{data?.lockedReason}</p> : null}
       </section>
 
       {qrcodes.length === 0 ? (
@@ -134,7 +149,9 @@ export function QrCodesPanel({ onSeePlans }: { onSeePlans: () => void }) {
               {qrcodes.map((qr) => (
                 <tr key={qr.id} className="border-t border-border">
                   <td className="p-3 font-semibold">{qr.label}</td>
-                  <td className="p-3 text-muted-foreground">{qr.locationName ?? "Toda a equipe"}</td>
+                  <td className="p-3 text-muted-foreground">
+                    {qr.locationName ?? "Toda a equipe"}
+                  </td>
                   <td className="p-3">{qr.active ? "Ativo" : "Pausado"}</td>
                   <td className="p-3">{qr.availableTeam}</td>
                   <td className="p-3 text-right">
@@ -176,7 +193,13 @@ function QrCard({
 }: {
   qr: QrRow;
   locations: LocationRow[];
-  onUpdate: (patch: { label?: string; locationId?: string | null; headline?: string; subline?: string; active?: boolean }) => void;
+  onUpdate: (patch: {
+    label?: string;
+    locationId?: string | null;
+    headline?: string;
+    subline?: string;
+    active?: boolean;
+  }) => void;
   onRegenerate: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -185,7 +208,10 @@ function QrCard({
   const [copied, setCopied] = useState(false);
 
   const url = useMemo(
-    () => (typeof window === "undefined" ? `/q/${qr.public_code}` : `${window.location.origin}/q/${qr.public_code}`),
+    () =>
+      typeof window === "undefined"
+        ? `/q/${qr.public_code}`
+        : `${window.location.origin}/q/${qr.public_code}`,
     [qr.public_code],
   );
 
@@ -234,7 +260,10 @@ function QrCard({
 
   return (
     <div className="card-soft grid gap-4 p-5">
-      <div ref={wrapRef} className="grid justify-items-center gap-2 rounded-2xl bg-card p-5 text-center">
+      <div
+        ref={wrapRef}
+        className="grid justify-items-center gap-2 rounded-2xl bg-card p-5 text-center"
+      >
         <p className="font-display text-xl font-extrabold">{qr.headline}</p>
         <p className="text-sm font-semibold text-muted-foreground">{qr.label}</p>
         <QRCodeCanvas value={url} size={zoom ? 320 : 200} level="M" includeMargin />
@@ -289,7 +318,9 @@ function QrCard({
           onBlur={(e) => onUpdate({ label: e.target.value })}
           className="min-h-12 rounded-2xl border border-input bg-background px-4"
         />
-        <label className="text-sm font-semibold text-muted-foreground">Ponto de atendimento vinculado</label>
+        <label className="text-sm font-semibold text-muted-foreground">
+          Ponto de atendimento vinculado
+        </label>
         <select
           defaultValue={qr.location_id ?? ""}
           onChange={(e) => onUpdate({ locationId: e.target.value || null })}

@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const QR_COLUMNS =
-  "id, public_code, label, location_id, headline, subline, active, created_at";
+const QR_COLUMNS = "id, public_code, label, location_id, headline, subline, active, created_at";
 
 async function ownedMerchantId(supabase: any, userId: string) {
   const { resolveMerchantContext } = await import("./core/entitlement.server");
@@ -71,8 +70,7 @@ export const listQrCodes = createServerFn({ method: "GET" })
     return {
       qrcodes: (qrs ?? []).map((qr: any) => ({
         ...qr,
-        locationName:
-          (locations ?? []).find((l: any) => l.id === qr.location_id)?.name ?? null,
+        locationName: (locations ?? []).find((l: any) => l.id === qr.location_id)?.name ?? null,
         availableTeam: teamFor(qr.location_id),
       })),
       locations: locations ?? [],
@@ -85,15 +83,22 @@ export const listQrCodes = createServerFn({ method: "GET" })
 /** Criação do QR de um ponto — exige direito comercial vigente (CAN_CREATE_QR). */
 export const createQrCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(async (data: { locationId?: string | null; label?: string; headline?: string; subline?: string }) => {
-    const { sanitizeQrText } = await import("./core/qr");
-    return {
-      locationId: data?.locationId ? String(data.locationId).slice(0, 64) : null,
-      label: sanitizeQrText(data?.label ?? "Atendimento", 60) || "Atendimento",
-      headline: sanitizeQrText(data?.headline ?? "", 120),
-      subline: sanitizeQrText(data?.subline ?? "", 120),
-    };
-  })
+  .inputValidator(
+    async (data: {
+      locationId?: string | null;
+      label?: string;
+      headline?: string;
+      subline?: string;
+    }) => {
+      const { sanitizeQrText } = await import("./core/qr");
+      return {
+        locationId: data?.locationId ? String(data.locationId).slice(0, 64) : null,
+        label: sanitizeQrText(data?.label ?? "Atendimento", 60) || "Atendimento",
+        headline: sanitizeQrText(data?.headline ?? "", 120),
+        subline: sanitizeQrText(data?.subline ?? "", 120),
+      };
+    },
+  )
   .handler(async ({ data, context }) => {
     const { assertCapability } = await import("./core/entitlement.server");
     const { generatePublicToken } = await import("./core/qr");
@@ -145,7 +150,12 @@ export const updateQrCode = createServerFn({ method: "POST" })
       return {
         qrId: String(data?.qrId ?? "").slice(0, 64),
         label: data?.label === undefined ? undefined : sanitizeQrText(data.label, 60),
-        locationId: data?.locationId === undefined ? undefined : data.locationId ? String(data.locationId).slice(0, 64) : null,
+        locationId:
+          data?.locationId === undefined
+            ? undefined
+            : data.locationId
+              ? String(data.locationId).slice(0, 64)
+              : null,
         headline: data?.headline === undefined ? undefined : sanitizeQrText(data.headline, 120),
         subline: data?.subline === undefined ? undefined : sanitizeQrText(data.subline, 120),
         active: typeof data?.active === "boolean" ? data.active : undefined,
@@ -187,12 +197,9 @@ export const updateQrCode = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error("Não foi possível atualizar o QR Code.");
 
-    await audit(
-      context.userId,
-      merchantId,
-      data.active === false ? "QR_DISABLED" : "QR_UPDATED",
-      { qrId: data.qrId },
-    );
+    await audit(context.userId, merchantId, data.active === false ? "QR_DISABLED" : "QR_UPDATED", {
+      qrId: data.qrId,
+    });
     return updated;
   });
 
@@ -202,7 +209,11 @@ export const regenerateQrCode = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCapability } = await import("./core/entitlement.server");
     const { generatePublicToken } = await import("./core/qr");
-    const { merchantId } = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR");
+    const { merchantId } = await assertCapability(
+      context.supabase,
+      context.userId,
+      "CAN_CREATE_QR",
+    );
 
     const { data: updated, error } = await context.supabase
       .from("merchant_qrcodes")
@@ -224,7 +235,10 @@ export const regenerateQrCode = createServerFn({ method: "POST" })
  */
 export const getPublicQrTarget = createServerFn({ method: "GET" })
   .inputValidator((data: { code: string }) => ({
-    code: String(data?.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24),
+    code: String(data?.code ?? "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 24),
   }))
   .handler(async ({ data }) => {
     if (!data.code) return null;
