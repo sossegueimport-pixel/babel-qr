@@ -87,7 +87,15 @@ export const updateQrCode = createServerFn({ method: "POST" })
     active: typeof data?.active === "boolean" ? data.active : undefined,
   }))
   .handler(async ({ data, context }) => {
-    const merchant = await ownedMerchant(context.supabase, context.userId);
+    const { assertCapability } = await import("./core/entitlement.server");
+    // Reativar/editar QR operacional exige pacote pago vigente.
+    const merchant =
+      data.active === false
+        ? await ownedMerchant(context.supabase, context.userId)
+        : await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR").then((c) => ({
+            id: c.merchantId,
+            name: "",
+          }));
     const patch: { headline?: string; subline?: string; active?: boolean } = {};
     if (data.headline !== undefined) patch.headline = data.headline;
     if (data.subline !== undefined) patch.subline = data.subline;
@@ -116,7 +124,10 @@ export const regenerateQrCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { qrId: string }) => ({ qrId: String(data?.qrId ?? "") }))
   .handler(async ({ data, context }) => {
-    const merchant = await ownedMerchant(context.supabase, context.userId);
+    const { assertCapability } = await import("./core/entitlement.server");
+    const merchant = await assertCapability(context.supabase, context.userId, "CAN_CREATE_QR").then((c) => ({
+      id: c.merchantId,
+    }));
     const { data: updated, error } = await context.supabase
       .from("merchant_qrcodes")
       .update({ public_code: newPublicCode(), active: true })
