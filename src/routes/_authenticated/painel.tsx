@@ -254,83 +254,8 @@ function PainelPage() {
             {tab === "equipe" ? <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} /> : null}
 
 
-            {tab === "qr" && qr ? (
-              <>
-                <QRCodeDisplay merchantName={merchant.name} url={qrUrl} />
-                <div className="card-soft grid gap-3 p-5 print:hidden">
-                  <label className="text-sm font-semibold text-muted-foreground">Texto superior</label>
-                  <input
-                    defaultValue={qr.headline}
-                    onBlur={(e) => qrUpdate.mutate({ headline: e.target.value })}
-                    className="min-h-12 rounded-2xl border border-input bg-background px-4"
-                  />
-                  <label className="text-sm font-semibold text-muted-foreground">Texto inferior</label>
-                  <input
-                    defaultValue={qr.subline}
-                    onBlur={(e) => qrUpdate.mutate({ subline: e.target.value })}
-                    className="min-h-12 rounded-2xl border border-input bg-background px-4"
-                  />
-                  <p className="break-all text-sm text-muted-foreground">{qrUrl}</p>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <button
-                      type="button"
-                      className="btn-base btn-secondary"
-                      onClick={() => {
-                        if (typeof navigator !== "undefined") void navigator.clipboard.writeText(qrUrl);
-                      }}
-                    >
-                      COPIAR URL
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-base btn-secondary"
-                      onClick={() => qrUpdate.mutate({ active: !qr.active })}
-                    >
-                      {qr.active ? "DESATIVAR QR" : "REATIVAR QR"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-base btn-secondary"
-                      onClick={() => {
-                        if (confirm("Regenerar invalida o QR impresso atual. Continuar?")) qrRegenerate.mutate();
-                      }}
-                    >
-                      REGENERAR QR
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : null}
+            {tab === "qr" ? <QrCodesPanel onSeePlans={() => setTab("plano")} /> : null}
 
-            {tab === "qr" && !qr ? (
-              <div className="card-soft grid gap-3 p-5">
-                <h2 className="text-lg font-semibold">QR Code de atendimento</h2>
-                {qrState?.canCreate ? (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      Seu pacote está ativo. Gere o QR do seu ponto de atendimento.
-                    </p>
-                    <button
-                      type="button"
-                      className="btn-base btn-primary"
-                      disabled={qrCreate.isPending}
-                      onClick={() => qrCreate.mutate()}
-                    >
-                      {qrCreate.isPending ? "GERANDO…" : "GERAR QR CODE"}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      {qrState?.lockedReason ?? "Escolha um pacote e conclua o pagamento para liberar o QR Code."}
-                    </p>
-                    <button type="button" className="btn-base btn-primary" onClick={() => setTab("plano")}>
-                      VER PACOTES
-                    </button>
-                  </>
-                )}
-              </div>
-            ) : null}
 
             {tab === "uso" ? (
               <div className="grid grid-cols-2 gap-3 print:hidden sm:grid-cols-4">
