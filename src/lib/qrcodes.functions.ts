@@ -11,7 +11,12 @@ async function ownedMerchantId(supabase: any, userId: string) {
   return ctx.merchantId;
 }
 
-async function audit(userId: string | null, merchantId: string, action: string, metadata: object = {}) {
+async function audit(
+  userId: string | null,
+  merchantId: string,
+  action: string,
+  metadata: Record<string, string> = {},
+) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("audit_logs").insert({
     actor_user_id: userId,
@@ -105,14 +110,14 @@ export const createQrCode = createServerFn({ method: "POST" })
       if (!loc) throw new Error("Ponto de atendimento inválido.");
     }
 
-    const insert: Record<string, unknown> = {
+    const insert = {
       merchant_id: ctx.merchantId,
       public_code: generatePublicToken(),
       label: data.label,
       location_id: data.locationId,
+      ...(data.headline ? { headline: data.headline } : {}),
+      ...(data.subline ? { subline: data.subline } : {}),
     };
-    if (data.headline) insert["headline"] = data.headline;
-    if (data.subline) insert["subline"] = data.subline;
 
     const { data: created, error } = await context.supabase
       .from("merchant_qrcodes")
@@ -165,12 +170,13 @@ export const updateQrCode = createServerFn({ method: "POST" })
       if (!loc) throw new Error("Ponto de atendimento inválido.");
     }
 
-    const patch: Record<string, unknown> = {};
-    if (data.label !== undefined) patch["label"] = data.label;
-    if (data.locationId !== undefined) patch["location_id"] = data.locationId;
-    if (data.headline !== undefined) patch["headline"] = data.headline;
-    if (data.subline !== undefined) patch["subline"] = data.subline;
-    if (data.active !== undefined) patch["active"] = data.active;
+    const patch = {
+      ...(data.label !== undefined ? { label: data.label } : {}),
+      ...(data.locationId !== undefined ? { location_id: data.locationId } : {}),
+      ...(data.headline !== undefined ? { headline: data.headline } : {}),
+      ...(data.subline !== undefined ? { subline: data.subline } : {}),
+      ...(data.active !== undefined ? { active: data.active } : {}),
+    };
 
     const { data: updated, error } = await context.supabase
       .from("merchant_qrcodes")
