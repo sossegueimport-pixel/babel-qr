@@ -37,6 +37,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as ConviteIndexRouteImport } from './routes/convite.index'
 import { Route as ConviteTokenRouteImport } from './routes/convite.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
@@ -185,6 +186,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ConviteIndexRoute = ConviteIndexRouteImport.update({
+  id: '/convite/',
+  path: '/convite/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConviteTokenRoute = ConviteTokenRouteImport.update({
   id: '/convite/$token',
   path: '/convite/$token',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite': typeof ConviteIndexRoute
   '/demo': typeof DemoIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
   '/t/$slug': typeof TSlugRoute
+  '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -365,6 +374,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite/'
     | '/demo/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite'
     | '/demo'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -438,6 +449,7 @@ export interface FileRouteTypes {
     | '/demo/$code'
     | '/q/$code'
     | '/t/$slug'
+    | '/convite/'
     | '/demo/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -472,6 +484,7 @@ export interface RootRouteChildren {
   DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
   TSlugRoute: typeof TSlugRoute
+  ConviteIndexRoute: typeof ConviteIndexRoute
   DemoIndexRoute: typeof DemoIndexRoute
   ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRoute
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
@@ -675,6 +688,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/convite/': {
+      id: '/convite/'
+      path: '/convite'
+      fullPath: '/convite/'
+      preLoaderRoute: typeof ConviteIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/convite/$token': {
       id: '/convite/$token'
       path: '/convite/$token'
@@ -773,6 +793,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
   TSlugRoute: TSlugRoute,
+  ConviteIndexRoute: ConviteIndexRoute,
   DemoIndexRoute: DemoIndexRoute,
   ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRoute,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
