@@ -13,9 +13,12 @@ export interface UsageRecordInput {
   sourceLanguage: string;
   targetLanguage: string;
   provider: string;
+  /** Online (Azure) ou offline (motor local). Separado para medir margem. */
+  mode?: "online" | "offline";
 }
 
 export interface UsageRecord extends UsageRecordInput {
+  mode: "online" | "offline";
   durationSeconds: number;
   billableUnits: number;
   estimatedCostCents: number;
@@ -34,11 +37,15 @@ export function buildUsageRecord(input: UsageRecordInput): UsageRecord {
     Math.round((input.endedAt.getTime() - input.startedAt.getTime()) / 1000),
   );
   const billableUnits = Math.ceil(durationSeconds / 60);
+  const mode = input.mode ?? "online";
+  // Offline não consome Azure: não inventamos custo de provedor onde não existe.
+  const estimatedCostCents = mode === "offline" ? 0 : billableUnits * costPerMinuteCents();
   return {
     ...input,
+    mode,
     durationSeconds,
     billableUnits,
-    estimatedCostCents: billableUnits * costPerMinuteCents(),
+    estimatedCostCents,
   };
 }
 
