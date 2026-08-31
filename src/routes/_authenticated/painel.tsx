@@ -396,20 +396,39 @@ function PainelPage() {
                   </div>
                 ))}
 
-                {checkout.data?.status === "requires_configuration" ? (
+                {checkout.data && !checkout.data.success ? (
+                  <div className="card-soft border-destructive/40 p-5">
+                    <p className="text-sm font-semibold text-destructive">
+                      {checkout.data.userMessage}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Diagnóstico: {checkout.data.provider} · {checkout.data.operation} · HTTP{" "}
+                      {checkout.data.httpStatus} · {checkout.data.code}
+                      {checkout.data.detail ? ` · ${checkout.data.detail}` : ""}
+                      {checkout.data.correlationId ? ` · ref ${checkout.data.correlationId}` : ""}
+                    </p>
+                  </div>
+                ) : null}
+                {checkout.data?.success && checkout.data.status === "requires_configuration" ? (
                   <p className="text-sm text-warning-foreground">{checkout.data.message}</p>
                 ) : null}
-                {checkout.data?.pixCode ? (
+                {checkout.data?.success && checkout.data.pixCode ? (
                   <div className="card-soft p-5">
                     <h3 className="font-bold">Pix copia e cola</h3>
                     <p className="mt-2 break-all text-xs text-muted-foreground">
                       {checkout.data.pixCode}
+                    </p>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      {paymentState.data?.state === "PAID"
+                        ? "Pagamento confirmado pelo provedor."
+                        : "Aguardando confirmação do provedor…"}
                     </p>
                   </div>
                 ) : null}
                 {checkout.isError ? (
                   <p className="text-sm text-destructive">{checkoutError(checkout.error)}</p>
                 ) : null}
+
 
                 {(billing?.payments ?? []).length ? (
                   <div className="card-soft p-5">
