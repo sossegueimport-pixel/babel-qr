@@ -341,7 +341,7 @@ function PainelPage() {
 
             {tab === "plano" ? (
               <div className="grid gap-4 print:hidden">
-                <OfflineReadiness languages={merchant?.availableLanguages ?? []} />
+                <OfflineReadiness languages={merchant?.available_languages ?? []} />
 
                 <div className="card-soft p-5">
                   <h2 className="text-lg font-bold">Assinatura</h2>
