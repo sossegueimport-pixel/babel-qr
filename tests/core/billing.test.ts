@@ -100,7 +100,7 @@ describe("BillingService — contratos dos provedores", () => {
     );
     const pixRequest = fetchMock.mock.calls[2]?.[1];
     expect(JSON.parse(String(pixRequest?.body))).toEqual({
-      payment: { pix: { chave: "pix@example.com" } },
+      payment: { pix: {} },
     });
     expect(result.details?.["pixCopiaECola"]).toBe("000201-test");
   });
