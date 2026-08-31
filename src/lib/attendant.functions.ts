@@ -150,14 +150,16 @@ export const acceptOffer = createServerFn({ method: "POST" })
 
     if (!claimed) throw new Error("Esta solicitação já foi atendida ou expirou.");
 
-    try {
-      await assertMerchantCanServe(supabaseAdmin, claimed.merchant_id);
-    } catch (e) {
-      await supabaseAdmin
-        .from("support_requests")
-        .update({ status: "EXPIRED", ended_at: new Date().toISOString() })
-        .eq("id", claimed.id);
-      throw e;
+    if (!claimed.session_id) {
+      try {
+        await assertMerchantCanServe(supabaseAdmin, claimed.merchant_id);
+      } catch (e) {
+        await supabaseAdmin
+          .from("support_requests")
+          .update({ status: "EXPIRED", ended_at: new Date().toISOString() })
+          .eq("id", claimed.id);
+        throw e;
+      }
     }
 
     if (claimed.session_id) {
