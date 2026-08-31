@@ -38,7 +38,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
   const verified = await provider.verifyWebhook(rawBody, request.headers);
   if (!verified.ok) {
     logEvent("AZURE_ERROR", { correlationId, service: providerId, reason: verified.reason });
-    return new Response("invalid", { status: 401 });
+    return new Response(`invalid:${verified.reason}`, { status: 401 });
   }
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
