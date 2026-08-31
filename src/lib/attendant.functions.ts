@@ -13,7 +13,9 @@ export const getAttendantContext = createServerFn({ method: "GET" })
       (
         await context.supabase
           .from("attendant_profiles")
-          .select("id, merchant_id, display_name, department, languages, location_ids, status, active_sessions")
+          .select(
+            "id, merchant_id, display_name, department, languages, location_ids, status, active_sessions",
+          )
           .eq("user_id", context.userId)
           .maybeSingle()
       ).data;
@@ -93,7 +95,9 @@ export const getAttendantQueue = createServerFn({ method: "GET" })
 
     const { data: current } = await context.supabase
       .from("support_requests")
-      .select("id, visitor_language, merchant_language, location_id, session_id, host_token, accepted_at")
+      .select(
+        "id, visitor_language, merchant_language, location_id, session_id, host_token, accepted_at",
+      )
       .eq("merchant_id", profile.merchant_id)
       .eq("assigned_attendant_id", context.userId)
       .in("status", ["ACCEPTED", "IN_SESSION"])
@@ -124,7 +128,9 @@ export const getAttendantQueue = createServerFn({ method: "GET" })
 /** Aceite ATÔMICO — dois dispositivos não podem ganhar a mesma solicitação. */
 export const acceptOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { requestId: string }) => ({ requestId: String(data?.requestId ?? "").slice(0, 64) }))
+  .inputValidator((data: { requestId: string }) => ({
+    requestId: String(data?.requestId ?? "").slice(0, 64),
+  }))
   .handler(async ({ data, context }) => {
     const { data: profile } = await context.supabase
       .from("attendant_profiles")
@@ -134,18 +140,25 @@ export const acceptOffer = createServerFn({ method: "POST" })
     if (!profile) throw new Error("Você não faz parte de uma equipe de atendimento.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { assertMerchantCanServe, newToken, bumpAttendantSessions } = await import("./dispatch.server");
+    const { assertMerchantCanServe, newToken, bumpAttendantSessions } =
+      await import("./dispatch.server");
     const { recordAuditEvent } = await import("./core/audit.server");
 
     // Update condicional: só vence quem estiver com a oferta em aberto.
     const { data: claimed } = await supabaseAdmin
       .from("support_requests")
-      .update({ status: "ACCEPTED", assigned_attendant_id: context.userId, accepted_at: new Date().toISOString() })
+      .update({
+        status: "ACCEPTED",
+        assigned_attendant_id: context.userId,
+        accepted_at: new Date().toISOString(),
+      })
       .eq("id", data.requestId)
       .eq("merchant_id", profile.merchant_id)
       .eq("status", "OFFERED")
       .eq("offered_attendant_id", context.userId)
-      .select("id, merchant_id, location_id, visitor_language, merchant_language, session_id, host_token, guest_token")
+      .select(
+        "id, merchant_id, location_id, visitor_language, merchant_language, session_id, host_token, guest_token",
+      )
       .maybeSingle();
 
     if (!claimed) throw new Error("Esta solicitação já foi atendida ou expirou.");
@@ -208,13 +221,21 @@ export const acceptOffer = createServerFn({ method: "POST" })
       .single();
 
     if (error || !session) {
-      await supabaseAdmin.from("support_requests").update({ status: "WAITING" }).eq("id", claimed.id);
+      await supabaseAdmin
+        .from("support_requests")
+        .update({ status: "WAITING" })
+        .eq("id", claimed.id);
       throw new Error("Não foi possível iniciar a sessão. Tente novamente.");
     }
 
     await supabaseAdmin
       .from("support_requests")
-      .update({ status: "IN_SESSION", session_id: session.id, host_token: hostToken, guest_token: guestToken })
+      .update({
+        status: "IN_SESSION",
+        session_id: session.id,
+        host_token: hostToken,
+        guest_token: guestToken,
+      })
       .eq("id", claimed.id);
 
     await bumpAttendantSessions(supabaseAdmin, claimed.merchant_id, context.userId, 1);
@@ -249,7 +270,9 @@ export const acceptOffer = createServerFn({ method: "POST" })
 
 export const declineOffer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { requestId: string }) => ({ requestId: String(data?.requestId ?? "").slice(0, 64) }))
+  .inputValidator((data: { requestId: string }) => ({
+    requestId: String(data?.requestId ?? "").slice(0, 64),
+  }))
   .handler(async ({ data, context }) => {
     const { data: profile } = await context.supabase
       .from("attendant_profiles")
@@ -348,9 +371,16 @@ export const transferAttendance = createServerFn({ method: "POST" })
       action: "SESSION_TRANSFERRED",
       merchantId: profile.merchant_id,
       actorUserId: context.userId,
-      metadata: { requestId: transferred.id, sessionId: transferred.session_id, locationId: transferred.location_id },
+      metadata: {
+        requestId: transferred.id,
+        sessionId: transferred.session_id,
+        locationId: transferred.location_id,
+      },
     });
-    logEvent("SESSION_TRANSFERRED", { requestId: transferred.id, sessionId: transferred.session_id });
+    logEvent("SESSION_TRANSFERRED", {
+      requestId: transferred.id,
+      sessionId: transferred.session_id,
+    });
 
     await offerToNextAttendant(supabaseAdmin, transferred.id);
     return { transferred: true, requestId: transferred.id };
@@ -358,7 +388,9 @@ export const transferAttendance = createServerFn({ method: "POST" })
 
 export const completeAttendance = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { requestId: string }) => ({ requestId: String(data?.requestId ?? "").slice(0, 64) }))
+  .inputValidator((data: { requestId: string }) => ({
+    requestId: String(data?.requestId ?? "").slice(0, 64),
+  }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { bumpAttendantSessions } = await import("./dispatch.server");

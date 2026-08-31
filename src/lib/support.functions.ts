@@ -6,7 +6,9 @@ import { logEvent } from "./logging";
 /** Visitante nunca precisa de conta: identificamos o pedido por token temporário. */
 export const requestSupport = createServerFn({ method: "POST" })
   .inputValidator((data: { code: string; language: string }) => {
-    const code = String(data?.code ?? "").slice(0, 24).toUpperCase();
+    const code = String(data?.code ?? "")
+      .slice(0, 24)
+      .toUpperCase();
     const language = String(data?.language ?? "");
     if (!code) throw new Error("QR Code inválido.");
     if (!LANGUAGES.some((l) => l.code === language && l.enabled)) {
@@ -17,8 +19,13 @@ export const requestSupport = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { hashClient, RATE_LIMIT_PER_HOUR } = await import("./sessions.server");
-    const { assertMerchantCanServe, offerToNextAttendant, queuePosition, newToken, reapSupportRequests } =
-      await import("./dispatch.server");
+    const {
+      assertMerchantCanServe,
+      offerToNextAttendant,
+      queuePosition,
+      newToken,
+      reapSupportRequests,
+    } = await import("./dispatch.server");
 
     let ip = "unknown";
     try {
@@ -137,8 +144,10 @@ export const pollSupportRequest = createServerFn({ method: "POST" })
     return {
       status,
       position: waiting ? await queuePosition(supabaseAdmin, req.merchant_id, req.created_at) : 0,
-      sessionId: status === "ACCEPTED" || status === "IN_SESSION" ? fresh?.session_id ?? null : null,
-      guestToken: status === "ACCEPTED" || status === "IN_SESSION" ? fresh?.guest_token ?? null : null,
+      sessionId:
+        status === "ACCEPTED" || status === "IN_SESSION" ? (fresh?.session_id ?? null) : null,
+      guestToken:
+        status === "ACCEPTED" || status === "IN_SESSION" ? (fresh?.guest_token ?? null) : null,
       visitorLanguage: req.visitor_language,
       merchantLanguage: req.merchant_language,
     };

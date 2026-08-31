@@ -22,12 +22,20 @@ describe("DispatchService — distribuição", () => {
       [
         attendant({ user_id: "busy-at-point", active_sessions: 2 }),
         attendant({ user_id: "free-elsewhere", location_ids: ["concierge"], active_sessions: 0 }),
-        attendant({ user_id: "free-at-point", active_sessions: 0, available_since: "2026-01-01T11:00:00Z" }),
+        attendant({
+          user_id: "free-at-point",
+          active_sessions: 0,
+          available_since: "2026-01-01T11:00:00Z",
+        }),
       ],
       { locationId: "reception", language: "en-US", exclude: [] },
     );
 
-    expect(ranked.map((a) => a.user_id)).toEqual(["free-at-point", "busy-at-point", "free-elsewhere"]);
+    expect(ranked.map((a) => a.user_id)).toEqual([
+      "free-at-point",
+      "busy-at-point",
+      "free-elsewhere",
+    ]);
   });
 
   it("exclui quem recusou sem bloquear o próximo atendente", () => {
@@ -42,7 +50,9 @@ describe("DispatchService — distribuição", () => {
     const db = {
       from: () => ({
         select: () => ({
-          eq: () => ({ maybeSingle: async () => ({ data: { value: { offer_timeout_seconds: 40 } } }) }),
+          eq: () => ({
+            maybeSingle: async () => ({ data: { value: { offer_timeout_seconds: 40 } } }),
+          }),
         }),
       }),
     };

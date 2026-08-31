@@ -31,4 +31,3 @@ export async function recordAuditEvent({
     metadata: safeMetadata,
   });
 }
-
