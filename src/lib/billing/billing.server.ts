@@ -52,8 +52,9 @@ export const BillingService = {
       .eq("country", priceRegion);
 
     return (plans ?? []).map((p: any) => {
-      const price = (prices ?? []).find((pr: any) => pr.plan_id === p.id && pr.currency === currency)
-        ?? (prices ?? []).find((pr: any) => pr.plan_id === p.id);
+      const price =
+        (prices ?? []).find((pr: any) => pr.plan_id === p.id && pr.currency === currency) ??
+        (prices ?? []).find((pr: any) => pr.plan_id === p.id);
       return {
         id: p.id as string,
         code: p.code as string,
@@ -67,11 +68,10 @@ export const BillingService = {
         currency: (price?.currency as string) ?? currency,
         amountCents: (price?.amount_cents as number) ?? 0,
         provider: (price?.provider as string) ?? "stripe",
-        externalPriceId: (price?.stripe_price_id as string) ?? null,
+        externalPriceId: (price?.stripe_price_id as string) || null,
       };
     });
   },
-
 
   async startCheckout(
     db: AnyClient,
@@ -111,11 +111,19 @@ export const BillingService = {
         returnUrl: args.returnUrl,
       });
     } catch (error) {
-      logEvent("AZURE_ERROR", { correlationId, service: provider.id, reason: String(error).slice(0, 120) });
-      throw new Error("checkout_failed");
+      logEvent("BILLING_ERROR", {
+        correlationId,
+        service: provider.id,
+        reason: String(error).slice(0, 120),
+      });
+      throw error;
     }
 
-    const { data: planRow } = await db.from("plans").select("id").eq("code", plan.code).maybeSingle();
+    const { data: planRow } = await db
+      .from("plans")
+      .select("id")
+      .eq("code", plan.code)
+      .maybeSingle();
 
     const { data: subscription } = await db
       .from("merchant_subscriptions")
@@ -161,9 +169,17 @@ export const BillingService = {
    */
   async confirmPayment(
     db: AnyClient,
-    args: { provider: string; externalId: string | null; merchantId?: string | null; correlationId: string },
+    args: {
+      provider: string;
+      externalId: string | null;
+      merchantId?: string | null;
+      correlationId: string;
+    },
   ) {
-    let query = db.from("payments").select("id, merchant_id, subscription_id").eq("provider", args.provider);
+    let query = db
+      .from("payments")
+      .select("id, merchant_id, subscription_id")
+      .eq("provider", args.provider);
     query = args.externalId
       ? query.eq("external_payment_id", args.externalId)
       : query.eq("correlation_id", args.correlationId);
@@ -191,7 +207,6 @@ export const BillingService = {
       }
     }
     const periodEnd = new Date(now.getTime() + durationHours * 60 * 60 * 1000);
-
 
     await db
       .from("payments")

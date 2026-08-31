@@ -1,6 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolvePaymentProvider } from "@/lib/billing/provider-resolver";
+import { efiProvider } from "@/lib/billing/providers/efi.server";
+import { stripeProvider } from "@/lib/billing/providers/stripe.server";
 import { buildUsageRecord, usageThresholdState } from "@/lib/core/usage";
+
+const originalFetch = globalThis.fetch;
+const originalEnv = { ...process.env };
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  process.env = { ...originalEnv };
+  vi.restoreAllMocks();
+});
 
 describe("BillingService — roteamento de provedor", () => {
   it("Brasil cobra via Efí/Pix", () => {
@@ -45,6 +56,102 @@ describe("BillingService — roteamento de provedor", () => {
       planCode: "MONTHLY",
     });
     expect(r.provider).toBe("stripe");
+  });
+});
+
+describe("BillingService — contratos dos provedores", () => {
+  it("gera Pix Efí pelo endpoint oficial de forma de pagamento", async () => {
+    process.env["EFI_CLIENT_ID"] = "client-test";
+    process.env["EFI_CLIENT_SECRET"] = "secret-test";
+    process.env["EFI_PIX_KEY"] = "pix@example.com";
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: "token-test" }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: 200, data: { charge_id: 123 } }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 200, data: { pix: { pix_copia_e_cola: "000201-test" } } }),
+          { status: 200 },
+        ),
+      );
+    globalThis.fetch = fetchMock;
+
+    const result = await efiProvider.createCheckout({
+      merchantId: "merchant-1",
+      merchantName: "Hotel Teste",
+      merchantEmail: "merchant@example.com",
+      planCode: "daily_pass",
+      planName: "Passe diário",
+      planKind: "pass",
+      currency: "BRL",
+      amountCents: 500,
+      correlationId: "correlation-1",
+      returnUrl: "https://example.com/painel",
+    });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      "https://cobrancas.api.efipay.com.br/v1/charge/123/pay",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const pixRequest = fetchMock.mock.calls[2]?.[1];
+    expect(JSON.parse(String(pixRequest?.body))).toEqual({
+      payment: { pix: { chave: "pix@example.com" } },
+    });
+    expect(result.details?.["pixCopiaECola"]).toBe("000201-test");
+  });
+
+  it("aceita callback oficial Efí e mantém a confirmação na consulta autenticada", async () => {
+    const verified = await efiProvider.verifyWebhook(
+      "notification=09027955-5e06-4ff0-a9c7-46b47b8f1b27",
+      new Headers({ "content-type": "application/x-www-form-urlencoded" }),
+    );
+
+    expect(verified).toEqual({
+      ok: true,
+      eventId: "09027955-5e06-4ff0-a9c7-46b47b8f1b27",
+      eventType: "charge.paid",
+      data: { notificationToken: "09027955-5e06-4ff0-a9c7-46b47b8f1b27" },
+    });
+  });
+
+  it("abre Stripe Checkout internacional com preço dinâmico", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "cs_test_1", url: "https://checkout.stripe.com/test" }), {
+        status: 200,
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    const result = await stripeProvider.createCheckout({
+      merchantId: "merchant-2",
+      merchantName: "Hotel Global",
+      merchantEmail: "merchant@example.com",
+      planCode: "basic",
+      planName: "Basic",
+      planKind: "monthly",
+      currency: "USD",
+      amountCents: 299,
+      externalPriceId: null,
+      correlationId: "correlation-2",
+      returnUrl: "https://example.com/painel",
+    });
+
+    const stripeRequest = fetchMock.mock.calls[0]?.[1];
+    const body = new URLSearchParams(String(stripeRequest?.body));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.stripe.com/v1/checkout/sessions",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(body.get("mode")).toBe("subscription");
+    expect(body.get("line_items[0][price_data][currency]")).toBe("usd");
+    expect(body.get("line_items[0][price_data][unit_amount]")).toBe("299");
+    expect(result.checkoutUrl).toBe("https://checkout.stripe.com/test");
   });
 });
 

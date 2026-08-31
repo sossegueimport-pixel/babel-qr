@@ -2,13 +2,21 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const listPlansForCountry = createServerFn({ method: "GET" })
-  .inputValidator((data: { country?: string }) => ({ country: String(data?.country ?? "BR").toUpperCase().slice(0, 2) }))
+  .inputValidator((data: { country?: string }) => ({
+    country: String(data?.country ?? "BR")
+      .toUpperCase()
+      .slice(0, 2),
+  }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { BillingService } = await import("./billing/billing.server");
     const { getCountry } = await import("./billing/countries");
     const country = getCountry(data.country);
-    const plans = await BillingService.listPlans(supabaseAdmin, country.priceRegion, country.currency);
+    const plans = await BillingService.listPlans(
+      supabaseAdmin,
+      country.priceRegion,
+      country.currency,
+    );
     return { country: country.code, currency: country.currency, plans };
   });
 
@@ -81,7 +89,28 @@ export const startPlanCheckout = createServerFn({ method: "POST" })
         planCode: data.planCode,
         returnUrl: data.returnUrl || "https://talkglobal.app/painel",
       });
-    } catch {
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      if (reason.startsWith("efi_auth_failed")) {
+        throw new Error(
+          "A Efí recusou a autenticação. Verifique as credenciais e o ambiente da integração.",
+        );
+      }
+      if (reason.startsWith("efi_charge_failed") || reason.startsWith("efi_pix_failed")) {
+        throw new Error(
+          "A Efí não conseguiu gerar o Pix. Verifique se Pix e emissão de cobranças estão habilitados na conta.",
+        );
+      }
+      if (reason.startsWith("stripe_error")) {
+        throw new Error(
+          "A Stripe não conseguiu abrir o checkout. Verifique a configuração da conta internacional.",
+        );
+      }
+      if (reason === "plan_not_found") {
+        throw new Error(
+          "Este plano não possui preço disponível para o país e a moeda do estabelecimento.",
+        );
+      }
       throw new Error("Não foi possível iniciar o pagamento agora. Tente novamente.");
     }
   });

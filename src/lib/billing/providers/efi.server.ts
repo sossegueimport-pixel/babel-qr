@@ -16,7 +16,8 @@ function credentials() {
     clientSecret: process.env["EFI_CLIENT_SECRET"],
     pixKey: process.env["EFI_PIX_KEY"],
     baseUrl: process.env["EFI_BASE_URL"] ?? "https://cobrancas.api.efipay.com.br",
-    webhookUrl: process.env["EFI_NOTIFICATION_URL"] ?? "https://babel-qr.lovable.app/api/public/webhooks/efi",
+    webhookUrl:
+      process.env["EFI_NOTIFICATION_URL"] ?? "https://babel-qr.lovable.app/api/public/webhooks/efi",
   };
 }
 
@@ -39,6 +40,41 @@ async function getAccessToken(): Promise<string> {
   }
   if (!res.ok || !token) throw new Error(`efi_auth_failed:${res.status}:${raw.slice(0, 80)}`);
   return token;
+}
+
+function parseProviderResponse(raw: string) {
+  try {
+    return JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function providerFailure(step: string, status: number, raw: string) {
+  const parsed = parseProviderResponse(raw);
+  const detail = String(
+    parsed["error_description"] ?? parsed["mensagem"] ?? parsed["message"] ?? "",
+  )
+    .replace(/[\r\n]+/g, " ")
+    .slice(0, 100);
+  return new Error(`efi_${step}_failed:${status}${detail ? `:${detail}` : ""}`);
+}
+
+function parseNotificationBody(rawBody: string): {
+  notification?: string;
+  pix?: Array<{ txid?: string; endToEndId?: string }>;
+} {
+  try {
+    const parsed = JSON.parse(rawBody) as {
+      notification?: string;
+      pix?: Array<{ txid?: string; endToEndId?: string }>;
+    };
+    return parsed;
+  } catch {
+    const form = new URLSearchParams(rawBody);
+    const notification = form.get("notification");
+    return notification ? { notification } : {};
+  }
 }
 
 export const efiProvider: PaymentProvider = {
@@ -75,35 +111,48 @@ export const efiProvider: PaymentProvider = {
         },
       }),
     });
-    const charge = (await chargeRes.json()) as {
+    const chargeRaw = await chargeRes.text();
+    const charge = parseProviderResponse(chargeRaw) as {
       code?: number;
       data?: { charge_id?: number };
     };
     if (!chargeRes.ok || charge.code !== 200 || !charge.data?.charge_id) {
-      throw new Error("efi_charge_failed");
+      throw providerFailure("charge", chargeRes.status, chargeRaw);
     }
     const chargeId = charge.data.charge_id;
 
-    // 2) Vincula o Pix à cobrança → retorna copia-e-cola e QR Code.
-    const pixRes = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pix`, {
-      method: "PUT",
+    // 2) Vincula Pix pelo endpoint oficial de definição da forma de pagamento.
+    const pixRes = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pay`, {
+      method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ payment: { pix: { chave: c.pixKey } } }),
     });
-    const pix = (await pixRes.json()) as {
+    const pixRaw = await pixRes.text();
+    const pix = parseProviderResponse(pixRaw) as {
       code?: number;
-      data?: { qr_code?: string; qr_code_image?: string };
+      data?: {
+        qr_code?: string;
+        qr_code_image?: string;
+        pix_copia_e_cola?: string;
+        pix?: { qrcode?: string; qrcode_image?: string; pix_copia_e_cola?: string };
+      };
     };
-    if (!pixRes.ok || pix.code !== 200 || !pix.data?.qr_code) {
-      throw new Error("efi_pix_failed");
+    const pixCode =
+      pix.data?.pix_copia_e_cola ??
+      pix.data?.pix?.pix_copia_e_cola ??
+      pix.data?.qr_code ??
+      pix.data?.pix?.qrcode;
+    const pixImage = pix.data?.qr_code_image ?? pix.data?.pix?.qrcode_image;
+    if (!pixRes.ok || pix.code !== 200 || !pixCode) {
+      throw providerFailure("pix", pixRes.status, pixRaw);
     }
 
     return {
       checkoutUrl: null,
       externalId: String(chargeId),
       details: {
-        pixCopiaECola: pix.data.qr_code,
-        ...(pix.data.qr_code_image ? { pixQrCodeImage: pix.data.qr_code_image } : {}),
+        pixCopiaECola: pixCode,
+        ...(pixImage ? { pixQrCodeImage: pixImage } : {}),
       },
       status: "pending",
     };
@@ -111,20 +160,21 @@ export const efiProvider: PaymentProvider = {
 
   async verifyWebhook(rawBody, headers) {
     const secret = process.env["EFI_WEBHOOK_SECRET"];
-    if (!secret) return { ok: false, reason: "webhook_secret_missing" };
     const provided = headers.get("x-efi-signature") ?? headers.get("x-webhook-token") ?? "";
-    if (provided.length !== secret.length) return { ok: false, reason: "invalid_signature" };
-    let diff = 0;
-    for (let i = 0; i < secret.length; i += 1) diff |= secret.charCodeAt(i) ^ provided.charCodeAt(i);
-    if (diff !== 0) return { ok: false, reason: "invalid_signature" };
+    if (provided) {
+      if (!secret || provided.length !== secret.length)
+        return { ok: false, reason: "invalid_signature" };
+      let diff = 0;
+      for (let i = 0; i < secret.length; i += 1)
+        diff |= secret.charCodeAt(i) ^ provided.charCodeAt(i);
+      if (diff !== 0) return { ok: false, reason: "invalid_signature" };
+    }
 
     // API de Cobranças envia { notification: "<token>" } — a confirmação do
-    // pagamento é consultada em seguida. Também aceitamos payload Pix nativo.
-    const body = JSON.parse(rawBody) as {
-      notification?: string;
-      pix?: Array<{ txid?: string; endToEndId?: string }>;
-    };
-    if (body.notification) {
+    // pagamento é consultada com OAuth na própria Efí, que autentica o evento.
+    // O callback oficial pode ser JSON ou application/x-www-form-urlencoded.
+    const body = parseNotificationBody(rawBody);
+    if (body.notification && /^[a-zA-Z0-9-]{12,120}$/.test(body.notification)) {
       return {
         ok: true,
         eventId: body.notification,
@@ -151,11 +201,19 @@ export const efiProvider: PaymentProvider = {
     });
     const json = (await res.json()) as {
       code?: number;
-      data?: Array<{ type?: string; identifiers?: { charge_id?: number }; status?: { current?: string } }>;
+      data?: Array<{
+        type?: string;
+        identifiers?: { charge_id?: number };
+        status?: { current?: string };
+      }>;
     };
     if (!res.ok || json.code !== 200) return null;
     for (const item of json.data ?? []) {
-      if (item.type === "charge" && item.identifiers?.charge_id && item.status?.current === "paid") {
+      if (
+        item.type === "charge" &&
+        item.identifiers?.charge_id &&
+        item.status?.current === "paid"
+      ) {
         return String(item.identifiers.charge_id);
       }
     }
