@@ -63,6 +63,9 @@ Aplicação → BillingService → resolvePaymentProvider → Stripe | Efí
 | Novo meio de pagamento | novo provider em `billing/providers` | lógica de pagamento em rota |
 | Novo motor de fala | novo provider em `core/communication` | chamada direta ao fornecedor em componente |
 | Nova regra de uso | `core/entitlements.ts` / `core/usage.ts` | verificação solta na UI |
+| Comunicação sem Internet | novo transport em `communication/local` | `BluetoothTranslationService` |
+| Motor offline de tradução | `OfflineTranslationProvider` em `core/translation` | motor chamado direto da tela |
+| Direito de uso offline | `OfflineEntitlement` + licença assinada | `if (offline) allow` |
 
 ## Testes
 
