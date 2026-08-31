@@ -15,7 +15,6 @@ TOURISTTALK
 │   ├── Usage                src/lib/core/usage.ts + usage_events/usage_ledger
 │   ├── Audit                tabela audit_logs
 │   ├── Security             src/lib/core/{errors,rate-limit,resilience}.ts
-│   └── Configuration        src/lib/languages.ts, admin_settings, platform_countries
 │   ├── Configuration        src/lib/languages.ts, admin_settings, platform_countries
 │   ├── Connectivity         src/lib/core/connectivity.ts (online first / local)
 │   └── Offline              src/lib/core/offline/{license,device,packages,sync}.ts
