@@ -172,9 +172,10 @@ function parsePixWebhook(rawBody: string): {
   try {
     const parsed = JSON.parse(rawBody) as { pix?: Array<Record<string, unknown>> };
     const pix = parsed.pix?.[0];
-    const txid = typeof pix?.txid === "string" ? pix.txid : null;
-    const endToEndId = typeof pix?.endToEndId === "string" ? pix.endToEndId : null;
-    const value = typeof pix?.valor === "string" ? Number(pix.valor) : NaN;
+    const txid = typeof pix?.["txid"] === "string" ? pix["txid"] : null;
+    const endToEndId =
+      typeof pix?.["endToEndId"] === "string" ? pix["endToEndId"] : null;
+    const value = typeof pix?.["valor"] === "string" ? Number(pix["valor"]) : NaN;
     return {
       txid,
       endToEndId,

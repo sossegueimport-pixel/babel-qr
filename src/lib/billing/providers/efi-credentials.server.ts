@@ -41,7 +41,10 @@ export interface EfiCredentialInput {
   enforceIpAllowlist: boolean;
 }
 
-type StoredEfi = Partial<Record<keyof EfiCredentialInput, unknown>>;
+type StoredEfi = Partial<Record<keyof EfiCredentialInput, unknown>> & {
+  pixProxyUrl?: unknown;
+  pixProxyToken?: unknown;
+};
 
 /**
  * API Pix da Efí — único caminho de cobrança brasileiro do TouristTalk.
@@ -134,6 +137,9 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
   const baseUrl =
     str(process.env["EFI_BASE_URL"]) ??
     (envName === "production" ? PRODUCTION_BASE : HOMOLOGATION_BASE);
+  // O certificado mTLS fica no proxy dedicado; o Worker só conhece seu endpoint.
+  const pixProxyUrl = str(stored.pixProxyUrl) ?? str(process.env["EFI_PIX_PROXY_URL"]);
+  const pixProxyToken = str(process.env["EFI_PIX_PROXY_TOKEN"]);
 
   return {
     environment: envName,
@@ -144,6 +150,8 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
     webhookHmacSecret,
     baseUrl,
     appUrl,
+    pixProxyUrl,
+    pixProxyToken,
     webhookUrl:
       str(process.env["EFI_NOTIFICATION_URL"]) ?? buildWebhookUrl(appUrl, webhookHmacSecret),
     enforceIpAllowlist:
