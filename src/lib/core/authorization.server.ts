@@ -1,0 +1,183 @@
+import { AppError } from "./errors";
+import { decideCapability, capabilityMessage } from "./capabilities";
+import type { CapabilityDecision } from "./capabilities";
+import { permissionsFor } from "./rbac";
+import { loadCapabilityContext, resolveMerchantContext } from "./entitlement.server";
+import { getWallet } from "./credits/credits.server";
+import { rateLimiter } from "./rate-limit";
+import { hashClient } from "../sessions.server";
+import { logEvent } from "../logging";
+
+type AnyClient = { from: (table: string) => any };
+
+export type TranslationDenyReason =
+  | "unauthenticated"
+  | "ownership"
+  | "entitlement"
+  | "capability"
+  | "feature_disabled"
+  | "credits"
+  | "rate_limited";
+
+export type TranslationAccessDecision =
+  | { allowed: true }
+  | { allowed: false; reason: TranslationDenyReason };
+
+/** Única ordem de decisão para qualquer operação que possa gerar custo Azure. */
+export function decideTranslationAccess(input: {
+  authenticated: boolean;
+  ownsSession: boolean;
+  capability: CapabilityDecision;
+  featureEnabled: boolean;
+  walletActive: boolean;
+  rateAllowed: boolean;
+}): TranslationAccessDecision {
+  if (!input.authenticated) return { allowed: false, reason: "unauthenticated" };
+  if (!input.ownsSession) return { allowed: false, reason: "ownership" };
+  if (!input.capability.allowed) {
+    return {
+      allowed: false,
+      reason: input.capability.reason === "forbidden" ? "capability" : "entitlement",
+    };
+  }
+  if (!input.featureEnabled) return { allowed: false, reason: "feature_disabled" };
+  if (!input.walletActive) return { allowed: false, reason: "credits" };
+  if (!input.rateAllowed) return { allowed: false, reason: "rate_limited" };
+  return { allowed: true };
+}
+
+function deny(reason: TranslationDenyReason, metadata: Record<string, unknown>): never {
+  const event =
+    reason === "ownership"
+      ? "OWNERSHIP_DENIED"
+      : reason === "entitlement"
+        ? "ENTITLEMENT_DENIED"
+        : reason === "feature_disabled"
+          ? "FEATURE_DISABLED"
+          : reason === "rate_limited"
+            ? "RATE_LIMIT_DENIED"
+            : reason === "unauthenticated"
+              ? "TRANSLATION_ACCESS_DENIED"
+              : "TRANSLATION_ACCESS_DENIED";
+  logEvent(event, metadata);
+  if (reason === "rate_limited") throw new AppError("rate_limited");
+  if (reason === "entitlement" || reason === "credits") throw new AppError("payment_required");
+  throw new AppError("forbidden");
+}
+
+/** Flags são disponibilidade global; defaults seguros ficam no CORE. */
+export async function getFeatureFlags(db: AnyClient) {
+  const { data } = await db
+    .from("admin_settings")
+    .select("value")
+    .eq("key", "feature_flags")
+    .maybeSingle();
+  const value = (data?.value ?? {}) as Record<string, unknown>;
+  return {
+    TRANSLATION_ENABLED: value.TRANSLATION_ENABLED === true,
+    DEMO_ENABLED: value.DEMO_ENABLED === true,
+    OFFLINE_ENABLED: value.OFFLINE_ENABLED === true,
+  };
+}
+
+async function sessionOwner(db: AnyClient, session: any, userId: string): Promise<boolean> {
+  if (session.user_id === userId || session.attendant_user_id === userId) return true;
+  if (!session.merchant_id) return false;
+  const context = await resolveMerchantContext(db, userId);
+  return context.merchantId === session.merchant_id;
+}
+
+async function rateAllowed(userId: string, action: "translation.token" | "translation.session") {
+  const scope = await hashClient(`${userId}:${action}`);
+  return rateLimiter.check(action, scope).allowed;
+}
+
+/**
+ * Gate server-side do token. Nenhum provider é chamado antes desta função
+ * concluir AUTH + OWNERSHIP + ENTITLEMENT + CAPABILITY + FLAG + WALLET + RATE.
+ */
+export async function assertTranslationAccess(db: AnyClient, userId: string, sessionId: string) {
+  const { data: session } = await db
+    .from("translation_sessions")
+    .select("id, status, merchant_id, attendant_user_id, user_id")
+    .eq("id", sessionId)
+    .maybeSingle();
+
+  const owns = Boolean(session) && (await sessionOwner(db, session, userId));
+  if (!session || session.status !== "active") deny("ownership", { sessionId });
+  if (!owns) deny("ownership", { sessionId, userId });
+
+  const context = await loadCapabilityContext(db, userId);
+  const capability = decideCapability("CAN_USE_TRANSLATION", {
+    permissions: permissionsFor({ orgRole: context.orgRole, organizationId: context.merchantId }),
+    entitlement: context.entitlement,
+  });
+  const flags = await getFeatureFlags(db);
+  const wallet = await getWallet(db, { userId, merchantId: session.merchant_id });
+  const decision = decideTranslationAccess({
+    authenticated: true,
+    ownsSession: true,
+    capability,
+    featureEnabled: flags.TRANSLATION_ENABLED,
+    walletActive: wallet.active,
+    rateAllowed: await rateAllowed(userId, "translation.token"),
+  });
+  if (!decision.allowed) deny(decision.reason, { sessionId, merchantId: session.merchant_id, userId });
+  return { session, merchantId: session.merchant_id as string };
+}
+
+/** Gate de criação/aceite de sessão, antes de inserir uma sessão ativa. */
+export async function assertCanStartTranslation(db: AnyClient, userId: string, merchantId: string) {
+  const context = await loadCapabilityContext(db, userId);
+  const ownsAccount = context.merchantId === merchantId;
+  if (!ownsAccount) deny("ownership", { merchantId, userId });
+
+  const capability = decideCapability("CAN_USE_TRANSLATION", {
+    permissions: permissionsFor({ orgRole: context.orgRole, organizationId: merchantId }),
+    entitlement: context.entitlement,
+  });
+  const flags = await getFeatureFlags(db);
+  const wallet = await getWallet(db, { userId, merchantId });
+  const decision = decideTranslationAccess({
+    authenticated: true,
+    ownsSession: true,
+    capability,
+    featureEnabled: flags.TRANSLATION_ENABLED,
+    walletActive: wallet.active,
+    rateAllowed: await rateAllowed(userId, "translation.session"),
+  });
+  if (!decision.allowed) deny(decision.reason, { merchantId, userId });
+  return context;
+}
+
+/** Pré-validação do estabelecimento para criar uma solicitação de atendimento. */
+export async function assertMerchantCanServe(db: AnyClient, merchantId: string) {
+  const context = await loadCapabilityContext(db, "merchant-owner-check");
+  const { data: merchant } = await db
+    .from("merchants")
+    .select("owner_user_id")
+    .eq("id", merchantId)
+    .maybeSingle();
+  const ownerId = merchant?.owner_user_id as string | null;
+  const ownerContext = ownerId ? await loadCapabilityContext(db, ownerId) : context;
+  const capability = decideCapability("CAN_RECEIVE_CALL", {
+    permissions: permissionsFor({ orgRole: "owner", organizationId: merchantId }),
+    entitlement: ownerContext.entitlement,
+  });
+  const flags = await getFeatureFlags(db);
+  const wallet = await getWallet(db, { userId: null, merchantId });
+  const decision = decideTranslationAccess({
+    authenticated: Boolean(ownerId),
+    ownsSession: ownerContext.merchantId === merchantId,
+    capability,
+    featureEnabled: flags.TRANSLATION_ENABLED,
+    walletActive: wallet.active,
+    rateAllowed: true,
+  });
+  if (!decision.allowed) deny(decision.reason, { merchantId });
+  return ownerContext;
+}
+
+export function capabilityErrorMessage(decision: CapabilityDecision) {
+  return decision.allowed ? null : capabilityMessage(decision.reason);
+}
