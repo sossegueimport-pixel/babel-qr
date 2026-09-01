@@ -45,6 +45,7 @@ import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
+import { Route as ApiPublicWebhooksEfiSplatRouteImport } from './routes/api/public/webhooks/efi.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -226,6 +227,12 @@ const ApiPublicWebhooksStripeRoute = ApiPublicWebhooksStripeRouteImport.update({
   path: '/api/public/webhooks/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksEfiSplatRoute =
+  ApiPublicWebhooksEfiSplatRouteImport.update({
+    id: '/$',
+    path: '/$',
+    getParentRoute: () => ApiPublicWebhooksEfiRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -261,8 +268,9 @@ export interface FileRoutesByFullPath {
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
-  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
+  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -298,8 +306,9 @@ export interface FileRoutesByTo {
   '/t/$slug': typeof TSlugRoute
   '/convite': typeof ConviteIndexRoute
   '/demo': typeof DemoIndexRoute
-  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
+  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -337,8 +346,9 @@ export interface FileRoutesById {
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
-  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRoute
+  '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -378,6 +388,7 @@ export interface FileRouteTypes {
     | '/demo/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
+    | '/api/public/webhooks/efi/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/demo'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
+    | '/api/public/webhooks/efi/$'
   id:
     | '__root__'
     | '/'
@@ -453,6 +465,7 @@ export interface FileRouteTypes {
     | '/demo/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
+    | '/api/public/webhooks/efi/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -486,7 +499,7 @@ export interface RootRouteChildren {
   TSlugRoute: typeof TSlugRoute
   ConviteIndexRoute: typeof ConviteIndexRoute
   DemoIndexRoute: typeof DemoIndexRoute
-  ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRoute
+  ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRouteWithChildren
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
 }
 
@@ -744,6 +757,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/efi/$': {
+      id: '/api/public/webhooks/efi/$'
+      path: '/$'
+      fullPath: '/api/public/webhooks/efi/$'
+      preLoaderRoute: typeof ApiPublicWebhooksEfiSplatRouteImport
+      parentRoute: typeof ApiPublicWebhooksEfiRoute
+    }
   }
 }
 
@@ -763,6 +783,17 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface ApiPublicWebhooksEfiRouteChildren {
+  ApiPublicWebhooksEfiSplatRoute: typeof ApiPublicWebhooksEfiSplatRoute
+}
+
+const ApiPublicWebhooksEfiRouteChildren: ApiPublicWebhooksEfiRouteChildren = {
+  ApiPublicWebhooksEfiSplatRoute: ApiPublicWebhooksEfiSplatRoute,
+}
+
+const ApiPublicWebhooksEfiRouteWithChildren =
+  ApiPublicWebhooksEfiRoute._addFileChildren(ApiPublicWebhooksEfiRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -795,7 +826,7 @@ const rootRouteChildren: RootRouteChildren = {
   TSlugRoute: TSlugRoute,
   ConviteIndexRoute: ConviteIndexRoute,
   DemoIndexRoute: DemoIndexRoute,
-  ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRoute,
+  ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRouteWithChildren,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
 }
 export const routeTree = rootRouteImport

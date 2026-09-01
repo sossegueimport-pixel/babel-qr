@@ -26,6 +26,42 @@ async function sha256Hex(text: string) {
     .join("");
 }
 
+/** IP público usado pela Efí nas notificações (camada extra de segurança). */
+const EFI_NOTIFICATION_IPS = new Set(["34.193.116.226"]);
+
+function timingSafeEqualStr(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * Camadas adicionais recomendadas pela Efí quando não há mTLS de borda:
+ * HMAC na query string da URL cadastrada + allowlist de IP de origem.
+ * Ambas são opcionais por configuração; quando o segredo existe, o HMAC é exigido.
+ */
+function checkEfiRequestOrigin(request: Request): { ok: true } | { ok: false; reason: string } {
+  const secret = process.env["EFI_WEBHOOK_SECRET"];
+  if (secret) {
+    const provided = new URL(request.url).searchParams.get("hmac") ?? "";
+    if (!provided || !timingSafeEqualStr(secret, provided)) {
+      return { ok: false, reason: "invalid_hmac" };
+    }
+  }
+  if (process.env["EFI_ENFORCE_IP_ALLOWLIST"] === "true") {
+    const ip = (
+      request.headers.get("cf-connecting-ip") ??
+      request.headers.get("x-forwarded-for") ??
+      ""
+    )
+      .split(",")[0]!
+      .trim();
+    if (!EFI_NOTIFICATION_IPS.has(ip)) return { ok: false, reason: "ip_not_allowed" };
+  }
+  return { ok: true };
+}
+
 /**
  * Fonte confiável de confirmação de pagamento.
  * Assinatura validada + idempotência + registro antes de qualquer efeito.
@@ -33,6 +69,15 @@ async function sha256Hex(text: string) {
 export async function handleProviderWebhook(providerId: "stripe" | "efi", request: Request) {
   const correlationId = newCorrelationId();
   const provider = PROVIDERS[providerId]!;
+
+  if (providerId === "efi") {
+    const origin = checkEfiRequestOrigin(request);
+    if (!origin.ok) {
+      logEvent("BILLING_ERROR", { correlationId, service: providerId, reason: origin.reason });
+      return new Response(`invalid:${origin.reason}`, { status: 401 });
+    }
+  }
+
   const rawBody = await request.text();
 
   const verified = await provider.verifyWebhook(rawBody, request.headers);
