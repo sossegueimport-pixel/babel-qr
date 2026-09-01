@@ -16,8 +16,8 @@ import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
  *   getChargeStatus() → GET  /v1/charge/:id      (consulta status real)
  *   verifyWebhook()/resolveNotification() → confirmação assíncrona
  *
- * Credenciais ficam apenas em variáveis de ambiente do servidor e nunca
- * atravessam o boundary de resposta.
+ * Credenciais vêm do cofre no banco (painel Admin) com fallback para as
+ * variáveis de ambiente; nunca atravessam o boundary de resposta.
  */
 
 function parseProviderResponse(raw: string) {

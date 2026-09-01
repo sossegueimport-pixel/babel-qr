@@ -163,3 +163,59 @@ export const updateDemoSettings = createServerFn({ method: "POST" })
     return data;
   });
 
+
+export const getEfiSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { getEfiConfigStatus } = await import("./billing/providers/efi-credentials.server");
+    return getEfiConfigStatus();
+  });
+
+export const updateEfiSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      environment: string;
+      productionClientId?: string;
+      productionClientSecret?: string;
+      homologationClientId?: string;
+      homologationClientSecret?: string;
+      pixKey?: string;
+      webhookHmacSecret?: string;
+      appUrl?: string;
+      enforceIpAllowlist?: boolean;
+    }) => {
+      const text = (v: unknown, max = 400) => {
+        const s = typeof v === "string" ? v.trim() : "";
+        if (!s) return null;
+        if (s.length > max) throw new Error("Valor muito longo.");
+        return s;
+      };
+      const environment = data?.environment === "homologation" ? "homologation" : "production";
+      const appUrl = text(data?.appUrl, 200);
+      if (appUrl && !/^https:\/\/[^\s]+$/.test(appUrl)) {
+        throw new Error("A URL da aplicação deve começar com https://");
+      }
+      const hmac = text(data?.webhookHmacSecret, 200);
+      if (hmac && hmac.length < 16) {
+        throw new Error("O segredo do webhook deve ter ao menos 16 caracteres.");
+      }
+      return {
+        environment: environment as "production" | "homologation",
+        productionClientId: text(data?.productionClientId),
+        productionClientSecret: text(data?.productionClientSecret),
+        homologationClientId: text(data?.homologationClientId),
+        homologationClientSecret: text(data?.homologationClientSecret),
+        pixKey: text(data?.pixKey, 200),
+        webhookHmacSecret: hmac,
+        appUrl,
+        enforceIpAllowlist: Boolean(data?.enforceIpAllowlist),
+      };
+    },
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { saveEfiConfig } = await import("./billing/providers/efi-credentials.server");
+    return saveEfiConfig(data, context.userId);
+  });
