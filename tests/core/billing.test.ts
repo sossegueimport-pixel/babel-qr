@@ -61,6 +61,8 @@ describe("BillingService — roteamento de provedor", () => {
 
 describe("BillingService — contratos dos provedores", () => {
   it("gera Pix Efí pelo endpoint oficial de forma de pagamento", async () => {
+    // Sem cofre no banco: o provedor cai no fallback de ambiente.
+    delete process.env["SUPABASE_SERVICE_ROLE_KEY"];
     process.env["EFI_CLIENT_ID"] = "client-test";
     process.env["EFI_CLIENT_SECRET"] = "secret-test";
     process.env["EFI_PIX_KEY"] = "pix@example.com";
