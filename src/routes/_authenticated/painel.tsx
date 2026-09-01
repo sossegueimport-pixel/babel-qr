@@ -412,17 +412,11 @@ function PainelPage() {
                   <p className="text-sm text-warning-foreground">{checkout.data.message}</p>
                 ) : null}
                 {checkout.data?.success && checkout.data.pixCode ? (
-                  <div className="card-soft p-5">
-                    <h3 className="font-bold">Pix copia e cola</h3>
-                    <p className="mt-2 break-all text-xs text-muted-foreground">
-                      {checkout.data.pixCode}
-                    </p>
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      {paymentState.data?.state === "PAID"
-                        ? "Pagamento confirmado pelo provedor."
-                        : "Aguardando confirmação do provedor…"}
-                    </p>
-                  </div>
+                  <PixPayment
+                    code={checkout.data.pixCode}
+                    image={checkout.data.pixQrCodeImage}
+                    state={paymentState.data?.state ?? "PIX_AVAILABLE"}
+                  />
                 ) : null}
                 {checkout.isError ? (
                   <p className="text-sm text-destructive">{checkoutError(checkout.error)}</p>
