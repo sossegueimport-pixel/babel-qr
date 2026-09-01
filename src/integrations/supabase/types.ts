@@ -1165,6 +1165,7 @@ export type Database = {
           status: string
           support_request_id: string | null
           target_language: string
+          user_id: string | null
         }
         Insert: {
           attendant_user_id?: string | null
@@ -1181,6 +1182,7 @@ export type Database = {
           status?: string
           support_request_id?: string | null
           target_language: string
+          user_id?: string | null
         }
         Update: {
           attendant_user_id?: string | null
@@ -1197,6 +1199,7 @@ export type Database = {
           status?: string
           support_request_id?: string | null
           target_language?: string
+          user_id?: string | null
         }
         Relationships: [
           {
