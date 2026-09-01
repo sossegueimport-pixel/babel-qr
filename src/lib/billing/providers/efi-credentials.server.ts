@@ -16,10 +16,15 @@ export interface EfiConfig {
   webhookHmacSecret: string | null;
   baseUrl: string;
   appUrl: string;
+  /** Endpoint server-side que termina mTLS antes de falar com a API Pix. */
+  pixProxyUrl: string | null;
+  /** Token interno opcional entre o app e o proxy; nunca é exposto ao cliente. */
+  pixProxyToken: string | null;
   /** URL de notificação enviada à Efí em cada cobrança (registro automático). */
   webhookUrl: string;
   enforceIpAllowlist: boolean;
   source: "database" | "environment";
+
 }
 
 export interface EfiCredentialInput {
