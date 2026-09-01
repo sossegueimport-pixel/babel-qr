@@ -185,8 +185,11 @@ export const updateEfiSettings = createServerFn({ method: "POST" })
       environment: string;
       productionClientId?: string;
       productionClientSecret?: string;
+      productionCertificate?: string;
       homologationClientId?: string;
       homologationClientSecret?: string;
+      homologationCertificate?: string;
+
       pixKey?: string;
       webhookHmacSecret?: string;
       appUrl?: string;
