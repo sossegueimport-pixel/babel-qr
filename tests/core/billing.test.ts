@@ -101,6 +101,7 @@ describe("BillingService — contratos dos provedores", () => {
       amountCents: 500,
       correlationId: "correlation-1",
       returnUrl: "https://example.com/painel",
+      existingExternalId: "txid-test",
     });
 
     expect(fetchMock).toHaveBeenNthCalledWith(
