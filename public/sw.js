@@ -1,6 +1,6 @@
 /* TouristTalk service worker — instalação do PWA + cache leve do shell estático. */
-const CACHE = "touristtalk-shell-v1";
-const ASSETS = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "touristtalk-shell-v2";
+const ASSETS = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
