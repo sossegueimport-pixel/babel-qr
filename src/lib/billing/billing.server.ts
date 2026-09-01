@@ -199,6 +199,14 @@ export const BillingService = {
     let subscriptionId = openPayment?.subscription_id ?? null;
     let paymentId = openPayment?.id ?? null;
 
+    // Dados do Pix vêm sempre do provedor; o frontend apenas exibe o que
+    // ficou persistido aqui.
+    const pixFields = {
+      pix_payload: result.details?.["pixCopiaECola"] ?? null,
+      pix_qr_code_image: result.details?.["pixQrCodeImage"] ?? null,
+      pix_expires_at: result.details?.["pixExpiresAt"] ?? null,
+    };
+
     if (!paymentId) {
       const { data: subscription } = await db
         .from("merchant_subscriptions")
@@ -227,6 +235,7 @@ export const BillingService = {
           external_payment_id: result.externalId,
           checkout_url: result.checkoutUrl,
           correlation_id: correlationId,
+          ...pixFields,
         })
         .select("id")
         .single();
@@ -238,6 +247,7 @@ export const BillingService = {
           status: dbStatus,
           external_payment_id: result.externalId,
           checkout_url: result.checkoutUrl,
+          ...pixFields,
         })
         .eq("id", paymentId);
     }
