@@ -28,9 +28,9 @@ export interface CheckoutResult {
 /** Contrato comum. Adicionar novos PSPs = implementar esta interface. */
 export interface PaymentProvider {
   readonly id: string;
-  isConfigured(): boolean;
+  isConfigured(): boolean | Promise<boolean>;
   /** Ambiente configurado (homologation | production). */
-  environment?(): string;
+  environment?(): string | Promise<string>;
   createCheckout(req: CheckoutRequest): Promise<CheckoutResult>;
   verifyWebhook(
     rawBody: string,

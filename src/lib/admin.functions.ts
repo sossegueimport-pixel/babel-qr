@@ -84,7 +84,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       revenueByCurrency,
       estimatedFeesUsd: Number(feesUsdApprox.toFixed(2)),
       merchantsByCountry: byCountry,
-      providers: BillingService.providerStatus(),
+      providers: await BillingService.providerStatus(),
       auditLog: audit ?? [],
     };
   });
@@ -126,35 +126,42 @@ export const getDemoSettings = createServerFn({ method: "GET" })
 
 export const updateDemoSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: {
-    enabled: boolean;
-    maxSessionMinutes: number;
-    maxSessionsPerDevice: number;
-    maxSessionsPerIp: number;
-    maxMinutesPerDay: number;
-    maxConcurrentSessions: number;
-  }) => {
-    const num = (v: unknown, max: number) => {
-      const n = Math.floor(Number(v));
-      if (!Number.isFinite(n) || n <= 0 || n > max) throw new Error("Valor inválido para o limite.");
-      return n;
-    };
-    return {
-      enabled: Boolean(data?.enabled),
-      maxSessionMinutes: num(data?.maxSessionMinutes, 30),
-      maxSessionsPerDevice: num(data?.maxSessionsPerDevice, 50),
-      maxSessionsPerIp: num(data?.maxSessionsPerIp, 100),
-      maxMinutesPerDay: num(data?.maxMinutesPerDay, 600),
-      maxConcurrentSessions: num(data?.maxConcurrentSessions, 100),
-    };
-  })
+  .inputValidator(
+    (data: {
+      enabled: boolean;
+      maxSessionMinutes: number;
+      maxSessionsPerDevice: number;
+      maxSessionsPerIp: number;
+      maxMinutesPerDay: number;
+      maxConcurrentSessions: number;
+    }) => {
+      const num = (v: unknown, max: number) => {
+        const n = Math.floor(Number(v));
+        if (!Number.isFinite(n) || n <= 0 || n > max)
+          throw new Error("Valor inválido para o limite.");
+        return n;
+      };
+      return {
+        enabled: Boolean(data?.enabled),
+        maxSessionMinutes: num(data?.maxSessionMinutes, 30),
+        maxSessionsPerDevice: num(data?.maxSessionsPerDevice, 50),
+        maxSessionsPerIp: num(data?.maxSessionsPerIp, 100),
+        maxMinutesPerDay: num(data?.maxMinutesPerDay, 600),
+        maxConcurrentSessions: num(data?.maxConcurrentSessions, 100),
+      };
+    },
+  )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { demoLimitsToJson } = await import("./demo.server");
     await supabaseAdmin
       .from("admin_settings")
-      .upsert({ key: "demo_limits", value: demoLimitsToJson(data), updated_at: new Date().toISOString() });
+      .upsert({
+        key: "demo_limits",
+        value: demoLimitsToJson(data),
+        updated_at: new Date().toISOString(),
+      });
     await supabaseAdmin.from("audit_logs").insert({
       actor_user_id: context.userId,
       action: "demo_limits_updated",
@@ -163,3 +170,58 @@ export const updateDemoSettings = createServerFn({ method: "POST" })
     return data;
   });
 
+export const getEfiSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { getEfiConfigStatus } = await import("./billing/providers/efi-credentials.server");
+    return getEfiConfigStatus();
+  });
+
+export const updateEfiSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      environment: string;
+      productionClientId?: string;
+      productionClientSecret?: string;
+      homologationClientId?: string;
+      homologationClientSecret?: string;
+      pixKey?: string;
+      webhookHmacSecret?: string;
+      appUrl?: string;
+      enforceIpAllowlist?: boolean;
+    }) => {
+      const text = (v: unknown, max = 400) => {
+        const s = typeof v === "string" ? v.trim() : "";
+        if (!s) return null;
+        if (s.length > max) throw new Error("Valor muito longo.");
+        return s;
+      };
+      const environment = data?.environment === "homologation" ? "homologation" : "production";
+      const appUrl = text(data?.appUrl, 200);
+      if (appUrl && !/^https:\/\/[^\s]+$/.test(appUrl)) {
+        throw new Error("A URL da aplicação deve começar com https://");
+      }
+      const hmac = text(data?.webhookHmacSecret, 200);
+      if (hmac && hmac.length < 16) {
+        throw new Error("O segredo do webhook deve ter ao menos 16 caracteres.");
+      }
+      return {
+        environment: environment as "production" | "homologation",
+        productionClientId: text(data?.productionClientId),
+        productionClientSecret: text(data?.productionClientSecret),
+        homologationClientId: text(data?.homologationClientId),
+        homologationClientSecret: text(data?.homologationClientSecret),
+        pixKey: text(data?.pixKey, 200),
+        webhookHmacSecret: hmac,
+        appUrl,
+        enforceIpAllowlist: Boolean(data?.enforceIpAllowlist),
+      };
+    },
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { saveEfiConfig } = await import("./billing/providers/efi-credentials.server");
+    return saveEfiConfig(data, context.userId);
+  });

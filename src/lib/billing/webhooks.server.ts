@@ -41,15 +41,19 @@ function timingSafeEqualStr(a: string, b: string) {
  * HMAC na query string da URL cadastrada + allowlist de IP de origem.
  * Ambas são opcionais por configuração; quando o segredo existe, o HMAC é exigido.
  */
-function checkEfiRequestOrigin(request: Request): { ok: true } | { ok: false; reason: string } {
-  const secret = process.env["EFI_WEBHOOK_SECRET"];
+async function checkEfiRequestOrigin(
+  request: Request,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const { loadEfiConfig } = await import("./providers/efi-credentials.server");
+  const config = await loadEfiConfig();
+  const secret = config.webhookHmacSecret;
   if (secret) {
     const provided = new URL(request.url).searchParams.get("hmac") ?? "";
     if (!provided || !timingSafeEqualStr(secret, provided)) {
       return { ok: false, reason: "invalid_hmac" };
     }
   }
-  if (process.env["EFI_ENFORCE_IP_ALLOWLIST"] === "true") {
+  if (config.enforceIpAllowlist) {
     const ip = (
       request.headers.get("cf-connecting-ip") ??
       request.headers.get("x-forwarded-for") ??
@@ -71,7 +75,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
   const provider = PROVIDERS[providerId]!;
 
   if (providerId === "efi") {
-    const origin = checkEfiRequestOrigin(request);
+    const origin = await checkEfiRequestOrigin(request);
     if (!origin.ok) {
       logEvent("BILLING_ERROR", { correlationId, service: providerId, reason: origin.reason });
       return new Response(`invalid:${origin.reason}`, { status: 401 });
