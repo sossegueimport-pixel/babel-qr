@@ -54,7 +54,7 @@ async function readStored(): Promise<StoredEfi> {
       .select("config")
       .eq("provider", "efi")
       .maybeSingle();
-    const value = ((data?.config ?? {}) as StoredEfi) ?? {};
+    const value = (data?.config ?? {}) as StoredEfi;
     cache = { at: Date.now(), value };
     return value;
   } catch {
