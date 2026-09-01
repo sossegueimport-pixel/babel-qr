@@ -61,7 +61,7 @@ function deny(reason: TranslationDenyReason, metadata: Record<string, unknown>):
               : "TRANSLATION_ACCESS_DENIED";
   logEvent(event, metadata);
   if (reason === "rate_limited") throw new AppError("rate_limited");
-  if (reason === "entitlement" || reason === "credits") throw new AppError("payment_required");
+  if (reason === "entitlement" || reason === "credits") throw new AppError("forbidden");
   throw new AppError("forbidden");
 }
 
@@ -74,9 +74,9 @@ export async function getFeatureFlags(db: AnyClient) {
     .maybeSingle();
   const value = (data?.value ?? {}) as Record<string, unknown>;
   return {
-    TRANSLATION_ENABLED: value.TRANSLATION_ENABLED === true,
-    DEMO_ENABLED: value.DEMO_ENABLED === true,
-    OFFLINE_ENABLED: value.OFFLINE_ENABLED === true,
+    TRANSLATION_ENABLED: value["TRANSLATION_ENABLED"] === true,
+    DEMO_ENABLED: value["DEMO_ENABLED"] === true,
+    OFFLINE_ENABLED: value["OFFLINE_ENABLED"] === true,
   };
 }
 
