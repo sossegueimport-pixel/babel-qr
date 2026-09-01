@@ -49,6 +49,56 @@ function checkoutError(error: unknown) {
   return "Não foi possível iniciar o pagamento agora. Tente novamente.";
 }
 
+/** Exibição do Pix: QR Code, copia e cola e status vindo do servidor. */
+function PixPayment({
+  code,
+  image,
+  state,
+}: {
+  code: string;
+  image: string | null;
+  state: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const src = image
+    ? image.startsWith("data:")
+      ? image
+      : `data:image/png;base64,${image}`
+    : null;
+
+  return (
+    <div className="card-soft flex flex-col items-center gap-4 p-5 text-center">
+      <h3 className="font-bold">Pague com Pix</h3>
+      {src ? (
+        <img src={src} alt="QR Code Pix para pagamento do pacote" className="h-48 w-48" />
+      ) : null}
+      <div className="w-full">
+        <p className="text-sm font-medium">Pix copia e cola</p>
+        <p className="mt-2 break-all text-xs text-muted-foreground">{code}</p>
+        <button
+          type="button"
+          className="btn-base btn-secondary mt-3 w-full"
+          onClick={() => {
+            void navigator.clipboard.writeText(code).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            });
+          }}
+        >
+          {copied ? "CÓDIGO COPIADO" : "COPIAR CÓDIGO"}
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {state === "PAID"
+          ? "Pagamento confirmado. Seus minutos já foram creditados."
+          : state === "EXPIRED"
+            ? "Esta cobrança expirou. Gere um novo Pix para continuar."
+            : "Aguardando a confirmação do banco… esta tela atualiza sozinha."}
+      </p>
+    </div>
+  );
+}
+
 function PainelPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
