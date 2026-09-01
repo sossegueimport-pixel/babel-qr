@@ -86,11 +86,6 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
     return new Response(`invalid:${verified.reason}`, { status: 401 });
   }
 
-  if (!verified.ok) {
-    logEvent("BILLING_ERROR", { correlationId, service: providerId, reason: verified.reason });
-    return new Response(`invalid:${verified.reason}`, { status: 401 });
-  }
-
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const payloadHash = await sha256Hex(rawBody);
 
