@@ -107,36 +107,69 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
 
   try {
     const data = verified.data as Record<string, string | undefined>;
-    let externalId = providerId === "stripe" ? (data["id"] ?? null) : (data["txid"] ?? null);
+    const externalId = providerId === "stripe" ? (data["id"] ?? null) : (data["txid"] ?? null);
+    const eventAmount = Number(data["amountCents"]);
 
-    // API de Cobranças Efí: webhook traz token de notificação; resolvemos
-    // o charge_id pago consultando a própria Efí (server-side).
-    if (providerId === "efi" && data["notificationToken"] && provider.resolveNotification) {
-      externalId = await provider.resolveNotification(data["notificationToken"]);
-      if (!externalId) {
-        await supabaseAdmin
-          .from("webhook_events")
-          .update({ status: "processed", processed_at: new Date().toISOString() })
+    // Trilha granular por pagamento: um evento do provedor por linha.
+    const { data: paymentRow } = externalId
+      ? await supabaseAdmin
+          .from("payments")
+          .select("id, amount_cents, currency, correlation_id")
           .eq("provider", providerId)
-          .eq("external_event_id", verified.eventId);
-        return new Response("ok", { status: 200 });
-      }
-    }
+          .eq("external_payment_id", externalId)
+          .maybeSingle()
+      : { data: null };
 
-    if (PAID_EVENTS.has(verified.eventType)) {
+    await supabaseAdmin.from("payment_events").insert({
+      payment_id: paymentRow?.id ?? null,
+      provider: providerId,
+      external_event_id: verified.eventId,
+      event_type: verified.eventType,
+      external_transaction_id: data["endToEndId"] ?? externalId,
+      amount_cents: Number.isFinite(eventAmount) ? eventAmount : null,
+      currency: data["currency"] ?? null,
+      payload_hash: payloadHash,
+      correlation_id: paymentRow?.correlation_id ?? correlationId,
+      status: "received",
+    });
+
+    // O valor pago precisa bater com a cobrança; nunca creditar por evento divergente.
+    const amountMatches =
+      !paymentRow ||
+      !Number.isFinite(eventAmount) ||
+      eventAmount === (paymentRow.amount_cents as number);
+
+    if (PAID_EVENTS.has(verified.eventType) && amountMatches) {
       await BillingService.confirmPayment(supabaseAdmin, {
         provider: providerId,
         externalId,
+        // Preserva o correlation id da tentativa original quando existir.
+        correlationId: paymentRow?.correlation_id ?? correlationId,
+      });
+    } else if (PAID_EVENTS.has(verified.eventType)) {
+      logEvent("BILLING_ERROR", {
         correlationId,
+        service: providerId,
+        reason: "amount_mismatch",
+        chargeId: externalId ?? "",
       });
     } else if (FAILED_EVENTS.has(verified.eventType)) {
       await BillingService.markFailure(supabaseAdmin, {
         provider: providerId,
         externalId,
-        correlationId,
+        correlationId: paymentRow?.correlation_id ?? correlationId,
         status: verified.eventType.includes("deleted") ? "cancelled" : "failed",
       });
     }
+
+    await supabaseAdmin
+      .from("payment_events")
+      .update({
+        status: amountMatches ? "processed" : "rejected",
+        processed_at: new Date().toISOString(),
+      })
+      .eq("provider", providerId)
+      .eq("external_event_id", verified.eventId);
 
     await supabaseAdmin
       .from("webhook_events")
