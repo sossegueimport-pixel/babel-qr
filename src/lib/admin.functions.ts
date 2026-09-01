@@ -185,8 +185,11 @@ export const updateEfiSettings = createServerFn({ method: "POST" })
       environment: string;
       productionClientId?: string;
       productionClientSecret?: string;
+      productionCertificate?: string;
       homologationClientId?: string;
       homologationClientSecret?: string;
+      homologationCertificate?: string;
+
       pixKey?: string;
       webhookHmacSecret?: string;
       appUrl?: string;
@@ -211,13 +214,16 @@ export const updateEfiSettings = createServerFn({ method: "POST" })
         environment: environment as "production" | "homologation",
         productionClientId: text(data?.productionClientId),
         productionClientSecret: text(data?.productionClientSecret),
+        productionCertificate: text(data?.productionCertificate, 20000),
         homologationClientId: text(data?.homologationClientId),
         homologationClientSecret: text(data?.homologationClientSecret),
+        homologationCertificate: text(data?.homologationCertificate, 20000),
         pixKey: text(data?.pixKey, 200),
         webhookHmacSecret: hmac,
         appUrl,
         enforceIpAllowlist: Boolean(data?.enforceIpAllowlist),
       };
+
     },
   )
   .handler(async ({ data, context }) => {

@@ -60,25 +60,33 @@ describe("BillingService — roteamento de provedor", () => {
 });
 
 describe("BillingService — contratos dos provedores", () => {
-  it("gera Pix Efí pelo endpoint oficial de forma de pagamento", async () => {
+  it("gera Pix Efí pela API Pix oficial com cobrança e QR Code", async () => {
     // Sem cofre no banco: o provedor cai no fallback de ambiente.
     delete process.env["SUPABASE_SERVICE_ROLE_KEY"];
     process.env["EFI_CLIENT_ID"] = "client-test";
     process.env["EFI_CLIENT_SECRET"] = "secret-test";
     process.env["EFI_PIX_KEY"] = "pix@example.com";
+    process.env["EFI_PIX_PROXY_URL"] = "https://pix-proxy.example.com";
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ access_token: "token-test" }), { status: 200 }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ code: 200, data: { charge_id: 123 } }), { status: 200 }),
+        new Response(
+          JSON.stringify({
+            txid: "txid-test",
+            status: "ATIVA",
+            calendario: { expiracao: 1800 },
+            loc: { id: 123, location: "qrcps://pix.example/123" },
+          }),
+          { status: 201 },
+        ),
       )
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ code: 200, data: { pix: { pix_copia_e_cola: "000201-test" } } }),
-          { status: 200 },
-        ),
+        new Response(JSON.stringify({ qrcode: "000201-test", imagemQrcode: "base64-image" }), {
+          status: 200,
+        }),
       );
     globalThis.fetch = fetchMock;
 
@@ -93,31 +101,51 @@ describe("BillingService — contratos dos provedores", () => {
       amountCents: 500,
       correlationId: "correlation-1",
       returnUrl: "https://example.com/painel",
+      existingExternalId: "txid-test",
     });
 
     expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
-      "https://cobrancas.api.efipay.com.br/v1/charge/123/pay",
-      expect.objectContaining({ method: "POST" }),
+      2,
+      "https://pix-proxy.example.com/v2/cob/txid-test",
+      expect.objectContaining({ method: "PUT" }),
     );
-    const pixRequest = fetchMock.mock.calls[2]?.[1];
-    expect(JSON.parse(String(pixRequest?.body))).toEqual({
-      payment: { pix: {} },
+    const chargeRequest = fetchMock.mock.calls[1]?.[1];
+    expect(JSON.parse(String(chargeRequest?.body))).toEqual({
+      calendario: { expiracao: 1800 },
+      valor: { original: "5.00" },
+      chave: "pix@example.com",
+      solicitacaoPagador: "TouristTalk — Passe diário",
     });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      "https://pix-proxy.example.com/v2/loc/123/qrcode",
+      expect.objectContaining({}),
+    );
+    expect(result.externalId).toBe("txid-test");
     expect(result.details?.["pixCopiaECola"]).toBe("000201-test");
+    expect(result.details?.["pixQrCodeImage"]).toBe("base64-image");
   });
 
-  it("aceita callback oficial Efí e mantém a confirmação na consulta autenticada", async () => {
+  it("aceita o webhook oficial Pix com txid e valor", async () => {
     const verified = await efiProvider.verifyWebhook(
-      "notification=09027955-5e06-4ff0-a9c7-46b47b8f1b27",
-      new Headers({ "content-type": "application/x-www-form-urlencoded" }),
+      JSON.stringify({
+        pix: [
+          {
+            endToEndId: "E123",
+            txid: "txid-test",
+            valor: "5.00",
+            horario: "2026-09-01T17:30:00Z",
+          },
+        ],
+      }),
+      new Headers({ "content-type": "application/json" }),
     );
 
     expect(verified).toEqual({
       ok: true,
-      eventId: "09027955-5e06-4ff0-a9c7-46b47b8f1b27",
-      eventType: "charge.paid",
-      data: { notificationToken: "09027955-5e06-4ff0-a9c7-46b47b8f1b27" },
+      eventId: "E123",
+      eventType: "pix.received",
+      data: { txid: "txid-test", endToEndId: "E123", amountCents: "500", currency: "BRL" },
     });
   });
 

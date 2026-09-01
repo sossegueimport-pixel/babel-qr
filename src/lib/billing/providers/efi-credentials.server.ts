@@ -11,34 +11,51 @@ export interface EfiConfig {
   clientId: string | null;
   clientSecret: string | null;
   pixKey: string | null;
+  /** Certificado mTLS (PEM contendo certificado + chave privada), exigido pela API Pix. */
+  certificatePem: string | null;
   webhookHmacSecret: string | null;
   baseUrl: string;
   appUrl: string;
+  /** Endpoint server-side que termina mTLS antes de falar com a API Pix. */
+  pixProxyUrl: string | null;
+  /** Token interno opcional entre o app e o proxy; nunca é exposto ao cliente. */
+  pixProxyToken: string | null;
   /** URL de notificação enviada à Efí em cada cobrança (registro automático). */
   webhookUrl: string;
   enforceIpAllowlist: boolean;
   source: "database" | "environment";
+
 }
 
 export interface EfiCredentialInput {
   environment: "production" | "homologation";
   productionClientId: string | null;
   productionClientSecret: string | null;
+  productionCertificate: string | null;
   homologationClientId: string | null;
   homologationClientSecret: string | null;
+  homologationCertificate: string | null;
   pixKey: string | null;
   webhookHmacSecret: string | null;
   appUrl: string | null;
   enforceIpAllowlist: boolean;
 }
 
-type StoredEfi = Partial<Record<keyof EfiCredentialInput, unknown>>;
+type StoredEfi = Partial<Record<keyof EfiCredentialInput, unknown>> & {
+  pixProxyUrl?: unknown;
+  pixProxyToken?: unknown;
+};
 
-const PRODUCTION_BASE = "https://cobrancas.api.efipay.com.br";
-const HOMOLOGATION_BASE = "https://cobrancas-h.api.efipay.com.br";
+/**
+ * API Pix da Efí — único caminho de cobrança brasileiro do TouristTalk.
+ * A API de Cobranças (cobrancas.api.efipay.com.br) NÃO deve ser usada aqui.
+ */
+const PRODUCTION_BASE = "https://pix.api.efipay.com.br";
+const HOMOLOGATION_BASE = "https://pix-h.api.efipay.com.br";
 const CACHE_MS = 30_000;
 
 let cache: { at: number; value: StoredEfi } | null = null;
+
 
 /** Invalida o cache após uma gravação no painel. */
 export function invalidateEfiConfigCache() {
@@ -92,14 +109,24 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
       ? {
           clientId: str(stored.productionClientId),
           clientSecret: str(stored.productionClientSecret),
+          certificate: str(stored.productionCertificate),
         }
       : {
           clientId: str(stored.homologationClientId),
           clientSecret: str(stored.homologationClientSecret),
+          certificate: str(stored.homologationCertificate),
         };
 
   const clientId = fromDb.clientId ?? str(process.env["EFI_CLIENT_ID"]);
   const clientSecret = fromDb.clientSecret ?? str(process.env["EFI_CLIENT_SECRET"]);
+  const certificatePem =
+    fromDb.certificate ??
+    str(
+      envName === "production"
+        ? process.env["EFI_CERTIFICATE_PROD"]
+        : process.env["EFI_CERTIFICATE_HML"],
+    ) ??
+    str(process.env["EFI_CERTIFICATE"]);
   const pixKey = str(stored.pixKey) ?? str(process.env["EFI_PIX_KEY"]);
   const webhookHmacSecret =
     str(stored.webhookHmacSecret) ??
@@ -110,15 +137,21 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
   const baseUrl =
     str(process.env["EFI_BASE_URL"]) ??
     (envName === "production" ? PRODUCTION_BASE : HOMOLOGATION_BASE);
+  // O certificado mTLS fica no proxy dedicado; o Worker só conhece seu endpoint.
+  const pixProxyUrl = str(stored.pixProxyUrl) ?? str(process.env["EFI_PIX_PROXY_URL"]);
+  const pixProxyToken = str(process.env["EFI_PIX_PROXY_TOKEN"]);
 
   return {
     environment: envName,
     clientId,
     clientSecret,
     pixKey,
+    certificatePem,
     webhookHmacSecret,
     baseUrl,
     appUrl,
+    pixProxyUrl,
+    pixProxyToken,
     webhookUrl:
       str(process.env["EFI_NOTIFICATION_URL"]) ?? buildWebhookUrl(appUrl, webhookHmacSecret),
     enforceIpAllowlist:
@@ -128,6 +161,7 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
     source: fromDb.clientId ? "database" : "environment",
   };
 }
+
 
 function mask(value: string | null) {
   if (!value) return null;

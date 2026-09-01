@@ -3,32 +3,38 @@ import { loadEfiConfig } from "./efi-credentials.server";
 import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
 
 /**
- * Efí Bank — cobrança Pix dos comerciantes brasileiros.
+ * Efí — único provider brasileiro do TouristTalk.
  *
- * Usa a API de Cobranças (cobrancas.api.efipay.com.br), que aceita OAuth2
- * client_credentials sem certificado mTLS (a API Pix nativa /v2/cob exigiria
- * certificado, incompatível com o runtime serverless).
+ * Este módulo implementa exclusivamente a API Pix nativa. O proxy mTLS é
+ * obrigatório porque o runtime da aplicação não consegue apresentar certificado
+ * cliente na conexão TLS. O proxy deve encaminhar as requisições para a Efí e
+ * manter o certificado/chave privada fora da aplicação e do navegador.
  *
- * Fluxo em etapas separadas e observáveis:
- *   createCharge()    → POST /v1/charge          (cria a cobrança)
- *   createPixCharge() → POST /v1/charge/:id/pay  (associa Pix à cobrança)
- *   getPixQrCode()    → extrai copia-e-cola/imagem da resposta acima
- *   getChargeStatus() → GET  /v1/charge/:id      (consulta status real)
- *   verifyWebhook()/resolveNotification() → confirmação assíncrona
- *
- * Credenciais vêm do cofre no banco (painel Admin) com fallback para as
- * variáveis de ambiente; nunca atravessam o boundary de resposta.
+ * Fluxo: POST /oauth/token → PUT /v2/cob/{txid} → GET /v2/loc/{id}/qrcode.
  */
 
-function parseProviderResponse(raw: string) {
+type ProviderObject = Record<string, unknown>;
+
+type PixCharge = {
+  txid?: string;
+  status?: string;
+  calendario?: { expiracao?: number; criacao?: string };
+  valor?: { original?: string; modalidadeAlteracao?: number };
+  chave?: string;
+  loc?: { id?: number; location?: string; tipoCob?: string };
+  location?: string;
+};
+
+function parseProviderResponse(raw: string): ProviderObject {
   try {
-    return JSON.parse(raw) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as ProviderObject) : {};
   } catch {
     return raw ? { message: raw.slice(0, 240) } : {};
   }
 }
 
-function failure(operation: string, status: number, raw: string, chargeId: string | null = null) {
+function failure(operation: string, status: number, raw: string, externalId: string | null = null) {
   const described = describeProviderPayload(parseProviderResponse(raw));
   return new ProviderApiError({
     provider: "efi",
@@ -37,152 +43,147 @@ function failure(operation: string, status: number, raw: string, chargeId: strin
     code: described.code,
     title: described.title,
     detail: described.detail,
-    chargeId,
+    chargeId: externalId,
     providerCorrelationId: described.correlationId,
   });
 }
 
+function trimBase(value: string) {
+  return value.replace(/\/+$/, "");
+}
+
+async function pixFetch(path: string, init: RequestInit = {}) {
+  const config = await loadEfiConfig();
+  if (!config.pixProxyUrl) {
+    throw failure(
+      "pix_proxy",
+      503,
+      JSON.stringify({
+        code: "pix_proxy_not_configured",
+        message: "O proxy mTLS da API Pix não está configurado.",
+      }),
+    );
+  }
+
+  const headers = new Headers(init.headers);
+  if (config.pixProxyToken) headers.set("x-touristtalk-proxy-token", config.pixProxyToken);
+  return fetch(`${trimBase(config.pixProxyUrl)}${path}`, { ...init, headers });
+}
+
 async function getAccessToken(): Promise<string> {
   const c = await loadEfiConfig();
-  const res = await fetch(`${c.baseUrl}/v1/authorize`, {
+  if (!c.clientId || !c.clientSecret) {
+    throw failure(
+      "authorize",
+      503,
+      JSON.stringify({ code: "efi_credentials_not_configured", message: "Credenciais ausentes." }),
+    );
+  }
+
+  const res = await pixFetch("/oauth/token", {
     method: "POST",
     headers: {
       Authorization: `Basic ${btoa(`${c.clientId}:${c.clientSecret}`)}`,
-      "Content-Type": "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: JSON.stringify({ grant_type: "client_credentials" }),
+    body: "grant_type=client_credentials",
   });
   const raw = await res.text();
-  let token: string | undefined;
-  try {
-    token = (JSON.parse(raw) as { access_token?: string }).access_token;
-  } catch {
-    /* resposta não-JSON (ex.: "unauthorized") */
-  }
-  if (!res.ok || !token) throw failure("authorize", res.status, raw);
-  return token;
+  const parsed = parseProviderResponse(raw) as { access_token?: string };
+  if (!res.ok || !parsed.access_token) throw failure("authorize", res.status, raw);
+  return parsed.access_token;
 }
 
-type PixData = {
-  qrcode?: string;
-  imagem_qrcode?: string;
-  qr_code?: string;
-  qr_code_image?: string;
-  pix_copia_e_cola?: string;
-  link?: string;
-  pix?: {
-    qrcode?: string;
-    qrcode_image?: string;
-    imagem_qrcode?: string;
-    pix_copia_e_cola?: string;
-  };
-};
-
-/** Extrai copia-e-cola e imagem do payload de Pix, independente do formato. */
-export function getPixQrCode(data: PixData | undefined): {
-  code: string | null;
-  image: string | null;
-} {
-  const code =
-    data?.pix_copia_e_cola ??
-    data?.qrcode ??
-    data?.qr_code ??
-    data?.pix?.pix_copia_e_cola ??
-    data?.pix?.qrcode ??
-    null;
-  const image =
-    data?.imagem_qrcode ??
-    data?.qr_code_image ??
-    data?.pix?.imagem_qrcode ??
-    data?.pix?.qrcode_image ??
-    null;
-  return { code, image };
+function randomTxid() {
+  return crypto.randomUUID().replaceAll("-", "").slice(0, 32);
 }
 
-/** Etapa 1 — cria a cobrança na Efí e devolve o charge_id. */
-export async function createCharge(
+function amountString(amountCents: number) {
+  return (Math.max(0, Math.floor(amountCents)) / 100).toFixed(2);
+}
+
+/** Cria uma cobrança imediata Pix com txid do recebedor. */
+export async function createPixCharge(
   token: string,
-  req: { planName: string; amountCents: number; correlationId: string },
-): Promise<string> {
+  req: { txid: string; amountCents: number; planName: string },
+): Promise<PixCharge> {
   const c = await loadEfiConfig();
-  const res = await fetch(`${c.baseUrl}/v1/charge`, {
-    method: "POST",
+  if (!c.pixKey) {
+    throw failure(
+      "pix_generation",
+      503,
+      JSON.stringify({ code: "efi_pix_key_not_configured", message: "Chave Pix ausente." }),
+      req.txid,
+    );
+  }
+
+  const res = await pixFetch(`/v2/cob/${encodeURIComponent(req.txid)}`, {
+    method: "PUT",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      items: [
-        { name: `TouristTalk ${req.planName}`.slice(0, 255), value: req.amountCents, amount: 1 },
-      ],
-      metadata: { custom_id: req.correlationId, notification_url: c.webhookUrl },
+      calendario: { expiracao: 1800 },
+      valor: { original: amountString(req.amountCents) },
+      chave: c.pixKey,
+      solicitacaoPagador: `TouristTalk — ${req.planName}`.slice(0, 140),
     }),
   });
   const raw = await res.text();
-  const parsed = parseProviderResponse(raw) as { code?: number; data?: { charge_id?: number } };
-  if (!res.ok || parsed.code !== 200 || !parsed.data?.charge_id) {
-    throw failure("charge_creation", res.status, raw);
+  const parsed = parseProviderResponse(raw) as PixCharge;
+  if (!res.ok || !parsed.txid || !parsed.loc?.id) {
+    throw failure("pix_generation", res.status, raw, req.txid);
   }
-  return String(parsed.data.charge_id);
+  return parsed;
 }
 
-/** Etapa 2 — associa o Pix a uma cobrança JÁ existente (não cria outra cobrança). */
-export async function createPixCharge(
+/** Obtém o payload copia-e-cola e a imagem do QR pela location oficial. */
+export async function getPixQrCode(
   token: string,
-  chargeId: string,
+  locationId: number,
+  txid: string,
 ): Promise<{ code: string; image: string | null }> {
-  const c = await loadEfiConfig();
-  // A chave é opcional (a Efí usa a chave padrão da conta); algumas contas
-  // recusam o campo "chave". Tentamos sem e, se falhar, com a chave.
-  const bodies: Array<Record<string, unknown>> = [
-    { payment: { pix: {} } },
-    ...(c.pixKey ? [{ payment: { pix: { chave: c.pixKey } } }] : []),
-  ];
-
-  let lastStatus = 0;
-  let lastRaw = "";
-  for (const body of bodies) {
-    const res = await fetch(`${c.baseUrl}/v1/charge/${chargeId}/pay`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const raw = await res.text();
-    const parsed = parseProviderResponse(raw) as { code?: number; data?: PixData };
-    const pix = getPixQrCode(parsed.data);
-    if (res.ok && parsed.code === 200 && pix.code) return { code: pix.code, image: pix.image };
-    lastStatus = res.status;
-    lastRaw = raw;
-  }
-  throw failure("pix_generation", lastStatus, lastRaw, chargeId);
-}
-
-/** Etapa 4 — consulta o status real da cobrança na Efí. */
-export async function getChargeStatus(chargeId: string): Promise<string | null> {
-  const c = await loadEfiConfig();
-  const token = await getAccessToken();
-  const res = await fetch(`${c.baseUrl}/v1/charge/${chargeId}`, {
+  const res = await pixFetch(`/v2/loc/${encodeURIComponent(String(locationId))}/qrcode`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const raw = await res.text();
   const parsed = parseProviderResponse(raw) as {
-    code?: number;
-    data?: { status?: string };
+    qrcode?: string;
+    imagemQrcode?: string;
   };
-  if (!res.ok || parsed.code !== 200) return null;
-  return parsed.data?.status ?? null;
+  if (!res.ok || !parsed.qrcode) throw failure("pix_qr_code", res.status, raw, txid);
+  return { code: parsed.qrcode, image: parsed.imagemQrcode ?? null };
 }
 
-function parseNotificationBody(rawBody: string): {
-  notification?: string;
-  pix?: Array<{ txid?: string; endToEndId?: string }>;
+export async function getChargeStatus(txid: string): Promise<string | null> {
+  const token = await getAccessToken();
+  const res = await pixFetch(`/v2/cob/${encodeURIComponent(txid)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const raw = await res.text();
+  if (!res.ok) return null;
+  return (parseProviderResponse(raw) as PixCharge).status ?? null;
+}
+
+function parsePixWebhook(rawBody: string): {
+  txid: string | null;
+  eventId: string | null;
+  amountCents: number | null;
+  endToEndId: string | null;
 } {
   try {
-    return JSON.parse(rawBody) as {
-      notification?: string;
-      pix?: Array<{ txid?: string; endToEndId?: string }>;
+    const parsed = JSON.parse(rawBody) as { pix?: Array<Record<string, unknown>> };
+    const pix = parsed.pix?.[0];
+    const txid = typeof pix?.["txid"] === "string" ? pix["txid"] : null;
+    const endToEndId =
+      typeof pix?.["endToEndId"] === "string" ? pix["endToEndId"] : null;
+    const value = typeof pix?.["valor"] === "string" ? Number(pix["valor"]) : NaN;
+    return {
+      txid,
+      endToEndId,
+      eventId: endToEndId ?? txid,
+      amountCents: Number.isFinite(value) ? Math.round(value * 100) : null,
     };
   } catch {
-    const form = new URLSearchParams(rawBody);
-    const notification = form.get("notification");
-    return notification ? { notification } : {};
+    return { txid: null, eventId: null, amountCents: null, endToEndId: null };
   }
 }
 
@@ -191,7 +192,7 @@ export const efiProvider: PaymentProvider = {
 
   async isConfigured() {
     const c = await loadEfiConfig();
-    return Boolean(c.clientId && c.clientSecret);
+    return Boolean(c.clientId && c.clientSecret && c.pixKey && c.pixProxyUrl);
   },
 
   async environment() {
@@ -204,97 +205,53 @@ export const efiProvider: PaymentProvider = {
         checkoutUrl: null,
         externalId: null,
         status: "requires_configuration",
-        message: "Cobrança via Pix ainda não está habilitada nesta instalação.",
+        message: "O Pix via Efí ainda não está habilitado nesta instalação.",
       };
     }
 
     const token = await getAccessToken();
-
-    // Idempotência: reaproveita a cobrança já criada para esta tentativa,
-    // em vez de gerar 1056601594, 1056601595, ... a cada novo clique.
-    const chargeId =
-      req.existingExternalId ??
-      (await createCharge(token, {
-        planName: req.planName,
-        amountCents: req.amountCents,
-        correlationId: req.correlationId,
-      }));
-
-    const pix = await createPixCharge(token, chargeId);
+    const txid = req.existingExternalId ?? randomTxid();
+    const charge = await createPixCharge(token, {
+      txid,
+      amountCents: req.amountCents,
+      planName: req.planName,
+    });
+    const locationId = charge.loc?.id;
+    if (!locationId) throw failure("pix_qr_code", 502, "Location ausente na resposta da Efí", txid);
+    const qr = await getPixQrCode(token, locationId, txid);
+    const expiration = charge.calendario?.expiracao ?? 1800;
+    const createdAt = charge.calendario?.criacao ? Date.parse(charge.calendario.criacao) : Date.now();
 
     return {
       checkoutUrl: null,
-      externalId: chargeId,
+      externalId: charge.txid ?? txid,
       details: {
-        pixCopiaECola: pix.code,
-        ...(pix.image ? { pixQrCodeImage: pix.image } : {}),
+        pixCopiaECola: qr.code,
+        ...(qr.image ? { pixQrCodeImage: qr.image } : {}),
+        pixExpiresAt: new Date(createdAt + expiration * 1000).toISOString(),
+        pixLocation: charge.loc?.location ?? charge.location ?? "",
       },
       status: "pending",
     };
   },
 
-  async verifyWebhook(rawBody, headers) {
-    const secret = (await loadEfiConfig()).webhookHmacSecret;
-    const provided = headers.get("x-efi-signature") ?? headers.get("x-webhook-token") ?? "";
-    if (provided) {
-      if (!secret || provided.length !== secret.length)
-        return { ok: false, reason: "invalid_signature" };
-      let diff = 0;
-      for (let i = 0; i < secret.length; i += 1)
-        diff |= secret.charCodeAt(i) ^ provided.charCodeAt(i);
-      if (diff !== 0) return { ok: false, reason: "invalid_signature" };
-    }
-
-    // API de Cobranças envia { notification: "<token>" } — a confirmação do
-    // pagamento é consultada com OAuth na própria Efí, que autentica o evento.
-    const body = parseNotificationBody(rawBody);
-    if (body.notification && /^[a-zA-Z0-9-]{12,120}$/.test(body.notification)) {
-      return {
-        ok: true,
-        eventId: body.notification,
-        eventType: "charge.paid",
-        data: { notificationToken: body.notification },
-      };
-    }
-    const pix = body.pix?.[0];
-    if (!pix?.txid) return { ok: false, reason: "unsupported_payload" };
+  async verifyWebhook(rawBody, _headers) {
+    const pix = parsePixWebhook(rawBody);
+    if (!pix.txid || !pix.eventId) return { ok: false, reason: "unsupported_payload" };
     return {
       ok: true,
-      eventId: pix.endToEndId ?? pix.txid,
+      eventId: pix.eventId,
       eventType: "pix.received",
-      data: { txid: pix.txid },
+      data: {
+        txid: pix.txid,
+        endToEndId: pix.endToEndId ?? "",
+        amountCents: pix.amountCents === null ? "" : String(pix.amountCents),
+        currency: "BRL",
+      },
     };
   },
 
-  /** Resolve o token de notificação da API de Cobranças em charge_id pago. */
-  async resolveNotification(notificationToken: string) {
-    const token = await getAccessToken();
-    const c = await loadEfiConfig();
-    const res = await fetch(`${c.baseUrl}/v1/notification/${notificationToken}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const json = (await res.json()) as {
-      code?: number;
-      data?: Array<{
-        type?: string;
-        identifiers?: { charge_id?: number };
-        status?: { current?: string };
-      }>;
-    };
-    if (!res.ok || json.code !== 200) return null;
-    for (const item of json.data ?? []) {
-      if (
-        item.type === "charge" &&
-        item.identifiers?.charge_id &&
-        item.status?.current === "paid"
-      ) {
-        return String(item.identifiers.charge_id);
-      }
-    }
-    return null;
-  },
-
-  async fetchStatus(externalId: string) {
+  async fetchStatus(externalId) {
     return getChargeStatus(externalId);
   },
 };
