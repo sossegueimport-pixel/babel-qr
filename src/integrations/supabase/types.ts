@@ -744,6 +744,65 @@ export type Database = {
           },
         ]
       }
+      payment_events: {
+        Row: {
+          amount_cents: number | null
+          correlation_id: string | null
+          currency: string | null
+          error_message: string | null
+          event_type: string
+          external_event_id: string
+          external_transaction_id: string | null
+          id: string
+          payload_hash: string | null
+          payment_id: string | null
+          processed_at: string | null
+          provider: string
+          received_at: string
+          status: string
+        }
+        Insert: {
+          amount_cents?: number | null
+          correlation_id?: string | null
+          currency?: string | null
+          error_message?: string | null
+          event_type: string
+          external_event_id: string
+          external_transaction_id?: string | null
+          id?: string
+          payload_hash?: string | null
+          payment_id?: string | null
+          processed_at?: string | null
+          provider: string
+          received_at?: string
+          status?: string
+        }
+        Update: {
+          amount_cents?: number | null
+          correlation_id?: string | null
+          currency?: string | null
+          error_message?: string | null
+          event_type?: string
+          external_event_id?: string
+          external_transaction_id?: string | null
+          id?: string
+          payload_hash?: string | null
+          payment_id?: string | null
+          processed_at?: string | null
+          provider?: string
+          received_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount_cents: number
@@ -757,6 +816,11 @@ export type Database = {
           merchant_id: string
           order_id: string | null
           paid_at: string | null
+          payment_token_hash: string | null
+          payment_token_hint: string | null
+          pix_expires_at: string | null
+          pix_payload: string | null
+          pix_qr_code_image: string | null
           provider: string
           status: string
           subscription_id: string | null
@@ -774,6 +838,11 @@ export type Database = {
           merchant_id: string
           order_id?: string | null
           paid_at?: string | null
+          payment_token_hash?: string | null
+          payment_token_hint?: string | null
+          pix_expires_at?: string | null
+          pix_payload?: string | null
+          pix_qr_code_image?: string | null
           provider: string
           status?: string
           subscription_id?: string | null
@@ -791,6 +860,11 @@ export type Database = {
           merchant_id?: string
           order_id?: string | null
           paid_at?: string | null
+          payment_token_hash?: string | null
+          payment_token_hint?: string | null
+          pix_expires_at?: string | null
+          pix_payload?: string | null
+          pix_qr_code_image?: string | null
           provider?: string
           status?: string
           subscription_id?: string | null
