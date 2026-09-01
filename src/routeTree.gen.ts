@@ -34,6 +34,7 @@ import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TransporteRouteImport } from './routes/transporte'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated.app'
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
@@ -43,6 +44,7 @@ import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated.app.index'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
 import { Route as ApiPublicWebhooksEfiSplatRouteImport } from './routes/api/public/webhooks/efi.$'
@@ -171,6 +173,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAtendimentoRoute =
   AuthenticatedAtendimentoRouteImport.update({
     id: '/atendimento',
@@ -217,6 +224,11 @@ const TSlugRoute = TSlugRouteImport.update({
   path: '/t/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const ApiPublicWebhooksEfiRoute = ApiPublicWebhooksEfiRouteImport.update({
   id: '/api/public/webhooks/efi',
   path: '/api/public/webhooks/efi',
@@ -259,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/app': typeof AuthenticatedAppRouteWithChildren
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/painel': typeof AuthenticatedPainelRoute
@@ -268,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
   '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
@@ -306,6 +320,7 @@ export interface FileRoutesByTo {
   '/t/$slug': typeof TSlugRoute
   '/convite': typeof ConviteIndexRoute
   '/demo': typeof DemoIndexRoute
+  '/app': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
   '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
@@ -337,6 +352,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
@@ -346,6 +362,7 @@ export interface FileRoutesById {
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
   '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
@@ -377,6 +394,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/transporte'
     | '/admin'
+    | '/app'
     | '/atendimento'
     | '/inicio'
     | '/painel'
@@ -386,6 +404,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/convite/'
     | '/demo/'
+    | '/app/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
     | '/api/public/webhooks/efi/$'
@@ -424,6 +443,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/convite'
     | '/demo'
+    | '/app'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
     | '/api/public/webhooks/efi/$'
@@ -454,6 +474,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/transporte'
     | '/_authenticated/admin'
+    | '/_authenticated/app'
     | '/_authenticated/atendimento'
     | '/_authenticated/inicio'
     | '/_authenticated/painel'
@@ -463,6 +484,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/convite/'
     | '/demo/'
+    | '/_authenticated/app/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
     | '/api/public/webhooks/efi/$'
@@ -680,6 +702,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/app': {
+      id: '/_authenticated/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/atendimento': {
       id: '/_authenticated/atendimento'
       path: '/atendimento'
@@ -743,6 +772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/api/public/webhooks/efi': {
       id: '/api/public/webhooks/efi'
       path: '/api/public/webhooks/efi'
@@ -767,8 +803,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+}
+
+const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+}
+
+const AuthenticatedAppRouteWithChildren =
+  AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
   AuthenticatedAtendimentoRoute: typeof AuthenticatedAtendimentoRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
@@ -776,6 +824,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
   AuthenticatedAtendimentoRoute: AuthenticatedAtendimentoRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,

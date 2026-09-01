@@ -5,6 +5,7 @@ import { ProviderApiError } from "./providers/efi-errors";
 import { stripeProvider } from "./providers/stripe.server";
 import type { PaymentProvider } from "./providers/types";
 import { logEvent } from "../logging";
+import { openOrder, attachPayment, markOrderPaid, markOrderStatus } from "../core/orders/orders.server";
 
 type AnyClient = { from: (t: string) => any };
 
@@ -241,6 +242,29 @@ export const BillingService = {
         .eq("id", paymentId);
     }
 
+    // Pedido é a raiz comercial: o crédito de minutos nasce dele, nunca do
+    // clique do usuário. Idempotente na mesma janela de tentativa.
+    let orderId: string | null = null;
+    if (args.actorUserId) {
+      const order = await openOrder(db, {
+        userId: args.actorUserId,
+        merchantId: args.merchant.id,
+        mode: "merchant",
+        planId: planRow?.id ?? null,
+        planCode: plan.code,
+        provider: provider.id,
+        country: args.merchant.country,
+        currency: plan.currency,
+        amountCents: plan.amountCents,
+        minutes: plan.kind === "pass" ? plan.dailyMinutes : plan.monthlyMinutes,
+        validityHours: plan.durationHours ?? 30 * 24,
+        offlineAllowed: true,
+        correlationId,
+      });
+      orderId = order.id;
+      await attachPayment(db, order.id, paymentId);
+    }
+
     logEvent("PAYMENT_ATTEMPT_RESULT", {
       paymentAttemptId,
       correlationId,
@@ -262,6 +286,7 @@ export const BillingService = {
       correlationId,
       paymentAttemptId,
       paymentId,
+      orderId,
       chargeId: result.externalId,
       state: fromDbStatus(dbStatus),
     };
@@ -375,6 +400,9 @@ export const BillingService = {
     }
 
     await db.from("merchants").update({ billing_status: "active" }).eq("id", payment.merchant_id);
+
+    // Único ponto onde minutos entram na carteira.
+    await markOrderPaid(db, { paymentId: payment.id, correlationId: args.correlationId });
     await db.from("audit_logs").insert({
       merchant_id: payment.merchant_id,
       action: "PAYMENT_CONFIRMED",
@@ -390,11 +418,21 @@ export const BillingService = {
     args: { provider: string; externalId: string | null; correlationId: string; status: string },
   ) {
     if (!args.externalId) return;
+    const { data: payment } = await db
+      .from("payments")
+      .select("id")
+      .eq("provider", args.provider)
+      .eq("external_payment_id", args.externalId)
+      .maybeSingle();
     await db
       .from("payments")
       .update({ status: args.status })
       .eq("provider", args.provider)
       .eq("external_payment_id", args.externalId);
+    await markOrderStatus(db, {
+      paymentId: payment?.id ?? null,
+      status: args.status === "cancelled" ? "CANCELLED" : "FAILED",
+    });
     await db.from("audit_logs").insert({
       action: "PAYMENT_FAILED",
       correlation_id: args.correlationId,
