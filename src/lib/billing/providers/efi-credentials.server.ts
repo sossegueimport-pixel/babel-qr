@@ -11,6 +11,8 @@ export interface EfiConfig {
   clientId: string | null;
   clientSecret: string | null;
   pixKey: string | null;
+  /** Certificado mTLS (PEM contendo certificado + chave privada), exigido pela API Pix. */
+  certificatePem: string | null;
   webhookHmacSecret: string | null;
   baseUrl: string;
   appUrl: string;
@@ -24,8 +26,10 @@ export interface EfiCredentialInput {
   environment: "production" | "homologation";
   productionClientId: string | null;
   productionClientSecret: string | null;
+  productionCertificate: string | null;
   homologationClientId: string | null;
   homologationClientSecret: string | null;
+  homologationCertificate: string | null;
   pixKey: string | null;
   webhookHmacSecret: string | null;
   appUrl: string | null;
@@ -34,11 +38,16 @@ export interface EfiCredentialInput {
 
 type StoredEfi = Partial<Record<keyof EfiCredentialInput, unknown>>;
 
-const PRODUCTION_BASE = "https://cobrancas.api.efipay.com.br";
-const HOMOLOGATION_BASE = "https://cobrancas-h.api.efipay.com.br";
+/**
+ * API Pix da Efí — único caminho de cobrança brasileiro do TouristTalk.
+ * A API de Cobranças (cobrancas.api.efipay.com.br) NÃO deve ser usada aqui.
+ */
+const PRODUCTION_BASE = "https://pix.api.efipay.com.br";
+const HOMOLOGATION_BASE = "https://pix-h.api.efipay.com.br";
 const CACHE_MS = 30_000;
 
 let cache: { at: number; value: StoredEfi } | null = null;
+
 
 /** Invalida o cache após uma gravação no painel. */
 export function invalidateEfiConfigCache() {
