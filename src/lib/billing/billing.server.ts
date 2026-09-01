@@ -402,10 +402,10 @@ export const BillingService = {
     });
   },
 
-  providerStatus() {
+  async providerStatus() {
     return {
-      efi: efiProvider.isConfigured(),
-      stripe: stripeProvider.isConfigured(),
+      efi: await efiProvider.isConfigured(),
+      stripe: await stripeProvider.isConfigured(),
     };
   },
 };

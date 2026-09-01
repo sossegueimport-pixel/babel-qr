@@ -84,7 +84,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       revenueByCurrency,
       estimatedFeesUsd: Number(feesUsdApprox.toFixed(2)),
       merchantsByCountry: byCountry,
-      providers: BillingService.providerStatus(),
+      providers: await BillingService.providerStatus(),
       auditLog: audit ?? [],
     };
   });

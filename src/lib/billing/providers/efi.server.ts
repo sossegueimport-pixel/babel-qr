@@ -1,4 +1,5 @@
 import { describeProviderPayload, ProviderApiError } from "./efi-errors";
+import { loadEfiConfig } from "./efi-credentials.server";
 import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
 
 /**
@@ -18,17 +19,6 @@ import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
  * Credenciais ficam apenas em variáveis de ambiente do servidor e nunca
  * atravessam o boundary de resposta.
  */
-function credentials() {
-  const appUrl = process.env["NEXT_PUBLIC_APP_URL"] ?? "https://touristtalk.com.br";
-  return {
-    clientId: process.env["EFI_CLIENT_ID"],
-    clientSecret: process.env["EFI_CLIENT_SECRET"],
-    pixKey: process.env["EFI_PIX_KEY"],
-    baseUrl: process.env["EFI_BASE_URL"] ?? "https://cobrancas.api.efipay.com.br",
-    environment: process.env["EFI_ENVIRONMENT"] ?? "production",
-    webhookUrl: process.env["EFI_NOTIFICATION_URL"] ?? `${appUrl}/api/public/webhooks/efi`,
-  };
-}
 
 function parseProviderResponse(raw: string) {
   try {
@@ -53,7 +43,7 @@ function failure(operation: string, status: number, raw: string, chargeId: strin
 }
 
 async function getAccessToken(): Promise<string> {
-  const c = credentials();
+  const c = await loadEfiConfig();
   const res = await fetch(`${c.baseUrl}/v1/authorize`, {
     method: "POST",
     headers: {
@@ -114,7 +104,7 @@ export async function createCharge(
   token: string,
   req: { planName: string; amountCents: number; correlationId: string },
 ): Promise<string> {
-  const c = credentials();
+  const c = await loadEfiConfig();
   const res = await fetch(`${c.baseUrl}/v1/charge`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -138,7 +128,7 @@ export async function createPixCharge(
   token: string,
   chargeId: string,
 ): Promise<{ code: string; image: string | null }> {
-  const c = credentials();
+  const c = await loadEfiConfig();
   // A chave é opcional (a Efí usa a chave padrão da conta); algumas contas
   // recusam o campo "chave". Tentamos sem e, se falhar, com a chave.
   const bodies: Array<Record<string, unknown>> = [
@@ -166,7 +156,7 @@ export async function createPixCharge(
 
 /** Etapa 4 — consulta o status real da cobrança na Efí. */
 export async function getChargeStatus(chargeId: string): Promise<string | null> {
-  const c = credentials();
+  const c = await loadEfiConfig();
   const token = await getAccessToken();
   const res = await fetch(`${c.baseUrl}/v1/charge/${chargeId}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -199,17 +189,17 @@ function parseNotificationBody(rawBody: string): {
 export const efiProvider: PaymentProvider = {
   id: "efi",
 
-  isConfigured() {
-    const c = credentials();
+  async isConfigured() {
+    const c = await loadEfiConfig();
     return Boolean(c.clientId && c.clientSecret);
   },
 
-  environment() {
-    return credentials().environment;
+  async environment() {
+    return (await loadEfiConfig()).environment;
   },
 
   async createCheckout(req: CheckoutRequest): Promise<CheckoutResult> {
-    if (!this.isConfigured()) {
+    if (!(await this.isConfigured())) {
       return {
         checkoutUrl: null,
         externalId: null,
@@ -244,7 +234,7 @@ export const efiProvider: PaymentProvider = {
   },
 
   async verifyWebhook(rawBody, headers) {
-    const secret = process.env["EFI_WEBHOOK_SECRET"];
+    const secret = (await loadEfiConfig()).webhookHmacSecret;
     const provided = headers.get("x-efi-signature") ?? headers.get("x-webhook-token") ?? "";
     if (provided) {
       if (!secret || provided.length !== secret.length)
@@ -279,7 +269,7 @@ export const efiProvider: PaymentProvider = {
   /** Resolve o token de notificação da API de Cobranças em charge_id pago. */
   async resolveNotification(notificationToken: string) {
     const token = await getAccessToken();
-    const c = credentials();
+    const c = await loadEfiConfig();
     const res = await fetch(`${c.baseUrl}/v1/notification/${notificationToken}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
