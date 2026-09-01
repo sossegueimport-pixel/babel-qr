@@ -101,14 +101,24 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
       ? {
           clientId: str(stored.productionClientId),
           clientSecret: str(stored.productionClientSecret),
+          certificate: str(stored.productionCertificate),
         }
       : {
           clientId: str(stored.homologationClientId),
           clientSecret: str(stored.homologationClientSecret),
+          certificate: str(stored.homologationCertificate),
         };
 
   const clientId = fromDb.clientId ?? str(process.env["EFI_CLIENT_ID"]);
   const clientSecret = fromDb.clientSecret ?? str(process.env["EFI_CLIENT_SECRET"]);
+  const certificatePem =
+    fromDb.certificate ??
+    str(
+      envName === "production"
+        ? process.env["EFI_CERTIFICATE_PROD"]
+        : process.env["EFI_CERTIFICATE_HML"],
+    ) ??
+    str(process.env["EFI_CERTIFICATE"]);
   const pixKey = str(stored.pixKey) ?? str(process.env["EFI_PIX_KEY"]);
   const webhookHmacSecret =
     str(stored.webhookHmacSecret) ??
@@ -125,6 +135,7 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
     clientId,
     clientSecret,
     pixKey,
+    certificatePem,
     webhookHmacSecret,
     baseUrl,
     appUrl,
@@ -137,6 +148,7 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
     source: fromDb.clientId ? "database" : "environment",
   };
 }
+
 
 function mask(value: string | null) {
   if (!value) return null;
