@@ -47,6 +47,8 @@ export function invalidateEfiConfigCache() {
 
 async function readStored(): Promise<StoredEfi> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.value;
+  // Sem chave de serviço não há cofre no banco: usa apenas o ambiente.
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return {};
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
