@@ -117,7 +117,8 @@ export async function loadEfiConfig(): Promise<EfiConfig> {
     webhookHmacSecret,
     baseUrl,
     appUrl,
-    webhookUrl: str(process.env["EFI_NOTIFICATION_URL"]) ?? buildWebhookUrl(appUrl, webhookHmacSecret),
+    webhookUrl:
+      str(process.env["EFI_NOTIFICATION_URL"]) ?? buildWebhookUrl(appUrl, webhookHmacSecret),
     enforceIpAllowlist:
       stored.enforceIpAllowlist === undefined
         ? process.env["EFI_ENFORCE_IP_ALLOWLIST"] === "true"

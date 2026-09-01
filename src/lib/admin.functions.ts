@@ -126,35 +126,42 @@ export const getDemoSettings = createServerFn({ method: "GET" })
 
 export const updateDemoSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: {
-    enabled: boolean;
-    maxSessionMinutes: number;
-    maxSessionsPerDevice: number;
-    maxSessionsPerIp: number;
-    maxMinutesPerDay: number;
-    maxConcurrentSessions: number;
-  }) => {
-    const num = (v: unknown, max: number) => {
-      const n = Math.floor(Number(v));
-      if (!Number.isFinite(n) || n <= 0 || n > max) throw new Error("Valor inválido para o limite.");
-      return n;
-    };
-    return {
-      enabled: Boolean(data?.enabled),
-      maxSessionMinutes: num(data?.maxSessionMinutes, 30),
-      maxSessionsPerDevice: num(data?.maxSessionsPerDevice, 50),
-      maxSessionsPerIp: num(data?.maxSessionsPerIp, 100),
-      maxMinutesPerDay: num(data?.maxMinutesPerDay, 600),
-      maxConcurrentSessions: num(data?.maxConcurrentSessions, 100),
-    };
-  })
+  .inputValidator(
+    (data: {
+      enabled: boolean;
+      maxSessionMinutes: number;
+      maxSessionsPerDevice: number;
+      maxSessionsPerIp: number;
+      maxMinutesPerDay: number;
+      maxConcurrentSessions: number;
+    }) => {
+      const num = (v: unknown, max: number) => {
+        const n = Math.floor(Number(v));
+        if (!Number.isFinite(n) || n <= 0 || n > max)
+          throw new Error("Valor inválido para o limite.");
+        return n;
+      };
+      return {
+        enabled: Boolean(data?.enabled),
+        maxSessionMinutes: num(data?.maxSessionMinutes, 30),
+        maxSessionsPerDevice: num(data?.maxSessionsPerDevice, 50),
+        maxSessionsPerIp: num(data?.maxSessionsPerIp, 100),
+        maxMinutesPerDay: num(data?.maxMinutesPerDay, 600),
+        maxConcurrentSessions: num(data?.maxConcurrentSessions, 100),
+      };
+    },
+  )
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { demoLimitsToJson } = await import("./demo.server");
     await supabaseAdmin
       .from("admin_settings")
-      .upsert({ key: "demo_limits", value: demoLimitsToJson(data), updated_at: new Date().toISOString() });
+      .upsert({
+        key: "demo_limits",
+        value: demoLimitsToJson(data),
+        updated_at: new Date().toISOString(),
+      });
     await supabaseAdmin.from("audit_logs").insert({
       actor_user_id: context.userId,
       action: "demo_limits_updated",
@@ -162,7 +169,6 @@ export const updateDemoSettings = createServerFn({ method: "POST" })
     });
     return data;
   });
-
 
 export const getEfiSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

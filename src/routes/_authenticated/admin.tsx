@@ -7,6 +7,8 @@ import {
   isAdmin,
   getDemoSettings,
   updateDemoSettings,
+  getEfiSettings,
+  updateEfiSettings,
 } from "@/lib/admin.functions";
 import { getAzureHealth } from "@/lib/azure.functions";
 
@@ -19,6 +21,177 @@ const DEMO_FIELDS: Array<{ key: keyof Omit<DemoLimits, "enabled">; label: string
   { key: "maxMinutesPerDay", label: "Minutos por dia (por IP)" },
   { key: "maxConcurrentSessions", label: "Sessões simultâneas" },
 ];
+
+type EfiForm = {
+  environment: string;
+  productionClientId: string;
+  productionClientSecret: string;
+  homologationClientId: string;
+  homologationClientSecret: string;
+  pixKey: string;
+  webhookHmacSecret: string;
+  appUrl: string;
+  enforceIpAllowlist: boolean;
+};
+
+const EMPTY_EFI: EfiForm = {
+  environment: "production",
+  productionClientId: "",
+  productionClientSecret: "",
+  homologationClientId: "",
+  homologationClientSecret: "",
+  pixKey: "",
+  webhookHmacSecret: "",
+  appUrl: "",
+  enforceIpAllowlist: false,
+};
+
+function EfiSettingsCard({ enabled }: { enabled: boolean }) {
+  const qc = useQueryClient();
+  const { data: status } = useQuery({
+    queryKey: ["efi-settings"],
+    queryFn: () => getEfiSettings(),
+    enabled,
+  });
+  const [form, setForm] = useState<EfiForm>(EMPTY_EFI);
+
+  useEffect(() => {
+    if (!status) return;
+    setForm((f) => ({
+      ...f,
+      environment: status.environment,
+      appUrl: f.appUrl || status.appUrl,
+      enforceIpAllowlist: status.enforceIpAllowlist,
+    }));
+  }, [status]);
+
+  const save = useMutation({
+    mutationFn: (values: EfiForm) => updateEfiSettings({ data: values }),
+    onSuccess: () => {
+      setForm((f) => ({
+        ...f,
+        productionClientSecret: "",
+        homologationClientSecret: "",
+        webhookHmacSecret: "",
+      }));
+      qc.invalidateQueries({ queryKey: ["efi-settings"] });
+      qc.invalidateQueries({ queryKey: ["admin-overview"] });
+    },
+  });
+
+  const field = (
+    key: keyof EfiForm,
+    label: string,
+    hint: string,
+    type: "text" | "password" = "text",
+  ) => (
+    <label className="grid gap-1 text-sm">
+      <span className="font-semibold">{label}</span>
+      <input
+        type={type}
+        autoComplete="off"
+        value={String(form[key])}
+        placeholder={hint}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+        className="rounded-lg border border-border bg-background px-3 py-2"
+      />
+    </label>
+  );
+
+  return (
+    <div className="card-soft mt-5 p-5">
+      <h2 className="text-lg font-bold">Credenciais Efí Pay</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Salvas no banco e usadas pelos serviços de pagamento. Deixe um campo em branco para manter o
+        valor atual. Os segredos nunca são exibidos de volta.
+      </p>
+
+      <label className="mt-4 grid gap-1 text-sm">
+        <span className="font-semibold">Ambiente</span>
+        <select
+          value={form.environment}
+          onChange={(e) => setForm({ ...form, environment: e.target.value })}
+          className="rounded-lg border border-border bg-background px-3 py-2"
+        >
+          <option value="production">Produção</option>
+          <option value="homologation">Homologação</option>
+        </select>
+      </label>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {field(
+          "productionClientId",
+          "Client ID (Produção)",
+          status?.productionClientId ?? "não configurado",
+        )}
+        {field(
+          "productionClientSecret",
+          "Client Secret (Produção)",
+          status?.hasProductionClientSecret ? "configurado" : "não configurado",
+          "password",
+        )}
+        {field(
+          "homologationClientId",
+          "Client ID (Homologação)",
+          status?.homologationClientId ?? "não configurado",
+        )}
+        {field(
+          "homologationClientSecret",
+          "Client Secret (Homologação)",
+          status?.hasHomologationClientSecret ? "configurado" : "não configurado",
+          "password",
+        )}
+        {field("pixKey", "Chave Pix", status?.pixKey ?? "não configurada")}
+        {field(
+          "webhookHmacSecret",
+          "HMAC Secret do webhook",
+          status?.hasWebhookHmacSecret ? "configurado" : "mínimo 16 caracteres",
+          "password",
+        )}
+        {field("appUrl", "URL pública da aplicação", "https://touristtalk.com.br")}
+      </div>
+
+      <label className="mt-4 flex items-center gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={form.enforceIpAllowlist}
+          onChange={(e) => setForm({ ...form, enforceIpAllowlist: e.target.checked })}
+        />
+        Exigir IP oficial da Efí nas notificações
+      </label>
+
+      <div className="mt-4 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+        <p className="font-semibold text-foreground">
+          URL de notificação registrada automaticamente
+        </p>
+        <p className="mt-1 break-all">{status?.webhookUrl ?? "—"}</p>
+        <p className="mt-1">
+          Enviada em cada cobrança criada — não é necessário cadastrá-la no painel da Efí.
+        </p>
+        <p className="mt-1">
+          Origem das credenciais:{" "}
+          {status?.source === "database" ? "banco de dados" : "ambiente do servidor"} ·{" "}
+          {status?.ready ? "pronto para cobrar" : "incompleto"}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => save.mutate(form)}
+        disabled={save.isPending}
+        className="btn-base btn-primary mt-4 w-full"
+      >
+        SALVAR CREDENCIAIS
+      </button>
+      {save.isError ? (
+        <p className="mt-2 text-sm text-destructive">{(save.error as Error).message}</p>
+      ) : null}
+      {save.isSuccess ? (
+        <p className="mt-2 text-sm text-muted-foreground">Credenciais atualizadas.</p>
+      ) : null}
+    </div>
+  );
+}
 
 function DemoSettingsCard({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();
@@ -88,12 +261,14 @@ function DemoSettingsCard({ enabled }: { enabled: boolean }) {
   );
 }
 
-
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Administração — Falaí" },
-      { name: "description", content: "Visão geral de estabelecimentos, sessões, minutos e saúde do serviço de voz." },
+      {
+        name: "description",
+        content: "Visão geral de estabelecimentos, sessões, minutos e saúde do serviço de voz.",
+      },
       { property: "og:title", content: "Administração — Falaí" },
       { property: "og:description", content: "Painel administrativo da plataforma de tradução." },
     ],
@@ -141,7 +316,9 @@ function AdminPage() {
       <main className="surface-gradient flex min-h-screen items-center justify-center px-5">
         <div className="card-soft max-w-sm p-6 text-center">
           <h1 className="text-2xl font-bold">Acesso restrito</h1>
-          <p className="mt-2 text-muted-foreground">Sua conta não tem permissão de administrador.</p>
+          <p className="mt-2 text-muted-foreground">
+            Sua conta não tem permissão de administrador.
+          </p>
           <Link to="/painel" className="btn-base btn-secondary mt-5 w-full">
             Ir para o painel
           </Link>
@@ -191,7 +368,9 @@ function AdminPage() {
                 <li key={currency} className="flex justify-between">
                   <span className="text-muted-foreground">Receita confirmada ({currency})</span>
                   <span className="font-semibold">
-                    {new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(cents / 100)}
+                    {new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(
+                      cents / 100,
+                    )}
                   </span>
                 </li>
               ))
@@ -208,8 +387,8 @@ function AdminPage() {
             </li>
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            Provedores: Efí {overview?.providers.efi ? "✓ configurado" : "⚠ não configurado"} · Stripe{" "}
-            {overview?.providers.stripe ? "✓ configurado" : "⚠ não configurado"}
+            Provedores: Efí {overview?.providers.efi ? "✓ configurado" : "⚠ não configurado"} ·
+            Stripe {overview?.providers.stripe ? "✓ configurado" : "⚠ não configurado"}
           </p>
         </div>
 
@@ -258,7 +437,11 @@ function AdminPage() {
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Connection</dt>
               <dd className="font-semibold">
-                {health?.connection === "ok" ? "✓ OK" : health?.connection === "fail" ? "⚠ Falha" : "—"}
+                {health?.connection === "ok"
+                  ? "✓ OK"
+                  : health?.connection === "fail"
+                    ? "⚠ Falha"
+                    : "—"}
               </dd>
             </div>
           </dl>
@@ -267,9 +450,9 @@ function AdminPage() {
           </p>
         </div>
 
+        <EfiSettingsCard enabled={allowed} />
+
         <DemoSettingsCard enabled={allowed} />
-
-
 
         <button
           type="button"
