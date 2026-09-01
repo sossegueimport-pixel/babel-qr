@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_preferences: {
+        Row: {
+          created_at: string
+          current_mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_mode?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_mode?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       admin_settings: {
         Row: {
           key: string
@@ -122,6 +143,124 @@ export type Database = {
             columns: ["merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_grants: {
+        Row: {
+          created_at: string
+          id: string
+          merchant_id: string | null
+          minutes: number
+          offline_allowed: boolean
+          order_id: string | null
+          seconds_used: number
+          source: string
+          updated_at: string
+          user_id: string
+          valid_from: string
+          valid_until: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          merchant_id?: string | null
+          minutes: number
+          offline_allowed?: boolean
+          order_id?: string | null
+          seconds_used?: number
+          source?: string
+          updated_at?: string
+          user_id: string
+          valid_from?: string
+          valid_until: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          merchant_id?: string | null
+          minutes?: number
+          offline_allowed?: boolean
+          order_id?: string | null
+          seconds_used?: number
+          source?: string
+          updated_at?: string
+          user_id?: string
+          valid_from?: string
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_grants_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_grants_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_usage: {
+        Row: {
+          correlation_id: string | null
+          created_at: string
+          grant_id: string | null
+          id: string
+          merchant_id: string | null
+          offline: boolean
+          seconds: number
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          correlation_id?: string | null
+          created_at?: string
+          grant_id?: string | null
+          id?: string
+          merchant_id?: string | null
+          offline?: boolean
+          seconds: number
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          correlation_id?: string | null
+          created_at?: string
+          grant_id?: string | null
+          id?: string
+          merchant_id?: string | null
+          offline?: boolean
+          seconds?: number
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_usage_grant_id_fkey"
+            columns: ["grant_id"]
+            isOneToOne: false
+            referencedRelation: "credit_grants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_usage_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_usage_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "translation_sessions"
             referencedColumns: ["id"]
           },
         ]
@@ -511,6 +650,100 @@ export type Database = {
         }
         Relationships: []
       }
+      orders: {
+        Row: {
+          amount_cents: number
+          correlation_id: string
+          country: string
+          created_at: string
+          currency: string
+          expires_at: string
+          external_reference: string | null
+          id: string
+          merchant_id: string | null
+          minutes: number
+          mode: string
+          offline_allowed: boolean
+          paid_at: string | null
+          payment_id: string | null
+          plan_code: string
+          plan_id: string | null
+          provider: string
+          status: string
+          updated_at: string
+          user_id: string
+          validity_hours: number
+        }
+        Insert: {
+          amount_cents: number
+          correlation_id: string
+          country: string
+          created_at?: string
+          currency: string
+          expires_at?: string
+          external_reference?: string | null
+          id?: string
+          merchant_id?: string | null
+          minutes?: number
+          mode?: string
+          offline_allowed?: boolean
+          paid_at?: string | null
+          payment_id?: string | null
+          plan_code: string
+          plan_id?: string | null
+          provider: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          validity_hours?: number
+        }
+        Update: {
+          amount_cents?: number
+          correlation_id?: string
+          country?: string
+          created_at?: string
+          currency?: string
+          expires_at?: string
+          external_reference?: string | null
+          id?: string
+          merchant_id?: string | null
+          minutes?: number
+          mode?: string
+          offline_allowed?: boolean
+          paid_at?: string | null
+          payment_id?: string | null
+          plan_code?: string
+          plan_id?: string | null
+          provider?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          validity_hours?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount_cents: number
@@ -522,6 +755,7 @@ export type Database = {
           id: string
           kind: string
           merchant_id: string
+          order_id: string | null
           paid_at: string | null
           provider: string
           status: string
@@ -538,6 +772,7 @@ export type Database = {
           id?: string
           kind?: string
           merchant_id: string
+          order_id?: string | null
           paid_at?: string | null
           provider: string
           status?: string
@@ -554,6 +789,7 @@ export type Database = {
           id?: string
           kind?: string
           merchant_id?: string
+          order_id?: string | null
           paid_at?: string | null
           provider?: string
           status?: string
@@ -566,6 +802,13 @@ export type Database = {
             columns: ["merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
           {
