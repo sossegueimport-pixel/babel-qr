@@ -131,9 +131,12 @@ describe("getAzureToken — raiz única de autorização", () => {
     await expect(attempt(fixture, USER_A)).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("nega sem entitlement pago", async () => {
-    await expect(attempt(baseFixture({ paidAt: null }))).rejects.toBeInstanceOf(AppError);
+  it("nega sem direito de uso: nenhum pagamento e nenhum crédito válido", async () => {
+    await expect(
+      attempt(baseFixture({ paidAt: null, grants: [] })),
+    ).rejects.toMatchObject({ code: "forbidden" });
   });
+
 
   it("nega com TRANSLATION_ENABLED=false, mesmo com DEMO_ENABLED=true", async () => {
     await expect(attempt(baseFixture({ translationEnabled: false }))).rejects.toBeInstanceOf(
