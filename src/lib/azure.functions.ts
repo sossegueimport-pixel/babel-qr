@@ -1,48 +1,61 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { logEvent } from "./logging";
-import { toSafeMessage } from "./core/errors";
+import { toSafeMessage, AppError } from "./core/errors";
 
 /**
  * Fronteira HTTP da camada de comunicação.
  * Toda a lógica de provedor vive em CORE/Communication (CommunicationService),
  * que hoje resolve para o Azure. A chave permanente NUNCA sai do servidor:
  * entregamos apenas um token temporário emitido pelo STS oficial.
+ *
+ * A decisão de acesso NÃO vive aqui: ela é delegada integralmente à raiz
+ * única `assertTranslationAccess` (core/authorization.server.ts).
  */
 export const getAzureToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: { sessionId: string }) => {
     if (!data || typeof data.sessionId !== "string" || data.sessionId.length < 10) {
-      throw new Error("Sessão inválida.");
+      throw new AppError("invalid_input");
     }
+    // Entrada NÃO confiável: só é usada como chave de busca, nunca como prova.
     return { sessionId: data.sessionId };
   })
-  .handler(async ({ data }) => {
-    const { CommunicationService } = await import("./core/communication/service.server");
+  .handler(async ({ data, context }) => {
+    const userId = context.userId;
+    const { assertTranslationAccess } = await import("./core/authorization.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    if (!CommunicationService.isConfigured()) {
-      logEvent("AZURE_ERROR", { reason: "not_configured" });
-      throw new Error("Serviço de tradução indisponível no momento.");
+    // AUTH -> SESSION -> OWNERSHIP -> ENTITLEMENT/CAPABILITY -> FLAG -> CRÉDITO -> RATE LIMIT
+    let merchantId: string | null = null;
+    try {
+      const access = await assertTranslationAccess(supabaseAdmin, userId, data.sessionId);
+      merchantId = access.merchantId;
+    } catch (err) {
+      logEvent("AZURE_TOKEN_DENIED", {
+        sessionId: data.sessionId,
+        userId,
+        reason: err instanceof AppError ? err.code : "denied",
+      });
+      throw err instanceof AppError ? err : new AppError("forbidden");
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: session } = await supabaseAdmin
-      .from("translation_sessions")
-      .select("id, status")
-      .eq("id", data.sessionId)
-      .maybeSingle();
-
-    if (!session || session.status !== "active") {
-      throw new Error("Esta sessão não está mais ativa.");
+    const { CommunicationService } = await import("./core/communication/service.server");
+    if (!CommunicationService.isConfigured()) {
+      logEvent("AZURE_ERROR", { reason: "not_configured" });
+      throw new AppError("provider_unavailable");
     }
 
     try {
       const credential = await CommunicationService.issueRealtimeCredential();
-      logEvent("AZURE_TOKEN_ISSUED", { sessionId: data.sessionId });
+      logEvent("AZURE_TOKEN_ISSUED", { sessionId: data.sessionId, userId, merchantId });
       // Somente token de vida curta + região são devolvidos ao navegador.
       return credential;
     } catch (err) {
-      throw new Error(toSafeMessage(err, "provider_unavailable"));
+      throw new AppError("provider_unavailable", toSafeMessage(err, "provider_unavailable"));
     }
   });
+
 
 /** Health check: valida a configuração sem jamais expor credenciais. */
 export const getAzureHealth = createServerFn({ method: "GET" }).handler(async () => {
