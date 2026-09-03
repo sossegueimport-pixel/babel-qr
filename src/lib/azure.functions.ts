@@ -56,6 +56,60 @@ export const getAzureToken = createServerFn({ method: "POST" })
     }
   });
 
+/**
+ * Token para a DEMONSTRAÇÃO pública (sem conta). A decisão continua na raiz
+ * única: a posse é provada pelo par código+token da sala, e as travas
+ * TRANSLATION_ENABLED / DEMO_ENABLED / orçamento / rate limit continuam valendo.
+ */
+export const getDemoAzureToken = createServerFn({ method: "POST" })
+  .inputValidator((data: { sessionId: string; demoCode: string; demoToken: string }) => {
+    const sessionId = String(data?.sessionId ?? "");
+    const demoCode = String(data?.demoCode ?? "").slice(0, 16).toUpperCase();
+    const demoToken = String(data?.demoToken ?? "").slice(0, 64);
+    if (sessionId.length < 10 || demoCode.length < 4 || demoToken.length < 8) {
+      throw new AppError("invalid_input");
+    }
+    return { sessionId, demoCode, demoToken };
+  })
+  .handler(async ({ data }) => {
+    const { getRequestIP } = await import("@tanstack/react-start/server");
+    const { hashClient } = await import("./sessions.server");
+    const { assertDemoTranslationAccess } = await import("./core/authorization.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let ip = "unknown";
+    try {
+      ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
+    } catch {
+      ip = "unknown";
+    }
+    const clientHash = await hashClient(ip);
+
+    try {
+      await assertDemoTranslationAccess(supabaseAdmin, { ...data, clientHash });
+    } catch (err) {
+      logEvent("AZURE_TOKEN_DENIED", {
+        sessionId: data.sessionId,
+        demo: true,
+        reason: err instanceof AppError ? err.code : "denied",
+      });
+      throw err instanceof AppError ? err : new AppError("forbidden");
+    }
+
+    const { CommunicationService } = await import("./core/communication/service.server");
+    if (!CommunicationService.isConfigured()) {
+      logEvent("AZURE_ERROR", { reason: "not_configured" });
+      throw new AppError("provider_unavailable");
+    }
+    try {
+      const credential = await CommunicationService.issueRealtimeCredential();
+      logEvent("AZURE_TOKEN_ISSUED", { sessionId: data.sessionId, demo: true });
+      return credential;
+    } catch (err) {
+      throw new AppError("provider_unavailable", toSafeMessage(err, "provider_unavailable"));
+    }
+  });
+
 
 /** Health check: valida a configuração sem jamais expor credenciais. */
 export const getAzureHealth = createServerFn({ method: "GET" }).handler(async () => {

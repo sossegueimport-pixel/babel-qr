@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { getLanguage } from "@/lib/languages";
 import { createSession, endSession, heartbeatSession } from "@/lib/sessions.functions";
-import { getAzureToken } from "@/lib/azure.functions";
+import { getAzureToken, getDemoAzureToken } from "@/lib/azure.functions";
 import type { ConnectionState, TranscriptLine } from "@/types/translation";
 import type { InterpreterSession } from "@/lib/interpreter";
 import type { PeerChannel, PeerRole } from "@/lib/peer";
@@ -43,6 +43,7 @@ export function TranslationSession({
 }) {
   const create = useServerFn(createSession);
   const token = useServerFn(getAzureToken);
+  const demoTokenFn = useServerFn(getDemoAzureToken);
   const beat = useServerFn(heartbeatSession);
   const finish = useServerFn(endSession);
 
@@ -161,7 +162,12 @@ export function TranslationSession({
 
       sessionIdRef.current = sessionId;
 
-      const auth = await token({ data: { sessionId } });
+      // Demonstração pública não tem conta: o token vem pelo caminho de demo,
+      // que prova posse pelo par código+token da sala.
+      const auth =
+        demoCode && demoToken
+          ? await demoTokenFn({ data: { sessionId, demoCode, demoToken } })
+          : await token({ data: { sessionId } });
 
       const { startInterpreter } = await import("@/lib/interpreter");
       const interpreter = await startInterpreter({
