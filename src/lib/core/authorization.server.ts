@@ -150,16 +150,45 @@ export async function assertCanStartTranslation(db: AnyClient, userId: string, m
   return context;
 }
 
+/**
+ * Dono da sessão: identidade autenticada OU, para sessões anônimas de QR/demo,
+ * o mesmo dispositivo que a criou. O sessionId nunca é prova de posse.
+ */
+export async function assertSessionOwnership(
+  db: AnyClient,
+  sessionId: string,
+  actor: { userId: string | null; clientHash: string | null },
+) {
+  const { data: session } = await db
+    .from("translation_sessions")
+    .select(
+      "id, status, merchant_id, attendant_user_id, user_id, client_hash, started_at, source_language, target_language",
+    )
+    .eq("id", sessionId)
+    .maybeSingle();
+
+  if (!session) deny("ownership", { sessionId });
+
+  const anonymous = !session.user_id && !session.attendant_user_id;
+  const owns = actor.userId
+    ? await sessionOwner(db, session, actor.userId)
+    : anonymous && Boolean(actor.clientHash) && session.client_hash === actor.clientHash;
+
+  if (!owns) deny("ownership", { sessionId, userId: actor.userId });
+  return session;
+}
+
 /** Pré-validação do estabelecimento para criar uma solicitação de atendimento. */
 export async function assertMerchantCanServe(db: AnyClient, merchantId: string) {
-  const context = await loadCapabilityContext(db, "merchant-owner-check");
   const { data: merchant } = await db
     .from("merchants")
     .select("owner_user_id")
     .eq("id", merchantId)
     .maybeSingle();
-  const ownerId = merchant?.owner_user_id as string | null;
-  const ownerContext = ownerId ? await loadCapabilityContext(db, ownerId) : context;
+  const ownerId = (merchant?.owner_user_id as string | null) ?? null;
+  const ownerContext = ownerId
+    ? await loadCapabilityContext(db, ownerId)
+    : { merchantId: null, orgRole: null, entitlement: { paid: false, active: false, kind: "none" as const, validUntil: null } };
   const capability = decideCapability("CAN_RECEIVE_CALL", {
     permissions: permissionsFor({ orgRole: "owner", organizationId: merchantId }),
     entitlement: ownerContext.entitlement,
