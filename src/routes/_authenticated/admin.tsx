@@ -263,6 +263,90 @@ function DemoSettingsCard({ enabled }: { enabled: boolean }) {
   );
 }
 
+const FLAG_LABELS: Record<string, { label: string; description: string }> = {
+  TRANSLATION_ENABLED: {
+    label: "Tradução (global)",
+    description:
+      "Esta flag controla a disponibilidade global da tradução e permanece subordinada às regras de autenticação, ownership, capability, entitlement, crédito e rate limit.",
+  },
+  DEMO_ENABLED: {
+    label: "Demonstração pública",
+    description:
+      "Libera as salas de demonstração. Nunca contorna a trava global: com a tradução desligada, a demo continua indisponível.",
+  },
+  OFFLINE_ENABLED: {
+    label: "Contingência offline",
+    description: "Disponibilidade do modo offline assinado. Não concede acesso individual.",
+  },
+};
+
+function FeatureFlagsCard({ enabled }: { enabled: boolean }) {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["feature-flags"],
+    queryFn: () => getFeatureFlagsAdmin(),
+    enabled,
+  });
+
+  const toggle = useMutation({
+    mutationFn: (input: { flag: string; value: boolean }) =>
+      updateFeatureFlagAdmin({ data: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["feature-flags"] }),
+  });
+
+  const flags = data?.flags;
+  const available = data?.available ?? [];
+
+  return (
+    <div className="card-soft mt-5 p-5">
+      <h2 className="text-lg font-bold">Feature flags</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        O painel apenas altera configuração. Ele nunca substitui a cadeia Autenticação → Ownership →
+        Capability → Entitlement → Feature Flag → Crédito → Rate limit.
+      </p>
+
+      <ul className="mt-4 grid gap-3">
+        {available.map((flag) => {
+          const active = Boolean(flags?.[flag]);
+          const meta = FLAG_LABELS[flag];
+          return (
+            <li key={flag} className="rounded-lg border border-border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{meta?.label ?? flag}</p>
+                  <p className="text-xs text-muted-foreground">{flag}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold">
+                    {active ? "🟢 ATIVADA" : "🔴 DESATIVADA"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={toggle.isPending || !flags}
+                    onClick={() => toggle.mutate({ flag, value: !active })}
+                    className={active ? "btn-base btn-danger" : "btn-base btn-primary"}
+                  >
+                    {active ? "DESATIVAR" : "ATIVAR"}
+                  </button>
+                </div>
+              </div>
+              {meta?.description ? (
+                <p className="mt-2 text-xs text-muted-foreground">{meta.description}</p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      {toggle.isError ? (
+        <p className="mt-3 text-sm text-destructive">
+          {toggle.error instanceof Error ? toggle.error.message : "Não foi possível alterar."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
@@ -451,6 +535,8 @@ function AdminPage() {
             A chave nunca é exibida nem enviada ao navegador.
           </p>
         </div>
+
+        <FeatureFlagsCard enabled={allowed} />
 
         <EfiSettingsCard enabled={allowed} />
 
