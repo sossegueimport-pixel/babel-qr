@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMyWorkspace, switchAccountMode } from "@/lib/account.functions";
 import { modeLabel } from "@/lib/core/account/mode";
@@ -8,8 +8,6 @@ import { modeLabel } from "@/lib/core/account/mode";
 type AppDestination = "/admin" | "/app" | "/atendimento";
 
 export function AuthenticatedShell({ children }: { children: React.ReactNode }) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const workspace = useQuery({
@@ -24,16 +22,11 @@ export function AuthenticatedShell({ children }: { children: React.ReactNode }) 
     },
   });
 
-  useEffect(() => {
-    if (!workspace.data) return;
-    if (workspace.data.admin && location.pathname === "/app") {
-      void navigate({ to: "/admin", replace: true });
-    }
-  }, [workspace.data, location.pathname, navigate]);
-
   const data = workspace.data;
   const isMerchant = data?.mode.current === "merchant";
-  const dashboardPath: AppDestination = data?.admin ? "/admin" : data?.attendant && !data.merchant ? "/atendimento" : "/app";
+    // Uma conta, uma sessão, múltiplos modos: o destino segue o modo atual,
+  // nunca força o painel de administrador.
+  const dashboardPath: AppDestination = data?.attendant && !data.merchant && !isMerchant ? "/atendimento" : "/app";
 
   return (
     <div className="min-h-screen bg-background">
