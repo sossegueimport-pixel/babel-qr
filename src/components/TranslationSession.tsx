@@ -85,7 +85,7 @@ export function TranslationSession({
       streamRef.current = null;
       if (id) {
         try {
-          const res = await finish({ data: { sessionId: id } });
+          const res = await finish({ data: { sessionId: id, demoCode, demoToken } });
           setFinalSeconds(res.durationSeconds);
         } catch {
           setFinalSeconds(elapsed);
@@ -95,7 +95,7 @@ export function TranslationSession({
       setState("ended");
       onEnded?.();
     },
-    [finish, elapsed, onEnded],
+    [finish, elapsed, onEnded, demoCode, demoToken],
   );
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export function TranslationSession({
       const id = sessionIdRef.current;
       if (!id) return;
       try {
-        const res = await beat({ data: { sessionId: id } });
+          const res = await beat({ data: { sessionId: id, demoCode, demoToken } });
         if (!res.active) {
           await teardown(res.reason === "timeout" ? "timeout" : "user");
         }
@@ -129,7 +129,7 @@ export function TranslationSession({
       clearInterval(tick);
       clearInterval(hb);
     };
-  }, [state, beat, teardown]);
+  }, [state, beat, teardown, demoCode, demoToken]);
 
   async function start() {
     setError(null);
@@ -226,7 +226,7 @@ export function TranslationSession({
       streamRef.current?.getTracks().forEach((t) => t.stop());
       if (id) {
         try {
-          await finish({ data: { sessionId: id } });
+          await finish({ data: { sessionId: id, demoCode, demoToken } });
         } catch {
           /* ignora */
         }

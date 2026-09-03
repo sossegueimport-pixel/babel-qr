@@ -83,7 +83,7 @@ export const getDemoAzureToken = createServerFn({ method: "POST" })
     } catch {
       ip = "unknown";
     }
-    const clientHash = await hashClient(ip);
+    const clientHash = await hashClient(`${ip}:demo:${data.demoToken}`);
 
     try {
       await assertDemoTranslationAccess(supabaseAdmin, { ...data, clientHash });
