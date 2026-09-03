@@ -43,6 +43,7 @@ export function TranslationSession({
 }) {
   const create = useServerFn(createSession);
   const token = useServerFn(getAzureToken);
+  const demoTokenFn = useServerFn(getDemoAzureToken);
   const beat = useServerFn(heartbeatSession);
   const finish = useServerFn(endSession);
 
