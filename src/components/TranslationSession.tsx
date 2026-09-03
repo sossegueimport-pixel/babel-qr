@@ -101,16 +101,19 @@ export function TranslationSession({
     [finish, elapsed, onEnded, demoCode, demoToken],
   );
 
+  const teardownRef = useRef(teardown);
+  teardownRef.current = teardown;
+
   useEffect(() => {
     const onHide = () => {
-      if (sessionIdRef.current) void teardown("user");
+      if (sessionIdRef.current) void teardownRef.current("user");
     };
     window.addEventListener("pagehide", onHide);
     return () => {
       window.removeEventListener("pagehide", onHide);
-      if (sessionIdRef.current) void teardown("user");
+      if (sessionIdRef.current) void teardownRef.current("user");
     };
-  }, [teardown]);
+  }, []);
 
   // Cronômetro + heartbeat (o backend também tem timeout próprio).
   useEffect(() => {
