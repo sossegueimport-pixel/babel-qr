@@ -37,4 +37,4 @@
 - [x] ownership em createSession/heartbeatSession/endSession via raiz de autorização
 - [x] user_id derivado do bearer validado no servidor (nunca do cliente)
 - [x] redirect artificial /app → /admin removido (uma conta, múltiplos modos)
-- [ ] Fase 02D — painel administrativo de feature flags (só configuração)
+- [x] Fase 02D — painel administrativo de feature flags (só configuração)
