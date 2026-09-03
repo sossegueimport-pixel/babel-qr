@@ -51,3 +51,73 @@ describe("authorization root for translation", () => {
     expect(TRIAL_STATE.paid).toBe(false);
   });
 });
+
+describe("assertSessionOwnership", () => {
+  function db(session: any, merchants: any[] = [], members: any[] = []) {
+    const table = (rows: any[]) => {
+      const q: any = {
+        _rows: rows,
+        select: () => q,
+        eq: (col: string, val: any) => {
+          q._rows = q._rows.filter((r: any) => r[col] === val);
+          return q;
+        },
+        maybeSingle: async () => ({ data: q._rows[0] ?? null }),
+      };
+      return q;
+    };
+    return {
+      from: (name: string) =>
+        table(
+          name === "translation_sessions"
+            ? session
+              ? [session]
+              : []
+            : name === "merchants"
+              ? merchants
+              : name === "merchant_members"
+                ? members
+                : [],
+        ),
+    };
+  }
+
+  it("aceita o dono autenticado da sessão", async () => {
+    const { assertSessionOwnership } = await import("@/lib/core/authorization.server");
+    const session = { id: "s1", status: "active", merchant_id: null, user_id: "u1", attendant_user_id: null, client_hash: null };
+    await expect(
+      assertSessionOwnership(db(session), "s1", { userId: "u1", clientHash: null }),
+    ).resolves.toMatchObject({ id: "s1" });
+  });
+
+  it("nega usuário A usando sessão de B (IDOR)", async () => {
+    const { assertSessionOwnership } = await import("@/lib/core/authorization.server");
+    const session = { id: "s1", status: "active", merchant_id: null, user_id: "u2", attendant_user_id: null, client_hash: null };
+    await expect(
+      assertSessionOwnership(db(session), "s1", { userId: "u1", clientHash: null }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("aceita sessão anônima do mesmo dispositivo", async () => {
+    const { assertSessionOwnership } = await import("@/lib/core/authorization.server");
+    const session = { id: "s1", status: "active", merchant_id: null, user_id: null, attendant_user_id: null, client_hash: "abc" };
+    await expect(
+      assertSessionOwnership(db(session), "s1", { userId: null, clientHash: "abc" }),
+    ).resolves.toMatchObject({ id: "s1" });
+  });
+
+  it("nega dispositivo diferente em sessão anônima", async () => {
+    const { assertSessionOwnership } = await import("@/lib/core/authorization.server");
+    const session = { id: "s1", status: "active", merchant_id: null, user_id: null, attendant_user_id: null, client_hash: "abc" };
+    await expect(
+      assertSessionOwnership(db(session), "s1", { userId: null, clientHash: "zzz" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("nega sessão inexistente", async () => {
+    const { assertSessionOwnership } = await import("@/lib/core/authorization.server");
+    await expect(
+      assertSessionOwnership(db(null), "s404", { userId: "u1", clientHash: null }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+  });
+});

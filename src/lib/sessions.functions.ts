@@ -55,6 +55,9 @@ export const createSession = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } =
       await import("./sessions.server");
+    const { resolveOptionalUserId } = await import("./core/identity.server");
+    // Identidade só vem do bearer validado no servidor; o cliente nunca envia userId.
+    const userId = await resolveOptionalUserId();
 
     await reapSessions(supabaseAdmin);
 
@@ -119,6 +122,7 @@ export const createSession = createServerFn({ method: "POST" })
       .from("translation_sessions")
       .insert({
         merchant_id: merchantId,
+        user_id: userId,
         source_language: data.sourceLanguage,
         target_language: data.targetLanguage,
         client_hash: clientHash,
@@ -156,17 +160,34 @@ export const createSession = createServerFn({ method: "POST" })
     };
   });
 
+/**
+ * Ownership do ciclo de vida da sessão: mesma raiz de autorização do CORE.
+ * Impede IDOR/BOLA — sessionId isolado nunca autoriza heartbeat ou término.
+ */
+async function resolveOwnedSession(db: any, sessionId: string) {
+  const { assertSessionOwnership } = await import("./core/authorization.server");
+  const { resolveOptionalUserId } = await import("./core/identity.server");
+  const { hashClient } = await import("./sessions.server");
+  const userId = await resolveOptionalUserId();
+  let clientHash: string | null = null;
+  if (!userId) {
+    let ip = "unknown";
+    try {
+      ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
+    } catch {
+      ip = "unknown";
+    }
+    clientHash = await hashClient(ip);
+  }
+  return assertSessionOwnership(db, sessionId, { userId, clientHash });
+}
+
 export const heartbeatSession = createServerFn({ method: "POST" })
-  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "") }))
+  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "").slice(0, 64) }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { maxSessionMinutes, closeSession } = await import("./sessions.server");
-
-    const { data: session } = await supabaseAdmin
-      .from("translation_sessions")
-      .select("id, started_at, status, merchant_id")
-      .eq("id", data.sessionId)
-      .maybeSingle();
+    const session = await resolveOwnedSession(supabaseAdmin, data.sessionId);
 
     if (!session || session.status !== "active") {
       return { active: false, elapsedSeconds: 0, reason: "ended" as const };
@@ -195,10 +216,11 @@ export const heartbeatSession = createServerFn({ method: "POST" })
   });
 
 export const endSession = createServerFn({ method: "POST" })
-  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "") }))
+  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "").slice(0, 64) }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { closeSession } = await import("./sessions.server");
+    await resolveOwnedSession(supabaseAdmin, data.sessionId);
     const result = await closeSession(supabaseAdmin, data.sessionId, "ended");
     return { durationSeconds: result?.durationSeconds ?? 0 };
   });
