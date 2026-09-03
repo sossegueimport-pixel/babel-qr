@@ -127,21 +127,8 @@ export async function assertDemoTranslationAccess(
   db: AnyClient,
   input: { sessionId: string; demoCode: string; demoToken: string; clientHash: string },
 ) {
-  const { resolveDemoRoom, assertDemoAllowed } = await import("../demo.server");
-  const resolved = await resolveDemoRoom(db, input.demoCode, input.demoToken);
-  if (!resolved) deny("ownership", { sessionId: input.sessionId, demo: true });
-
-  const { data: session } = await db
-    .from("translation_sessions")
-    .select("id, status, merchant_id, attendant_user_id, user_id, client_hash")
-    .eq("id", input.sessionId)
-    .maybeSingle();
-
-  const anonymousDemo =
-    Boolean(session) && !session.merchant_id && !session.user_id && !session.attendant_user_id;
-  if (!session || session.status !== "active" || !anonymousDemo) {
-    deny("ownership", { sessionId: input.sessionId, demo: true });
-  }
+  const { assertDemoAllowed } = await import("../demo.server");
+  const { session, resolved } = await assertDemoSessionOwnership(db, input);
 
   const flags = await getFeatureFlags(db);
   if (!flags.TRANSLATION_ENABLED || !flags.DEMO_ENABLED) {
@@ -161,6 +148,35 @@ export async function assertDemoTranslationAccess(
   }
 
   return { session, merchantId: null as string | null };
+}
+
+/** Posse de sessão demo: sala+token válidos e vínculo ao mesmo aparelho/papel. */
+export async function assertDemoSessionOwnership(
+  db: AnyClient,
+  input: { sessionId: string; demoCode: string; demoToken: string; clientHash: string },
+) {
+  const { resolveDemoRoom } = await import("../demo.server");
+  const resolved = await resolveDemoRoom(db, input.demoCode, input.demoToken);
+  if (!resolved) deny("ownership", { sessionId: input.sessionId, demo: true });
+
+  const { data: session } = await db
+    .from("translation_sessions")
+    .select("id, status, merchant_id, attendant_user_id, user_id, client_hash, started_at, source_language, target_language")
+    .eq("id", input.sessionId)
+    .maybeSingle();
+
+  const anonymousDemo =
+    Boolean(session) && !session.merchant_id && !session.user_id && !session.attendant_user_id;
+  if (
+    !session ||
+    session.status !== "active" ||
+    !anonymousDemo ||
+    session.client_hash !== input.clientHash
+  ) {
+    deny("ownership", { sessionId: input.sessionId, demo: true });
+  }
+
+  return { session, resolved };
 }
 
 /** Gate de criação/aceite de sessão, antes de inserir uma sessão ativa. */

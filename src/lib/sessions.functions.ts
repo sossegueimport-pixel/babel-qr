@@ -67,13 +67,13 @@ export const createSession = createServerFn({ method: "POST" })
     } catch {
       ip = "unknown";
     }
-    const clientHash = await hashClient(ip);
+    const ipHash = await hashClient(ip);
 
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { count } = await supabaseAdmin
       .from("translation_sessions")
       .select("id", { count: "exact", head: true })
-      .eq("client_hash", clientHash)
+      .eq("client_hash", ipHash)
       .gte("created_at", since);
 
     if ((count ?? 0) >= RATE_LIMIT_PER_HOUR) {
@@ -83,6 +83,8 @@ export const createSession = createServerFn({ method: "POST" })
 
     let merchantId: string | null = null;
     let sessionLimitMinutes = maxSessionMinutes();
+    let sessionClientHash = ipHash;
+    let sessionUserId = userId;
     if (data.merchantSlug) {
       const { data: merchant } = await supabaseAdmin
         .from("merchants")
@@ -108,9 +110,13 @@ export const createSession = createServerFn({ method: "POST" })
         throw new Error("Demonstração expirada. Gere um novo QR Code de demonstração.");
       }
       const demoLimits = await assertDemoAllowed(supabaseAdmin, {
-        clientHash,
+        clientHash: await hashClient(`${ip}:demo:${data.demoToken}`),
         room: resolved.room,
       });
+      // A demonstração é autorizada pelo token do papel, não pela conta que
+      // eventualmente esteja autenticada no aparelho.
+      sessionClientHash = await hashClient(`${ip}:demo:${data.demoToken}`);
+      sessionUserId = null;
       sessionLimitMinutes = Math.min(sessionLimitMinutes, demoLimits.maxSessionMinutes);
       await supabaseAdmin
         .from("demo_rooms")
@@ -122,10 +128,10 @@ export const createSession = createServerFn({ method: "POST" })
       .from("translation_sessions")
       .insert({
         merchant_id: merchantId,
-        user_id: userId,
+        user_id: sessionUserId,
         source_language: data.sourceLanguage,
         target_language: data.targetLanguage,
-        client_hash: clientHash,
+        client_hash: sessionClientHash,
         status: "active",
       })
       .select("id, public_room_id, merchant_id, source_language, target_language, status")
@@ -164,30 +170,44 @@ export const createSession = createServerFn({ method: "POST" })
  * Ownership do ciclo de vida da sessão: mesma raiz de autorização do CORE.
  * Impede IDOR/BOLA — sessionId isolado nunca autoriza heartbeat ou término.
  */
-async function resolveOwnedSession(db: any, sessionId: string) {
-  const { assertSessionOwnership } = await import("./core/authorization.server");
+type DemoProof = { demoCode?: string | null; demoToken?: string | null };
+
+async function resolveOwnedSession(db: any, sessionId: string, demo: DemoProof = {}) {
+  const { assertDemoSessionOwnership, assertSessionOwnership } = await import("./core/authorization.server");
   const { resolveOptionalUserId } = await import("./core/identity.server");
   const { hashClient } = await import("./sessions.server");
-  const userId = await resolveOptionalUserId();
-  let clientHash: string | null = null;
-  if (!userId) {
-    let ip = "unknown";
-    try {
-      ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
-    } catch {
-      ip = "unknown";
-    }
-    clientHash = await hashClient(ip);
+  let ip = "unknown";
+  try {
+    ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
+  } catch {
+    ip = "unknown";
   }
+
+  if (demo.demoCode && demo.demoToken) {
+    const owned = await assertDemoSessionOwnership(db, {
+      sessionId,
+      demoCode: demo.demoCode,
+      demoToken: demo.demoToken,
+      clientHash: await hashClient(`${ip}:demo:${demo.demoToken}`),
+    });
+    return owned.session;
+  }
+
+  const userId = await resolveOptionalUserId();
+  const clientHash = userId ? null : await hashClient(ip);
   return assertSessionOwnership(db, sessionId, { userId, clientHash });
 }
 
 export const heartbeatSession = createServerFn({ method: "POST" })
-  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "").slice(0, 64) }))
+  .inputValidator((data: { sessionId: string; demoCode?: string | null; demoToken?: string | null }) => ({
+    sessionId: String(data?.sessionId ?? "").slice(0, 64),
+    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+  }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { maxSessionMinutes, closeSession } = await import("./sessions.server");
-    const session = await resolveOwnedSession(supabaseAdmin, data.sessionId);
+    const session = await resolveOwnedSession(supabaseAdmin, data.sessionId, data);
 
     if (!session || session.status !== "active") {
       return { active: false, elapsedSeconds: 0, reason: "ended" as const };
@@ -216,11 +236,15 @@ export const heartbeatSession = createServerFn({ method: "POST" })
   });
 
 export const endSession = createServerFn({ method: "POST" })
-  .inputValidator((data: { sessionId: string }) => ({ sessionId: String(data?.sessionId ?? "").slice(0, 64) }))
+  .inputValidator((data: { sessionId: string; demoCode?: string | null; demoToken?: string | null }) => ({
+    sessionId: String(data?.sessionId ?? "").slice(0, 64),
+    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+  }))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { closeSession } = await import("./sessions.server");
-    await resolveOwnedSession(supabaseAdmin, data.sessionId);
+    await resolveOwnedSession(supabaseAdmin, data.sessionId, data);
     const result = await closeSession(supabaseAdmin, data.sessionId, "ended");
     return { durationSeconds: result?.durationSeconds ?? 0 };
   });

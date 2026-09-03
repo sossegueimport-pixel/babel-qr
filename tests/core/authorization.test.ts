@@ -121,3 +121,51 @@ describe("assertSessionOwnership", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 });
+
+describe("assertDemoSessionOwnership", () => {
+  function db(session: any, room: any) {
+    const rows: Record<string, any[]> = {
+      translation_sessions: session ? [session] : [],
+      demo_rooms: room ? [room] : [],
+    };
+    return {
+      from: (name: string) => {
+        const q: any = {
+          _rows: rows[name] ?? [],
+          select: () => q,
+          eq: (col: string, val: unknown) => {
+            q._rows = q._rows.filter((r: any) => r[col] === val);
+            return q;
+          },
+          maybeSingle: async () => ({ data: q._rows[0] ?? null }),
+        };
+        return q;
+      },
+    };
+  }
+
+  const room = {
+    id: "r1", code: "ROOM1234", host_token: "host-token", guest_token: "guest-token",
+    host_language: "pt-BR", guest_language: "en-US", sessions_used: 0,
+    expires_at: new Date(Date.now() + 60_000).toISOString(), client_hash: null,
+  };
+  const session = {
+    id: "s1", status: "active", merchant_id: null, user_id: null,
+    attendant_user_id: null, client_hash: "guest-device", started_at: new Date().toISOString(),
+    source_language: "en-US", target_language: "pt-BR",
+  };
+
+  it("aceita o turista com token da sala e vínculo do aparelho", async () => {
+    const { assertDemoSessionOwnership } = await import("@/lib/core/authorization.server");
+    await expect(assertDemoSessionOwnership(db(session, room), {
+      sessionId: "s1", demoCode: room.code, demoToken: room.guest_token, clientHash: "guest-device",
+    })).resolves.toMatchObject({ session: { id: "s1" }, resolved: { role: "guest" } });
+  });
+
+  it("nega token válido quando a sessão pertence ao outro aparelho/papel", async () => {
+    const { assertDemoSessionOwnership } = await import("@/lib/core/authorization.server");
+    await expect(assertDemoSessionOwnership(db(session, room), {
+      sessionId: "s1", demoCode: room.code, demoToken: room.host_token, clientHash: "host-device",
+    })).rejects.toMatchObject({ code: "forbidden" });
+  });
+});
