@@ -117,6 +117,52 @@ export async function assertTranslationAccess(db: AnyClient, userId: string, ses
   return { session, merchantId: session.merchant_id as string };
 }
 
+/**
+ * Caminho de DEMONSTRAÇÃO — mesma raiz de decisão, prova de posse diferente:
+ * não há usuário autenticado, então a posse é provada pelo par
+ * (código da sala + token do papel) e pela sessão anônima correspondente.
+ * A trava global TRANSLATION_ENABLED continua soberana e DEMO_ENABLED é exigida.
+ */
+export async function assertDemoTranslationAccess(
+  db: AnyClient,
+  input: { sessionId: string; demoCode: string; demoToken: string; clientHash: string },
+) {
+  const { resolveDemoRoom, assertDemoAllowed } = await import("../demo.server");
+  const resolved = await resolveDemoRoom(db, input.demoCode, input.demoToken);
+  if (!resolved) deny("ownership", { sessionId: input.sessionId, demo: true });
+
+  const { data: session } = await db
+    .from("translation_sessions")
+    .select("id, status, merchant_id, attendant_user_id, user_id, client_hash")
+    .eq("id", input.sessionId)
+    .maybeSingle();
+
+  const anonymousDemo =
+    Boolean(session) && !session.merchant_id && !session.user_id && !session.attendant_user_id;
+  if (!session || session.status !== "active" || !anonymousDemo) {
+    deny("ownership", { sessionId: input.sessionId, demo: true });
+  }
+
+  const flags = await getFeatureFlags(db);
+  if (!flags.TRANSLATION_ENABLED || !flags.DEMO_ENABLED) {
+    deny("feature_disabled", { sessionId: input.sessionId, demo: true });
+  }
+
+  const scope = await hashClient(`demo:${input.demoCode}:${input.demoToken}`);
+  if (!rateLimiter.check("translation.token", scope).allowed) {
+    deny("rate_limited", { sessionId: input.sessionId, demo: true });
+  }
+
+  // Orçamento da demonstração (mesma autoridade usada na criação da sessão).
+  try {
+    await assertDemoAllowed(db, { clientHash: input.clientHash, room: resolved.room });
+  } catch {
+    deny("credits", { sessionId: input.sessionId, demo: true });
+  }
+
+  return { session, merchantId: null as string | null };
+}
+
 /** Gate de criação/aceite de sessão, antes de inserir uma sessão ativa. */
 export async function assertCanStartTranslation(db: AnyClient, userId: string, merchantId: string) {
   const context = await loadCapabilityContext(db, userId);
