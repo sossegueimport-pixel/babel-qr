@@ -63,3 +63,53 @@ export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandl
     },
   };
 }
+
+export interface LobbyChannel {
+  setCalling: (calling: boolean) => void;
+  leave: () => Promise<void>;
+}
+
+/**
+ * Canal de "sala de espera": fica ativo mesmo antes de a conversa começar,
+ * para que cada aparelho saiba quando o outro iniciou uma chamada.
+ */
+export function connectLobby(
+  roomKey: string,
+  role: PeerRole,
+  onPeerCalling: (calling: boolean) => void,
+): LobbyChannel {
+  const channel = supabase.channel(`lobby:${roomKey}`, {
+    config: { presence: { key: role } },
+  });
+
+  let calling = false;
+
+  const sync = () => {
+    const state = channel.presenceState() as Record<string, Array<Record<string, unknown>>>;
+    const others = Object.entries(state).filter(([k]) => k !== role);
+    onPeerCalling(others.some(([, entries]) => entries.some((e) => e["calling"] === true)));
+  };
+
+  channel.on("presence", { event: "sync" }, sync);
+  channel.on("presence", { event: "join" }, sync);
+  channel.on("presence", { event: "leave" }, sync);
+
+  void channel.subscribe((status) => {
+    if (status === "SUBSCRIBED") void channel.track({ role, calling, at: Date.now() });
+  });
+
+  return {
+    setCalling: (next) => {
+      calling = next;
+      void channel.track({ role, calling: next, at: Date.now() });
+    },
+    leave: async () => {
+      try {
+        await channel.untrack();
+      } catch {
+        /* ignora */
+      }
+      await supabase.removeChannel(channel);
+    },
+  };
+}
