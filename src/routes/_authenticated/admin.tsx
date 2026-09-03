@@ -9,6 +9,8 @@ import {
   updateDemoSettings,
   getEfiSettings,
   updateEfiSettings,
+  getFeatureFlagsAdmin,
+  updateFeatureFlagAdmin,
 } from "@/lib/admin.functions";
 import { getAzureHealth } from "@/lib/azure.functions";
 
