@@ -6,7 +6,7 @@ import { createSession, endSession, heartbeatSession } from "@/lib/sessions.func
 import { getAzureToken, getDemoAzureToken } from "@/lib/azure.functions";
 import type { ConnectionState, TranscriptLine } from "@/types/translation";
 import type { InterpreterSession } from "@/lib/interpreter";
-import type { PeerChannel, PeerRole } from "@/lib/peer";
+import type { LobbyChannel, PeerChannel, PeerRole } from "@/lib/peer";
 
 function fmt(seconds: number) {
   const m = Math.floor(seconds / 60);
@@ -57,10 +57,12 @@ export function TranslationSession({
   const [partial, setPartial] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [peerOnline, setPeerOnline] = useState(false);
+  const [peerCalling, setPeerCalling] = useState(false);
 
   const sessionIdRef = useRef<string | null>(null);
   const interpreterRef = useRef<InterpreterSession | null>(null);
   const peerRef = useRef<PeerChannel | null>(null);
+  const lobbyRef = useRef<LobbyChannel | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const teardown = useCallback(
@@ -81,6 +83,7 @@ export function TranslationSession({
       }
       peerRef.current = null;
       setPeerOnline(false);
+      lobbyRef.current?.setCalling(false);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       if (id) {
@@ -131,6 +134,25 @@ export function TranslationSession({
     };
   }, [state, beat, teardown, demoCode, demoToken]);
 
+  // Sala de espera: avisa o outro aparelho que existe uma chamada aguardando.
+  const lobbyKey = roomKey ?? demoCode ?? null;
+  useEffect(() => {
+    if (!lobbyKey) return;
+    let channel: LobbyChannel | null = null;
+    let alive = true;
+    void (async () => {
+      const { connectLobby } = await import("@/lib/peer");
+      if (!alive) return;
+      channel = connectLobby(lobbyKey, role, setPeerCalling);
+      lobbyRef.current = channel;
+    })();
+    return () => {
+      alive = false;
+      lobbyRef.current = null;
+      void channel?.leave();
+    };
+  }, [lobbyKey, role]);
+
   async function start() {
     setError(null);
     setMicDenied(false);
@@ -139,6 +161,7 @@ export function TranslationSession({
     setLines([]);
     setElapsed(0);
     setState("requesting-mic");
+    lobbyRef.current?.setCalling(true);
 
     try {
       streamRef.current = await navigator.mediaDevices.getUserMedia({
@@ -221,6 +244,7 @@ export function TranslationSession({
           : "Não foi possível iniciar a tradução neste momento. Tente novamente.";
       setError(msg);
       setState("error");
+      lobbyRef.current?.setCalling(false);
       const id = sessionIdRef.current;
       sessionIdRef.current = null;
       streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -264,6 +288,18 @@ export function TranslationSession({
               ? "✅ A outra pessoa está conectada. Fale normalmente — ela ouve traduzido no aparelho dela."
               : "⏳ Aguardando a outra pessoa tocar em INICIAR CONVERSA no aparelho dela."}
           </p>
+        ) : null}
+
+        {!running && peerCalling ? (
+          <div className="mt-4 rounded-2xl border border-primary bg-primary/10 p-4">
+            <p className="font-semibold">📞 Chamada aguardando</p>
+            <p className="text-sm text-muted-foreground">
+              A outra pessoa já iniciou a conversa e está esperando você entrar.
+            </p>
+            <button type="button" onClick={start} className="btn-base btn-primary mt-3 w-full text-lg">
+              ✅ ATENDER AGORA
+            </button>
+          </div>
         ) : null}
 
         {micDenied ? (
