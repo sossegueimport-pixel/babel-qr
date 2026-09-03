@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { getLanguage } from "@/lib/languages";
 import { createSession, endSession, heartbeatSession } from "@/lib/sessions.functions";
-import { getAzureToken } from "@/lib/azure.functions";
+import { getAzureToken, getDemoAzureToken } from "@/lib/azure.functions";
 import type { ConnectionState, TranscriptLine } from "@/types/translation";
 import type { InterpreterSession } from "@/lib/interpreter";
 import type { PeerChannel, PeerRole } from "@/lib/peer";
