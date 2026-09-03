@@ -231,3 +231,30 @@ export const updateEfiSettings = createServerFn({ method: "POST" })
     const { saveEfiConfig } = await import("./billing/providers/efi-credentials.server");
     return saveEfiConfig(data, context.userId);
   });
+
+/** Fase 02D — Feature Flags: consulta administrativa (autorização no servidor). */
+export const getFeatureFlagsAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { listFeatureFlags } = await import("./core/flags.server");
+    return listFeatureFlags(supabaseAdmin, context.userId);
+  });
+
+/** Fase 02D — Feature Flags: altera UMA flag por vez, sem mass assignment. */
+export const updateFeatureFlagAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { flag: string; value: boolean }) => ({
+    flag: String(data?.flag ?? ""),
+    value: data?.value,
+  }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { setFeatureFlag } = await import("./core/flags.server");
+    const result = await setFeatureFlag(supabaseAdmin, {
+      userId: context.userId,
+      flag: data.flag,
+      value: data.value,
+    });
+    return { flags: result.flags };
+  });

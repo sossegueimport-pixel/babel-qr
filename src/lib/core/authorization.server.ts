@@ -65,19 +65,10 @@ function deny(reason: TranslationDenyReason, metadata: Record<string, unknown>):
   throw new AppError("forbidden");
 }
 
-/** Flags são disponibilidade global; defaults seguros ficam no CORE. */
+/** Flags são disponibilidade global; leitura única em core/flags.server.ts. */
 export async function getFeatureFlags(db: AnyClient) {
-  const { data } = await db
-    .from("admin_settings")
-    .select("value")
-    .eq("key", "feature_flags")
-    .maybeSingle();
-  const value = (data?.value ?? {}) as Record<string, unknown>;
-  return {
-    TRANSLATION_ENABLED: value["TRANSLATION_ENABLED"] === true,
-    DEMO_ENABLED: value["DEMO_ENABLED"] === true,
-    OFFLINE_ENABLED: value["OFFLINE_ENABLED"] === true,
-  };
+  const { readFeatureFlags } = await import("./flags.server");
+  return readFeatureFlags(db);
 }
 
 async function sessionOwner(db: AnyClient, session: any, userId: string): Promise<boolean> {
