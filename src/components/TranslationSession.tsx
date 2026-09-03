@@ -162,7 +162,12 @@ export function TranslationSession({
 
       sessionIdRef.current = sessionId;
 
-      const auth = await token({ data: { sessionId } });
+      // Demonstração pública não tem conta: o token vem pelo caminho de demo,
+      // que prova posse pelo par código+token da sala.
+      const auth =
+        demoCode && demoToken
+          ? await demoTokenFn({ data: { sessionId, demoCode, demoToken } })
+          : await token({ data: { sessionId } });
 
       const { startInterpreter } = await import("@/lib/interpreter");
       const interpreter = await startInterpreter({
