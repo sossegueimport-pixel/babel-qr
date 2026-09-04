@@ -29,55 +29,99 @@ implementação do tradutor: evoluir `TranslationSession.tsx` + `peer.ts` +
 
 ### 1. Máquina de estados única (`src/lib/core/conversation/machine.ts`)
 
-Estados: `IDLE → CALLING → RINGING → ACCEPTED → ACTIVE`, com subestados de turno
-`USER_SPEAKING | PROCESSING | TRANSLATING | PLAYING | WAITING_OTHER`, e saídas
-`REJECTED | CANCELED | ENDED | TIMEOUT | DISCONNECTED`.
-Módulo puro (reducer + transições válidas), testável isoladamente, sem React e sem rede.
+Estados: `IDLE → CALLING → CALL_SENT → ACKNOWLEDGED → RINGING → ACCEPTED → ACTIVE`,
+com subestados de turno `USER_SPEAKING | PROCESSING | TRANSLATING | PLAYING |
+WAITING_OTHER`, estados de microfone `PERMISSION_REQUIRED | MIC_DENIED |
+MIC_UNAVAILABLE | MIC_IN_USE`, e saídas `REJECTED | CANCELED | ENDED | TIMEOUT |
+DISCONNECTED`. Módulo puro (reducer + transições válidas), sem React e sem rede.
 
-### 2. Sinalização entre os dois aparelhos (`src/lib/peer.ts`)
+### 2. Estado autoritativo + convergência (não confiar só no broadcast)
 
-Ampliar `PeerMessage` com: `call` (convite), `ring` (recebi o convite), `accept`,
-`reject`, `cancel`, `turn` (quem fala e em que fase), `alive` (batida de estado) e o já
-existente `line`/`end`. Cada mensagem carrega `state` + `at`, e o canal reenvia o estado
-atual a cada join, para que um lado nunca fique em fase diferente do outro sem indicação.
-O `lobby` passa a ser apenas o toque antes de a conversa existir; a conversa em si vive no
-canal `talk:`, contínuo enquanto ativa.
+Realtime é **meio de propagação**, nunca prova de que o outro lado recebeu.
 
-### 3. Hook de conversa (`src/lib/core/conversation/useConversation.ts`)
+- Todo evento crítico (`call`, `ack`, `accept`, `reject`, `cancel`, `end`, `timeout`)
+  carrega `sessionId`, `eventId` (uuid), `sequence` (contador monotônico por sessão) e
+  `at`. O receptor deduplica por `eventId` e descarta `sequence` menor que o já aplicado.
+- Persistência autoritativa em `translation_sessions` (novas colunas
+  `conversation_state`, `state_sequence`, `state_updated_at`, `last_activity_at`) mais
+  server functions `signalConversation` (grava e incrementa `sequence`) e
+  `getConversationState` (leitura). Ambas passam pela raiz existente:
+  `assertSessionOwnership` / `assertDemoSessionOwnership`.
+- A UI faz transição **otimista** imediata; ao reconectar, o cliente relê o estado
+  autoritativo e converge (o servidor vence). Enquanto não convergiu, a faixa de conexão
+  mostra 🟡 Reconectando — nunca um estado falsamente confiante.
+- O cenário "turista ACCEPTED / comerciante RINGING" resolve-se na releitura: o lado
+  atrasado recebe o `sequence` maior e salta para `ACTIVE`.
 
-Une máquina de estados + peer + interpreter + heartbeat. Expõe:
-`state`, `peerState`, `connection` (`online | reconnecting | offline`), `isMyTurn`,
-e ações `call`, `accept`, `reject`, `hangup`, `startSpeaking`, `stopSpeaking`.
-Reconexão: `supabase.channel` status `CHANNEL_ERROR/TIMED_OUT` → `reconnecting`, com
-re-anúncio de estado ao voltar.
+### 3. ACK explícito da chamada
 
-### 4. Interface de chamada e conversa
+`call` → o outro aparelho responde `ack` assim que recebe (antes mesmo de atender).
+Quem chama vê, em sequência: 📞 Chamando o comerciante… → 🟡 O comerciante foi avisado.
+Aguardando atendimento… → 🟢 Conversa iniciada. Sem `ack` dentro de `ACK_TIMEOUT`, a UI
+diz: ⚠️ Não conseguimos avisar o outro aparelho. Tentando novamente…
+Quem recebe vê 📞 O turista está chamando você — vindo do evento, não de presence.
 
-- `IncomingCallOverlay` — modal grande: 📞 CHAMADA RECEBIDA, quem chama, botões
-  **ATENDER** / **RECUSAR**, indicador piscando, persistente até atender/recusar/expirar.
-- Toque de chamada gerado via WebAudio (sem asset), `navigator.vibrate` quando existir e
-  Notification quando já houver permissão. Se o navegador bloquear som/notificação, a UI
-  diz o que está indisponível — nunca finge que notificou.
-- `ConversationStage` — painel de turno com textos explícitos:
-  🟢 Você está falando / ⏳ Traduzindo / 🔊 Reproduzindo / 👉 Aguarde, e o espelho do
-  outro lado (🟢 O turista está falando / 👉 Agora é sua vez).
-- Botões gigantes: `🎙️ FALAR` (segurar ou tocar para enviar), `➤ ENVIAR`,
-  `🔴 ENCERRAR CONVERSA`, com estado `🔴 GRAVANDO — TOQUE PARA ENVIAR`.
-- Faixa de conexão: 🟢 Conectado / 🟡 Reconectando… / 🔴 Sem conexão.
+### 4. Sinalização entre os dois aparelhos (`src/lib/peer.ts`)
 
-### 5. Localização da interface operacional
+`PeerMessage` ampliado com `call`, `ack`, `accept`, `reject`, `cancel`, `turn`, `mic`,
+`activity`, `state` (snapshot completo) além de `line`/`end`. Todo envio inclui o
+envelope de identificação/ordenação do item 2, e um `state` completo é reemitido a cada
+join e a cada reconexão.
 
-Novo dicionário `src/lib/core/conversation/strings.ts` com as frases da conversa em
-pt-BR, en, es (fallback en), escolhido pelo `sourceLanguage` do próprio aparelho — cada
-lado lê a interface no idioma que escolheu.
+### 5. Hook de conversa (`src/lib/core/conversation/useConversation.ts`)
 
-### 6. Timeout inteligente e configurável
+Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `state`,
+`peerState`, `connection` (`online | reconnecting | offline`), `mic`, `isMyTurn`,
+`participants`, `timeline`, e ações `call`, `accept`, `reject`, `cancel`, `hangup`,
+`startSpeaking`, `stopSpeaking`, `keepAlive`.
 
-Chaves novas em `admin_settings` (mesma autoridade da Fase 02D, sem tabela nova):
-`INACTIVITY_TIMEOUT_SECONDS` (padrão 180), `WARNING_BEFORE_TIMEOUT_SECONDS` (padrão 30),
-`RING_TIMEOUT_SECONDS` (padrão 45). Lidas por server function e entregues à sessão.
-Fluxo: `ACTIVE` sem interação → aviso "Conversa inativa. Continuar?" nos dois lados →
-sem resposta → `TIMEOUT` → encerramento com mensagem clara.
+### 6. Interface de chamada e conversa
+
+- `IncomingCallOverlay` — modal grande: 📞 CHAMADA RECEBIDA, quem chama, **ATENDER** /
+  **RECUSAR**, indicador piscando, persistente até atender/recusar/expirar. Toque via
+  WebAudio, `navigator.vibrate` e Notification quando permitido; se o navegador bloquear,
+  a UI declara o que está indisponível em vez de fingir que notificou.
+- `ParticipantsBar` — faixa permanente de identidade: 🏪 Você está falando com:
+  Restaurante / Mesa 12 · 👤 Você está atendendo: Turista — Mesa 12 · 👨‍💼 João está
+  atendendo você (quando houver nome do atendente).
+- `TurnPanel` — "SUA VEZ" como bloco dominante da tela (card grande, cor de destaque,
+  não um texto pequeno), com o botão 🎙️ FALAR dentro dele; do outro lado, ⏳ Aguarde.
+  O turista está falando.
+- Botão de voz com **um** paradigma: toque para iniciar → 🔴 GRAVANDO — toque para
+  terminar → ⏳ TRADUZINDO… → 🔊 REPRODUZINDO… → 👉 AGUARDE A OUTRA PESSOA. Nada de
+  pressionar-e-segurar. `➤ ENVIAR` fica reservado a um futuro modo texto.
+- `ConversationTimeline` — linha visual da conversa: original + tradução por turno, com
+  autor (👤 Turista / 🏪 Comerciante) e a linha viva do estado atual.
+- Microfone: cada falha vira tela explícita (🎙️ Permissão do microfone necessária,
+  ⚠️ Microfone em uso por outro aplicativo…) com instrução simples e botão de repetir.
+- Faixa de conexão: 🟢 Conectado / 🟡 Reconectando… / 🔴 Conexão perdida.
+
+### 7. Localização da interface operacional
+
+`src/lib/core/conversation/strings.ts` com todas as frases operacionais em pt-BR, en e
+es (fallback en), escolhidas pelo idioma do próprio aparelho: 🎙️ FALAR / SPEAK / HABLAR,
+🔴 ENCERRAR CONVERSA / END CONVERSATION / FINALIZAR CONVERSACIÓN etc.
+
+### 8. Timeout por atividade humana real
+
+Chaves em `admin_settings` (mesma autoridade da Fase 02D): `INACTIVITY_TIMEOUT_SECONDS`
+(180), `WARNING_BEFORE_TIMEOUT_SECONDS` (30), `RING_TIMEOUT_SECONDS` (45),
+`ACK_TIMEOUT_SECONDS` (8). O relógio de inatividade é renovado por **atividade humana**
+(falar, traduzir, reproduzir, atender, tocar em continuar) — heartbeat técnico não
+renova. Fluxo: aviso "Conversa inativa. Continuar?" nos dois lados → sem resposta →
+`TIMEOUT` → ⏱️ Conversa encerrada por inatividade.
+
+### 9. Princípios obrigatórios de UX (critério de aceite)
+
+A qualquer instante os dois lados devem enxergar: com quem falam, se a chamada foi
+enviada, se o outro recebeu, se atendeu, quem está falando, quem deve falar, se está
+processando/traduzindo/reproduzindo, se a conexão está normal/reconectando/perdida, e se
+a conversa terminou e por quê. Tabela de estados obrigatória (📞 Chamando… · 🔔 Chamada
+recebida · ⏳ Aguardando atendimento · 🟢 Conversa iniciada · 👂 Aguarde · 🎙️ Sua vez de
+falar · 🔴 Gravando · ⏳ Traduzindo · 🔊 Reproduzindo · 🟡 Reconectando · 🔴 Conexão
+perdida · 🔴 Encerrando · ✅ Conversa encerrada · ⏱️ Encerrada por inatividade).
+**Nenhuma mudança de estado importante pode ocorrer silenciosamente.**
+
 
 ### 7. Subordinação à autorização já consolidada
 
