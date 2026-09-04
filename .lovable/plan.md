@@ -29,11 +29,17 @@ implementação do tradutor: evoluir `TranslationSession.tsx` + `peer.ts` +
 
 ### 1. Máquina de estados única (`src/lib/core/conversation/machine.ts`)
 
-Estados: `IDLE → CALLING → CALL_SENT → ACKNOWLEDGED → RINGING → ACCEPTED → ACTIVE`,
-com subestados de turno `USER_SPEAKING | PROCESSING | TRANSLATING | PLAYING |
-WAITING_OTHER`, estados de microfone `PERMISSION_REQUIRED | MIC_DENIED |
-MIC_UNAVAILABLE | MIC_IN_USE`, e saídas `REJECTED | CANCELED | ENDED | TIMEOUT |
-DISCONNECTED`. Módulo puro (reducer + transições válidas), sem React e sem rede.
+Dois planos, deliberadamente separados:
+
+- **Estados persistentes da sessão** (gravados no servidor): `IDLE → CALLING →
+  ACKNOWLEDGED → RINGING → ACCEPTED → ACTIVE`, com saídas `REJECTED | CANCELED | ENDED |
+  TIMEOUT | DISCONNECTED`.
+- **Estados transitórios de mídia/turno** (só realtime, nunca persistidos):
+  `USER_SPEAKING | PROCESSING | TRANSLATING | PLAYING | WAITING_OTHER`, mais os estados
+  de microfone `PERMISSION_REQUIRED | MIC_DENIED | MIC_UNAVAILABLE | MIC_IN_USE`.
+
+Assim cada frase reconhecida não vira escrita no banco. Módulo puro (reducer + tabela de
+transições válidas), sem React e sem rede — a mesma tabela é reutilizada pelo servidor.
 
 ### 2. Estado autoritativo + convergência (não confiar só no broadcast)
 
@@ -42,23 +48,34 @@ Realtime é **meio de propagação**, nunca prova de que o outro lado recebeu.
 - Todo evento crítico (`call`, `ack`, `accept`, `reject`, `cancel`, `end`, `timeout`)
   carrega `sessionId`, `eventId` (uuid), `sequence` (contador monotônico por sessão) e
   `at`. O receptor deduplica por `eventId` e descarta `sequence` menor que o já aplicado.
+  Cada turno da timeline também tem `turnId` próprio, para não duplicar após reconexão.
 - Persistência autoritativa em `translation_sessions` (novas colunas
-  `conversation_state`, `state_sequence`, `state_updated_at`, `last_activity_at`) mais
-  server functions `signalConversation` (grava e incrementa `sequence`) e
-  `getConversationState` (leitura). Ambas passam pela raiz existente:
-  `assertSessionOwnership` / `assertDemoSessionOwnership`.
+  `conversation_state`, `state_sequence`, `state_updated_at`, `last_activity_at`,
+  `end_reason`) mais server functions `signalConversation` e `getConversationState`,
+  ambas sob `assertSessionOwnership` / `assertDemoSessionOwnership`.
+- **O servidor não aceita estado arbitrário do cliente.** `signalConversation` recebe uma
+  *ação* (`call | ack | accept | reject | cancel | end | timeout`), não um estado, e só
+  persiste se a transição for válida a partir do estado atual gravado **e** se o papel de
+  quem envia permitir aquela ação (só quem recebe pode `accept`/`reject`; só quem chamou
+  pode `cancel`). `CALLING → ENDED` ou `RINGING → ACTIVE` sem aceite são rejeitados com
+  `CONVERSATION_TRANSITION_DENIED` e auditados.
 - A UI faz transição **otimista** imediata; ao reconectar, o cliente relê o estado
-  autoritativo e converge (o servidor vence). Enquanto não convergiu, a faixa de conexão
-  mostra 🟡 Reconectando — nunca um estado falsamente confiante.
+  autoritativo e converge (o servidor vence **nos estados persistentes**; os transitórios
+  simplesmente reiniciam em `WAITING_OTHER`). Enquanto não convergiu, a faixa mostra
+  🟡 Reconectando — nunca um estado falsamente confiante.
 - O cenário "turista ACCEPTED / comerciante RINGING" resolve-se na releitura: o lado
   atrasado recebe o `sequence` maior e salta para `ACTIVE`.
 
-### 3. ACK explícito da chamada
 
-`call` → o outro aparelho responde `ack` assim que recebe (antes mesmo de atender).
-Quem chama vê, em sequência: 📞 Chamando o comerciante… → 🟡 O comerciante foi avisado.
-Aguardando atendimento… → 🟢 Conversa iniciada. Sem `ack` dentro de `ACK_TIMEOUT`, a UI
-diz: ⚠️ Não conseguimos avisar o outro aparelho. Tentando novamente…
+### 3. ACK explícito da chamada — confirmação **técnica**, não aceite
+
+`ACK` significa apenas: *o outro dispositivo recebeu e processou o evento de chamada*.
+Não significa que o comerciante aceitou. Sequência canônica:
+`CALL → ACK → RINGING → ACCEPT → ACTIVE`.
+
+Quem chama vê: 📞 Chamando o comerciante… → 🟡 O comerciante foi avisado. Aguardando
+atendimento… → 🟢 Conversa iniciada. Sem `ack` dentro de `ACK_TIMEOUT_SECONDS`:
+⚠️ Não conseguimos avisar o outro aparelho. Tentando novamente…
 Quem recebe vê 📞 O turista está chamando você — vindo do evento, não de presence.
 
 ### 4. Sinalização entre os dois aparelhos (`src/lib/peer.ts`)
@@ -66,14 +83,16 @@ Quem recebe vê 📞 O turista está chamando você — vindo do evento, não de
 `PeerMessage` ampliado com `call`, `ack`, `accept`, `reject`, `cancel`, `turn`, `mic`,
 `activity`, `state` (snapshot completo) além de `line`/`end`. Todo envio inclui o
 envelope de identificação/ordenação do item 2, e um `state` completo é reemitido a cada
-join e a cada reconexão.
+join e a cada reconexão. `reject` e `cancel` são semanticamente distintos: **recusar** é
+de quem recebe ("não quero atender"); **cancelar** é de quem chamou ("não quero mais
+esperar"). O servidor valida quem pode enviar cada um.
 
 ### 5. Hook de conversa (`src/lib/core/conversation/useConversation.ts`)
 
 Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `state`,
 `peerState`, `connection` (`online | reconnecting | offline`), `mic`, `isMyTurn`,
-`participants`, `timeline`, e ações `call`, `accept`, `reject`, `cancel`, `hangup`,
-`startSpeaking`, `stopSpeaking`, `keepAlive`.
+`participants`, `timeline`, `lastActivityAt`, `endReason`, e ações `call`, `accept`,
+`reject`, `cancel`, `hangup`, `startSpeaking`, `stopSpeaking`, `keepAlive`.
 
 ### 6. Interface de chamada e conversa
 
@@ -83,7 +102,9 @@ Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `s
   a UI declara o que está indisponível em vez de fingir que notificou.
 - `ParticipantsBar` — faixa permanente de identidade: 🏪 Você está falando com:
   Restaurante / Mesa 12 · 👤 Você está atendendo: Turista — Mesa 12 · 👨‍💼 João está
-  atendendo você (quando houver nome do atendente).
+  atendendo você. **Esses dados vêm exclusivamente do servidor** (sessão → QR → ponto →
+  atendente autorizado), nunca de texto livre enviado pelo cliente — ninguém pode se
+  anunciar como o que não é.
 - `TurnPanel` — "SUA VEZ" como bloco dominante da tela (card grande, cor de destaque,
   não um texto pequeno), com o botão 🎙️ FALAR dentro dele; do outro lado, ⏳ Aguarde.
   O turista está falando.
@@ -91,27 +112,40 @@ Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `s
   terminar → ⏳ TRADUZINDO… → 🔊 REPRODUZINDO… → 👉 AGUARDE A OUTRA PESSOA. Nada de
   pressionar-e-segurar. `➤ ENVIAR` fica reservado a um futuro modo texto.
 - `ConversationTimeline` — linha visual da conversa: original + tradução por turno, com
-  autor (👤 Turista / 🏪 Comerciante) e a linha viva do estado atual.
+  `turnId` próprio e estado, autor (👤 Turista / 🏪 Comerciante) e a linha viva do estado
+  atual. Sem duplicação após reconexão.
 - Microfone: cada falha vira tela explícita (🎙️ Permissão do microfone necessária,
   ⚠️ Microfone em uso por outro aplicativo…) com instrução simples e botão de repetir.
 - Faixa de conexão: 🟢 Conectado / 🟡 Reconectando… / 🔴 Conexão perdida.
+- Indicação discreta de "Última atividade há 25 s" quando o silêncio se prolonga.
 
-### 7. Localização da interface operacional
+### 7. Encerramento bilateral com causa explícita
 
-`src/lib/core/conversation/strings.ts` com todas as frases operacionais em pt-BR, en e
-es (fallback en), escolhidas pelo idioma do próprio aparelho: 🎙️ FALAR / SPEAK / HABLAR,
+`end_reason` persistido: `ended_by_user | ended_by_peer | rejected | canceled | timeout |
+disconnected`. Cada lado lê a causa e a frase muda de acordo: ✅ Conversa encerrada pelo
+comerciante · ✅ Conversa encerrada pelo turista · ❌ O comerciante recusou a chamada ·
+🚫 O turista cancelou a chamada · ⏱️ A conversa foi encerrada por inatividade ·
+🔴 A conexão foi perdida. Tentaremos reconectar. Nunca um genérico "Conversa encerrada".
+
+### 8. Idioma da interface separado do idioma da fala
+
+Três conceitos distintos desde já: `interfaceLanguage` (escolhido pelo usuário, fallback
+para o idioma do dispositivo), `sourceLanguage` (o que eu falo) e `targetLanguage` (o que
+o outro fala). `src/lib/core/conversation/strings.ts` traduz a UI operacional por
+`interfaceLanguage` em pt-BR, en e es (fallback en): 🎙️ FALAR / SPEAK / HABLAR,
 🔴 ENCERRAR CONVERSA / END CONVERSATION / FINALIZAR CONVERSACIÓN etc.
 
-### 8. Timeout por atividade humana real
+### 9. Timeout por atividade humana real
 
 Chaves em `admin_settings` (mesma autoridade da Fase 02D): `INACTIVITY_TIMEOUT_SECONDS`
 (180), `WARNING_BEFORE_TIMEOUT_SECONDS` (30), `RING_TIMEOUT_SECONDS` (45),
-`ACK_TIMEOUT_SECONDS` (8). O relógio de inatividade é renovado por **atividade humana**
-(falar, traduzir, reproduzir, atender, tocar em continuar) — heartbeat técnico não
-renova. Fluxo: aviso "Conversa inativa. Continuar?" nos dois lados → sem resposta →
-`TIMEOUT` → ⏱️ Conversa encerrada por inatividade.
+`ACK_TIMEOUT_SECONDS` (8). O relógio é renovado por **atividade humana** (falar,
+traduzir, reproduzir, atender, tocar em continuar) — heartbeat técnico nunca renova, para
+que um celular esquecido aberto não simule conversa viva. Fluxo: aviso "Conversa inativa.
+Continuar?" nos dois lados → sem resposta → `TIMEOUT` → ⏱️ Encerrada por inatividade.
 
-### 9. Princípios obrigatórios de UX (critério de aceite)
+
+### 10. Princípios obrigatórios de UX (critério de aceite)
 
 A qualquer instante os dois lados devem enxergar: com quem falam, se a chamada foi
 enviada, se o outro recebeu, se atendeu, quem está falando, quem deve falar, se está
@@ -122,8 +156,7 @@ falar · 🔴 Gravando · ⏳ Traduzindo · 🔊 Reproduzindo · 🟡 Reconectan
 perdida · 🔴 Encerrando · ✅ Conversa encerrada · ⏱️ Encerrada por inatividade).
 **Nenhuma mudança de estado importante pode ocorrer silenciosamente.**
 
-
-### 10. Subordinação à autorização já consolidada
+### 11. Subordinação à autorização já consolidada
 
 Nada muda no gate: token Azure continua passando por `assertTranslationAccess` /
 `assertDemoTranslationAccess`, ownership por `assertSessionOwnership`, flags
@@ -137,13 +170,21 @@ demo (`/demo/$code`), QR do turista (`/q/$code`, `/t/$slug`) e atendimento herda
 comportamento automaticamente — uma raiz só. Nenhum `DemoTranslator` /
 `MerchantTranslator` paralelo: uma matriz, duas perspectivas.
 
-## Testes
+## Testes e critério de conclusão
 
 `tests/core/conversation-machine.test.ts`: transições válidas/inválidas, ACK ausente,
-recusa, cancelamento, expiração de toque, timeout com aviso, desconexão, dedupe por
-`eventId`, descarte de `sequence` antiga, convergência após reconexão quando os dois
-lados divergem, e cada estado de microfone. Mais verificação real com dois dispositivos
-(Playwright) na demonstração.
+recusa vs cancelamento, expiração de toque, timeout com aviso, desconexão, dedupe por
+`eventId`/`turnId`, descarte de `sequence` antiga, convergência após reconexão e cada
+estado de microfone. Testes server-side de `signalConversation`: transição proibida
+(`CALLING → ENDED`, `RINGING → ACTIVE` sem aceite) e ação fora do papel (quem chamou
+tentando `accept`) → negadas.
+
+**A Fase 03A NÃO estará concluída só porque os testes unitários passaram.** O aceite
+exige validação com dois navegadores reais simultâneos percorrendo a jornada completa:
+chamar → receber → ACK → atender → falar → traduzir → reproduzir → trocar turno →
+reconectar → continuar → encerrar → e um ciclo de timeout — comprovando que nenhum dos
+dois lados fica sem saber o que está acontecendo.
+
 
 
 ## Fora do escopo
