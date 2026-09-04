@@ -145,7 +145,7 @@ que um celular esquecido aberto não simule conversa viva. Fluxo: aviso "Convers
 Continuar?" nos dois lados → sem resposta → `TIMEOUT` → ⏱️ Encerrada por inatividade.
 
 
-### 9. Princípios obrigatórios de UX (critério de aceite)
+### 10. Princípios obrigatórios de UX (critério de aceite)
 
 A qualquer instante os dois lados devem enxergar: com quem falam, se a chamada foi
 enviada, se o outro recebeu, se atendeu, quem está falando, quem deve falar, se está
@@ -156,8 +156,7 @@ falar · 🔴 Gravando · ⏳ Traduzindo · 🔊 Reproduzindo · 🟡 Reconectan
 perdida · 🔴 Encerrando · ✅ Conversa encerrada · ⏱️ Encerrada por inatividade).
 **Nenhuma mudança de estado importante pode ocorrer silenciosamente.**
 
-
-### 10. Subordinação à autorização já consolidada
+### 11. Subordinação à autorização já consolidada
 
 Nada muda no gate: token Azure continua passando por `assertTranslationAccess` /
 `assertDemoTranslationAccess`, ownership por `assertSessionOwnership`, flags
@@ -171,13 +170,21 @@ demo (`/demo/$code`), QR do turista (`/q/$code`, `/t/$slug`) e atendimento herda
 comportamento automaticamente — uma raiz só. Nenhum `DemoTranslator` /
 `MerchantTranslator` paralelo: uma matriz, duas perspectivas.
 
-## Testes
+## Testes e critério de conclusão
 
 `tests/core/conversation-machine.test.ts`: transições válidas/inválidas, ACK ausente,
-recusa, cancelamento, expiração de toque, timeout com aviso, desconexão, dedupe por
-`eventId`, descarte de `sequence` antiga, convergência após reconexão quando os dois
-lados divergem, e cada estado de microfone. Mais verificação real com dois dispositivos
-(Playwright) na demonstração.
+recusa vs cancelamento, expiração de toque, timeout com aviso, desconexão, dedupe por
+`eventId`/`turnId`, descarte de `sequence` antiga, convergência após reconexão e cada
+estado de microfone. Testes server-side de `signalConversation`: transição proibida
+(`CALLING → ENDED`, `RINGING → ACTIVE` sem aceite) e ação fora do papel (quem chamou
+tentando `accept`) → negadas.
+
+**A Fase 03A NÃO estará concluída só porque os testes unitários passaram.** O aceite
+exige validação com dois navegadores reais simultâneos percorrendo a jornada completa:
+chamar → receber → ACK → atender → falar → traduzir → reproduzir → trocar turno →
+reconectar → continuar → encerrar → e um ciclo de timeout — comprovando que nenhum dos
+dois lados fica sem saber o que está acontecendo.
+
 
 
 ## Fora do escopo
