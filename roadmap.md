@@ -51,3 +51,10 @@
 - [ ] Histórico visual da conversa (linha do tempo turista/comerciante)
 - [ ] Localização da UI operacional (pt-BR/en/es) pelo idioma do próprio aparelho
 - [ ] Critério de aceite: nenhuma mudança de estado importante ocorre silenciosamente
+- [ ] A. signalConversation valida transição permitida server-side (nunca aceita estado arbitrário)
+- [ ] B. Estados persistentes (chamada/sessão) x transitórios de mídia (turno) separados
+- [ ] C. interfaceLanguage separado de sourceLanguage/targetLanguage
+- [ ] D. Encerramento bilateral com causa (ended_by_user/peer, rejected, canceled, timeout, disconnected)
+- [ ] E. Identidade de participantes vinda de dados autorizados do servidor, nunca texto livre do cliente
+- [ ] F. ACK = recebimento técnico, não aceite
+- [ ] Aceite final só com dois navegadores reais na jornada completa (chamar→ACK→atender→falar→turnos→reconectar→encerrar→timeout)
