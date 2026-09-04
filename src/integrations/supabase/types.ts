@@ -147,6 +147,42 @@ export type Database = {
           },
         ]
       }
+      conversation_rooms: {
+        Row: {
+          caller_identity: string | null
+          created_at: string
+          end_reason: string | null
+          id: string
+          last_activity_at: string
+          room_key: string
+          state: string
+          state_sequence: number
+          state_updated_at: string
+        }
+        Insert: {
+          caller_identity?: string | null
+          created_at?: string
+          end_reason?: string | null
+          id?: string
+          last_activity_at?: string
+          room_key: string
+          state?: string
+          state_sequence?: number
+          state_updated_at?: string
+        }
+        Update: {
+          caller_identity?: string | null
+          created_at?: string
+          end_reason?: string | null
+          id?: string
+          last_activity_at?: string
+          room_key?: string
+          state?: string
+          state_sequence?: number
+          state_updated_at?: string
+        }
+        Relationships: []
+      }
       credit_grants: {
         Row: {
           created_at: string

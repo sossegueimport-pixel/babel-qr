@@ -170,9 +170,9 @@ export const createSession = createServerFn({ method: "POST" })
  * Ownership do ciclo de vida da sessão: mesma raiz de autorização do CORE.
  * Impede IDOR/BOLA — sessionId isolado nunca autoriza heartbeat ou término.
  */
-type DemoProof = { demoCode?: string | null; demoToken?: string | null };
+export type DemoProof = { demoCode?: string | null; demoToken?: string | null };
 
-async function resolveOwnedSession(db: any, sessionId: string, demo: DemoProof = {}) {
+export async function resolveOwnedSession(db: any, sessionId: string, demo: DemoProof = {}) {
   const { assertDemoSessionOwnership, assertSessionOwnership } = await import("./core/authorization.server");
   const { resolveOptionalUserId } = await import("./core/identity.server");
   const { hashClient } = await import("./sessions.server");

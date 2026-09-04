@@ -60,3 +60,9 @@
 - [ ] Aceite final só com dois navegadores reais na jornada completa (chamar→ACK→atender→falar→turnos→reconectar→encerrar→timeout)
 - [ ] As 4 perguntas visuais sempre respondidas: com quem falo / estado da chamada / de quem é a vez / conexão está fazendo o quê
 - [ ] Reconexão com copy explícita: 🔄 Reconectando — sua conversa está sendo recuperada / ⚠️ Conexão perdida
+- [ ] TRAVA 1: ACTIVE ≠ promessa de áudio (mic/Azure/translatão/reprodução continuam transitórios; falha de tradução ≠ conversa encerrada)
+- [ ] TRAVA 2: "SUA VEZ" inequívoco (aceite obrigatório, não sugestão visual)
+- [ ] TRAVA 3: botão principal com uma única ação por estado (FALAR→PARAR→TRADUZINDO→REPRODUZINDO→AGUARDE)
+- [ ] TRAVA 4: encerramento nunca ambíguo (texto sempre diz quem/por quê)
+- [ ] TRAVA 5: reconnect recupera a conversa (estado, sequência, turno, timeline sem duplicar), não só a conexão
+- [ ] TRAVA 6: Dispatcher continua fora até a 03A passar no teste de aceitação com dois navegadores
