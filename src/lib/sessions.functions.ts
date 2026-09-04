@@ -60,7 +60,7 @@ export const createSession = createServerFn({ method: "POST" })
 
     await reapSessions(supabaseAdmin);
 
-    const ip = await readRequestIp();
+    const ip = readRequestIp();
     const ipHash = await hashClient(ip);
 
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
