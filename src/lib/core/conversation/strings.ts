@@ -1,0 +1,239 @@
+/**
+ * CORE / Conversation strings — frases operacionais da tela de conversa.
+ * Idiomas: pt-BR, en, es (fallback en). Nunca mistura idiomas na mesma frase.
+ * Regra de UX: toda tela explica o próximo passo.
+ */
+
+export type InterfaceLanguage = "pt" | "en" | "es";
+
+export function toInterfaceLanguage(code: string | null | undefined): InterfaceLanguage {
+  const c = (code ?? "").toLowerCase();
+  if (c.startsWith("es")) return "es";
+  if (c.startsWith("en")) return "en";
+  return "pt";
+}
+
+export interface ConversationStrings {
+  // Chamada
+  startCall: string;
+  calling: string;
+  callDelivered: string;
+  callNotDelivered: string;
+  retry: string;
+  incomingCall: (peerName: string) => string;
+  waitingAccept: (peerName: string) => string;
+  accept: string;
+  decline: string;
+  cancelCall: string;
+  // Conversa ativa
+  conversationStarted: (peerName: string) => string;
+  waitPeer: (peerName: string) => string;
+  yourTurn: string;
+  tapToSpeak: string;
+  recording: string;
+  tapToStop: string;
+  translating: string;
+  playing: string;
+  // Presença / reconexão
+  connected: string;
+  peerConnected: (peerName: string) => string;
+  reconnecting: string;
+  connectionLost: string;
+  lastActivity: (seconds: number) => string;
+  inactivityWarning: (seconds: number) => string;
+  continueConversation: string;
+  // Encerramento (sempre explícito)
+  endConversation: string;
+  ending: string;
+  endedByMe: string;
+  endedByPeer: (peerName: string) => string;
+  rejectedByPeer: (peerName: string) => string;
+  canceledByMe: string;
+  canceledByPeer: (peerName: string) => string;
+  timeoutEnded: string;
+  connectionEnded: string;
+  backToStart: string;
+  // Identidade
+  you: string;
+  tourist: string;
+  merchant: string;
+  attendantServing: (name: string) => string;
+  talkingWith: (peerName: string) => string;
+  // Microfone
+  micPermissionNeeded: string;
+  micDenied: string;
+  micUnavailable: string;
+  micInUse: string;
+  enableMic: string;
+  // Botão de voz (um botão, uma ação por estado)
+  speakButton: string;
+  stopButton: string;
+  translatingButton: string;
+  playingButton: string;
+  waitButton: string;
+}
+
+const pt: ConversationStrings = {
+  startCall: "Iniciar conversa",
+  calling: "Chamando…",
+  callDelivered: "A outra pessoa foi avisada",
+  callNotDelivered: "Não conseguimos avisar a outra pessoa. Tente novamente.",
+  retry: "Tentar novamente",
+  incomingCall: (p) => `${p} quer falar com você`,
+  waitingAccept: (p) => `Aguardando ${p} atender…`,
+  accept: "Atender",
+  decline: "Recusar",
+  cancelCall: "Cancelar chamada",
+  conversationStarted: (p) => `Conversa iniciada com ${p}`,
+  waitPeer: (p) => `Aguarde: ${p} está falando`,
+  yourTurn: "SUA VEZ DE FALAR",
+  tapToSpeak: "Toque para falar",
+  recording: "GRAVANDO",
+  tapToStop: "Toque para parar",
+  translating: "Traduzindo…",
+  playing: "Reproduzindo…",
+  connected: "Conectado",
+  peerConnected: (p) => `${p} está conectado`,
+  reconnecting: "Reconectando… sua conversa está sendo recuperada",
+  connectionLost: "Sem conexão. Tentando novamente…",
+  lastActivity: (s) => `Última atividade: ${s}s atrás`,
+  inactivityWarning: (s) => `Sem atividade. A conversa será encerrada em ${s}s.`,
+  continueConversation: "Continuar conversa",
+  endConversation: "Encerrar conversa",
+  ending: "Encerrando…",
+  endedByMe: "Você encerrou a conversa",
+  endedByPeer: (p) => `${p} encerrou a conversa`,
+  rejectedByPeer: (p) => `${p} não pode atender agora`,
+  canceledByMe: "Você cancelou a chamada",
+  canceledByPeer: (p) => `${p} cancelou a chamada`,
+  timeoutEnded: "Conversa encerrada por inatividade",
+  connectionEnded: "Conversa encerrada por falta de conexão",
+  backToStart: "Voltar ao início",
+  you: "Você",
+  tourist: "Turista",
+  merchant: "Comerciante",
+  attendantServing: (n) => `Atendido por ${n}`,
+  talkingWith: (p) => `Você está falando com ${p}`,
+  micPermissionNeeded: "Permita o microfone para falar",
+  micDenied: "Microfone bloqueado. Libere nas configurações do navegador.",
+  micUnavailable: "Nenhum microfone encontrado neste aparelho.",
+  micInUse: "O microfone está em uso por outro aplicativo.",
+  enableMic: "Permitir microfone",
+  speakButton: "FALAR",
+  stopButton: "PARAR",
+  translatingButton: "TRADUZINDO…",
+  playingButton: "REPRODUZINDO…",
+  waitButton: "AGUARDE",
+};
+
+const en: ConversationStrings = {
+  startCall: "Start conversation",
+  calling: "Calling…",
+  callDelivered: "The other person has been notified",
+  callNotDelivered: "We couldn't reach the other person. Please try again.",
+  retry: "Try again",
+  incomingCall: (p) => `${p} wants to talk to you`,
+  waitingAccept: (p) => `Waiting for ${p} to answer…`,
+  accept: "Accept",
+  decline: "Decline",
+  cancelCall: "Cancel call",
+  conversationStarted: (p) => `Conversation started with ${p}`,
+  waitPeer: (p) => `Please wait: ${p} is speaking`,
+  yourTurn: "YOUR TURN TO SPEAK",
+  tapToSpeak: "Tap to speak",
+  recording: "RECORDING",
+  tapToStop: "Tap to stop",
+  translating: "Translating…",
+  playing: "Playing…",
+  connected: "Connected",
+  peerConnected: (p) => `${p} is connected`,
+  reconnecting: "Reconnecting… your conversation is being restored",
+  connectionLost: "No connection. Trying again…",
+  lastActivity: (s) => `Last activity: ${s}s ago`,
+  inactivityWarning: (s) => `No activity. The conversation will end in ${s}s.`,
+  continueConversation: "Continue conversation",
+  endConversation: "End conversation",
+  ending: "Ending…",
+  endedByMe: "You ended the conversation",
+  endedByPeer: (p) => `${p} ended the conversation`,
+  rejectedByPeer: (p) => `${p} can't answer right now`,
+  canceledByMe: "You canceled the call",
+  canceledByPeer: (p) => `${p} canceled the call`,
+  timeoutEnded: "Conversation ended due to inactivity",
+  connectionEnded: "Conversation ended due to connection loss",
+  backToStart: "Back to start",
+  you: "You",
+  tourist: "Tourist",
+  merchant: "Merchant",
+  attendantServing: (n) => `Assisted by ${n}`,
+  talkingWith: (p) => `You are talking to ${p}`,
+  micPermissionNeeded: "Allow the microphone to speak",
+  micDenied: "Microphone blocked. Enable it in your browser settings.",
+  micUnavailable: "No microphone found on this device.",
+  micInUse: "The microphone is being used by another app.",
+  enableMic: "Allow microphone",
+  speakButton: "SPEAK",
+  stopButton: "STOP",
+  translatingButton: "TRANSLATING…",
+  playingButton: "PLAYING…",
+  waitButton: "PLEASE WAIT",
+};
+
+const es: ConversationStrings = {
+  startCall: "Iniciar conversación",
+  calling: "Llamando…",
+  callDelivered: "La otra persona fue avisada",
+  callNotDelivered: "No pudimos avisar a la otra persona. Inténtalo de nuevo.",
+  retry: "Intentar de nuevo",
+  incomingCall: (p) => `${p} quiere hablar contigo`,
+  waitingAccept: (p) => `Esperando que ${p} conteste…`,
+  accept: "Contestar",
+  decline: "Rechazar",
+  cancelCall: "Cancelar llamada",
+  conversationStarted: (p) => `Conversación iniciada con ${p}`,
+  waitPeer: (p) => `Espera: ${p} está hablando`,
+  yourTurn: "TU TURNO DE HABLAR",
+  tapToSpeak: "Toca para hablar",
+  recording: "GRABANDO",
+  tapToStop: "Toca para parar",
+  translating: "Traduciendo…",
+  playing: "Reproduciendo…",
+  connected: "Conectado",
+  peerConnected: (p) => `${p} está conectado`,
+  reconnecting: "Reconectando… tu conversación se está recuperando",
+  connectionLost: "Sin conexión. Intentando de nuevo…",
+  lastActivity: (s) => `Última actividad: hace ${s}s`,
+  inactivityWarning: (s) => `Sin actividad. La conversación terminará en ${s}s.`,
+  continueConversation: "Continuar conversación",
+  endConversation: "Terminar conversación",
+  ending: "Terminando…",
+  endedByMe: "Terminaste la conversación",
+  endedByPeer: (p) => `${p} terminó la conversación`,
+  rejectedByPeer: (p) => `${p} no puede contestar ahora`,
+  canceledByMe: "Cancelaste la llamada",
+  canceledByPeer: (p) => `${p} canceló la llamada`,
+  timeoutEnded: "Conversación terminada por inactividad",
+  connectionEnded: "Conversación terminada por falta de conexión",
+  backToStart: "Volver al inicio",
+  you: "Tú",
+  tourist: "Turista",
+  merchant: "Comerciante",
+  attendantServing: (n) => `Atendido por ${n}`,
+  talkingWith: (p) => `Estás hablando con ${p}`,
+  micPermissionNeeded: "Permite el micrófono para hablar",
+  micDenied: "Micrófono bloqueado. Actívalo en la configuración del navegador.",
+  micUnavailable: "No se encontró ningún micrófono en este dispositivo.",
+  micInUse: "El micrófono está siendo usado por otra aplicación.",
+  enableMic: "Permitir micrófono",
+  speakButton: "HABLAR",
+  stopButton: "PARAR",
+  translatingButton: "TRADUCIENDO…",
+  playingButton: "REPRODUCIENDO…",
+  waitButton: "ESPERA",
+};
+
+export function getStrings(lang: InterfaceLanguage): ConversationStrings {
+  if (lang === "es") return es;
+  if (lang === "en") return en;
+  return pt;
+}

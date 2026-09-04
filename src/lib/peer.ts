@@ -1,6 +1,15 @@
 // Canal de conversa entre os dois dispositivos da mesma sessão.
-// Só trafega texto já traduzido — nenhum áudio e nada é armazenado.
+// Só trafega texto já traduzido e sinais de controle — nenhum áudio e nada
+// é armazenado. O estado compartilhado da conversa também é espelhado aqui
+// (com sequence para dedupe/convergência), mas a fonte autoritativa é o
+// servidor (conversation_rooms via conversation.functions).
 import { supabase } from "@/integrations/supabase/client";
+import type {
+  ConversationAction,
+  ConversationState,
+  EndReason,
+  TurnPhase,
+} from "@/lib/core/conversation/machine";
 
 export type PeerRole = "host" | "guest";
 
@@ -11,13 +20,28 @@ export type PeerMessage =
       translated: string;
       fromLanguage: string;
       toLanguage: string;
+      eventId?: string;
     }
   | { type: "ready" }
+  /** Espelho do estado autoritativo: aplicar somente se sequence > local. */
+  | {
+      type: "signal";
+      action: ConversationAction;
+      state: ConversationState;
+      sequence: number;
+      eventId: string;
+      endReason?: EndReason | null;
+      at: number;
+    }
+  /** Fase transitória do turno (falando/traduzindo/reproduzindo). */
+  | { type: "turn"; phase: TurnPhase; holderRole: PeerRole; at: number }
   | { type: "end" };
 
 export interface PeerHandlers {
   onMessage: (msg: PeerMessage) => void;
   onPeerPresence?: (present: boolean) => void;
+  /** Mudança de saúde do canal: SUBSCRIBED, CHANNEL_ERROR, TIMED_OUT, CLOSED. */
+  onStatus?: (status: string) => void;
 }
 
 export interface PeerChannel {
@@ -46,6 +70,7 @@ export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandl
   channel.on("presence", { event: "leave" }, syncPresence);
 
   void channel.subscribe((status) => {
+    handlers.onStatus?.(status);
     if (status === "SUBSCRIBED") void channel.track({ role, at: Date.now() });
   });
 

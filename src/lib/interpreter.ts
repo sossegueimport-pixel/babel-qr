@@ -27,6 +27,12 @@ export interface InterpreterSession {
   stop: () => Promise<void>;
   /** Fala em voz alta um texto recebido do outro aparelho. */
   speak: (language: string, text: string) => void;
+  /**
+   * Gate do turno de fala: quando false, resultados do reconhecimento são
+   * descartados (a captura continua para retomada instantânea do próximo
+   * turno — uma única sessão Azure por conversa, nunca uma chamada por frase).
+   */
+  setListening: (listening: boolean) => void;
 }
 
 export async function startInterpreter(opts: InterpreterOptions): Promise<InterpreterSession> {
@@ -54,6 +60,7 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
     return synth;
   };
 
+  let listening = false;
   let speakChain: Promise<void> = Promise.resolve();
   const speak = (language: string, text: string) => {
     speakChain = speakChain.then(
@@ -79,10 +86,12 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
   recognizer.sessionStopped = () => opts.onStatus("ended");
 
   recognizer.recognizing = (_s, e) => {
+    if (!listening) return;
     if (e.result.text) opts.onPartial(e.result.text);
   };
 
   recognizer.recognized = (_s, e) => {
+    if (!listening) return;
     if (e.result.reason !== sdk.ResultReason.TranslatedSpeech) return;
     const original = e.result.text?.trim();
     if (!original) return;
@@ -124,6 +133,10 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
 
   return {
     speak,
+    setListening: (on: boolean) => {
+      listening = on;
+      if (!on) opts.onPartial("");
+    },
     stop: async () => {
       await new Promise<void>((resolve) => {
         recognizer.stopContinuousRecognitionAsync(

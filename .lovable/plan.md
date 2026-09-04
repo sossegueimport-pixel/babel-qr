@@ -193,6 +193,21 @@ dois lados fica sem saber o que está acontecendo.
 
 
 
+## Travas de execução (obrigatórias)
+
+1. **ACTIVE não é promessa de áudio.** `ACTIVE` significa conversa aceita. Microfone,
+   Azure, tradução e reprodução continuam transitórios; se o Azure falhar, a tela mostra
+   🟢 Conversa ativa + 🔴 Tradução temporariamente indisponível — nunca "encerrada".
+2. **"SUA VEZ" é inequívoco** — critério de aceite, não sugestão visual: 🎙️ SUA VEZ DE
+   FALAR — Toque para falar / 👂 AGUARDE — O atendente está falando.
+3. **Um botão, uma ação por estado**: 🎙️ FALAR → ⏹️ PARAR → ⏳ TRADUZINDO → 🔊
+   REPRODUZINDO → 👉 AGUARDE. Nunca cinco botões para o mesmo fluxo.
+4. **Encerramento nunca ambíguo**: o texto sempre diz quem encerrou ou por quê.
+5. **Reconnect recupera a conversa**, não só a conexão: estado, sequência, participante,
+   turno e timeline sem duplicação; 🟢 Conectado só aparece quando o contexto foi
+   recuperado.
+6. **Dispatcher continua fora** até a 03A passar no teste de aceitação bilateral.
+
 ## Fora do escopo
 
 Dispatcher/múltiplos atendentes, push server-side (Web Push), pagamentos, Efí/Stripe,
