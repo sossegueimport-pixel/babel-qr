@@ -38,3 +38,16 @@
 - [x] user_id derivado do bearer validado no servidor (nunca do cliente)
 - [x] redirect artificial /app → /admin removido (uma conta, múltiplos modos)
 - [x] Fase 02D — painel administrativo de feature flags (só configuração)
+
+## Fase 03A — matriz de conversação e chamada (planejada)
+- [ ] Máquina de estados única da conversa (IDLE→CALLING→RINGING→ACCEPTED→ACTIVE + turnos + saídas)
+- [ ] Eventos críticos com sessionId, eventId, sequence e timestamp (dedupe, ordenação, convergência)
+- [ ] Fonte autoritativa no servidor para chamada/aceite/recusa/cancelamento/encerramento/timeout
+- [ ] ACK explícito da chamada (CALL_SENT → ACKNOWLEDGED → RINGING)
+- [ ] Identificação permanente "quem está falando com quem"
+- [ ] "SUA VEZ" como bloco visual dominante; botão FALAR toque-para-iniciar/toque-para-enviar
+- [ ] Estados de microfone (permissão, negado, indisponível, em uso) visíveis na UI
+- [ ] Timeout por atividade humana real (não heartbeat), configurável no Admin
+- [ ] Histórico visual da conversa (linha do tempo turista/comerciante)
+- [ ] Localização da UI operacional (pt-BR/en/es) pelo idioma do próprio aparelho
+- [ ] Critério de aceite: nenhuma mudança de estado importante ocorre silenciosamente
