@@ -29,11 +29,17 @@ implementação do tradutor: evoluir `TranslationSession.tsx` + `peer.ts` +
 
 ### 1. Máquina de estados única (`src/lib/core/conversation/machine.ts`)
 
-Estados: `IDLE → CALLING → CALL_SENT → ACKNOWLEDGED → RINGING → ACCEPTED → ACTIVE`,
-com subestados de turno `USER_SPEAKING | PROCESSING | TRANSLATING | PLAYING |
-WAITING_OTHER`, estados de microfone `PERMISSION_REQUIRED | MIC_DENIED |
-MIC_UNAVAILABLE | MIC_IN_USE`, e saídas `REJECTED | CANCELED | ENDED | TIMEOUT |
-DISCONNECTED`. Módulo puro (reducer + transições válidas), sem React e sem rede.
+Dois planos, deliberadamente separados:
+
+- **Estados persistentes da sessão** (gravados no servidor): `IDLE → CALLING →
+  ACKNOWLEDGED → RINGING → ACCEPTED → ACTIVE`, com saídas `REJECTED | CANCELED | ENDED |
+  TIMEOUT | DISCONNECTED`.
+- **Estados transitórios de mídia/turno** (só realtime, nunca persistidos):
+  `USER_SPEAKING | PROCESSING | TRANSLATING | PLAYING | WAITING_OTHER`, mais os estados
+  de microfone `PERMISSION_REQUIRED | MIC_DENIED | MIC_UNAVAILABLE | MIC_IN_USE`.
+
+Assim cada frase reconhecida não vira escrita no banco. Módulo puro (reducer + tabela de
+transições válidas), sem React e sem rede — a mesma tabela é reutilizada pelo servidor.
 
 ### 2. Estado autoritativo + convergência (não confiar só no broadcast)
 
@@ -42,16 +48,24 @@ Realtime é **meio de propagação**, nunca prova de que o outro lado recebeu.
 - Todo evento crítico (`call`, `ack`, `accept`, `reject`, `cancel`, `end`, `timeout`)
   carrega `sessionId`, `eventId` (uuid), `sequence` (contador monotônico por sessão) e
   `at`. O receptor deduplica por `eventId` e descarta `sequence` menor que o já aplicado.
+  Cada turno da timeline também tem `turnId` próprio, para não duplicar após reconexão.
 - Persistência autoritativa em `translation_sessions` (novas colunas
-  `conversation_state`, `state_sequence`, `state_updated_at`, `last_activity_at`) mais
-  server functions `signalConversation` (grava e incrementa `sequence`) e
-  `getConversationState` (leitura). Ambas passam pela raiz existente:
-  `assertSessionOwnership` / `assertDemoSessionOwnership`.
+  `conversation_state`, `state_sequence`, `state_updated_at`, `last_activity_at`,
+  `end_reason`) mais server functions `signalConversation` e `getConversationState`,
+  ambas sob `assertSessionOwnership` / `assertDemoSessionOwnership`.
+- **O servidor não aceita estado arbitrário do cliente.** `signalConversation` recebe uma
+  *ação* (`call | ack | accept | reject | cancel | end | timeout`), não um estado, e só
+  persiste se a transição for válida a partir do estado atual gravado **e** se o papel de
+  quem envia permitir aquela ação (só quem recebe pode `accept`/`reject`; só quem chamou
+  pode `cancel`). `CALLING → ENDED` ou `RINGING → ACTIVE` sem aceite são rejeitados com
+  `CONVERSATION_TRANSITION_DENIED` e auditados.
 - A UI faz transição **otimista** imediata; ao reconectar, o cliente relê o estado
-  autoritativo e converge (o servidor vence). Enquanto não convergiu, a faixa de conexão
-  mostra 🟡 Reconectando — nunca um estado falsamente confiante.
+  autoritativo e converge (o servidor vence **nos estados persistentes**; os transitórios
+  simplesmente reiniciam em `WAITING_OTHER`). Enquanto não convergiu, a faixa mostra
+  🟡 Reconectando — nunca um estado falsamente confiante.
 - O cenário "turista ACCEPTED / comerciante RINGING" resolve-se na releitura: o lado
   atrasado recebe o `sequence` maior e salta para `ACTIVE`.
+
 
 ### 3. ACK explícito da chamada
 
