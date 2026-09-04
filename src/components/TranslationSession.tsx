@@ -314,8 +314,10 @@ export function TranslationSession({
     setError(null);
     try {
       await conv.accept();
-      const ok = await startMedia();
-      if (ok) await conv.activate();
+      // Aceitar estabelece a conversa antes da mídia. ACTIVE não promete
+      // microfone/Azure; falha de mídia não pode desfazer o aceite bilateral.
+      await conv.activate();
+      await startMedia();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível atender a chamada.");
     }
@@ -465,6 +467,27 @@ export function TranslationSession({
           </div>
         ) : null}
 
+        {/* Chamada explícita para quem recebe; presence não decide este estado. */}
+        {(state === "CALLING" || state === "ACKNOWLEDGED" || state === "RINGING") && !conv.isCaller ? (
+          <div className="mt-5 grid gap-3 rounded-2xl border border-primary bg-primary/10 p-5" role="alertdialog" aria-label={S.incomingCall(peerName)}>
+            <p className="text-center text-2xl font-black">📞 {S.incomingCall(peerName)}</p>
+            <p className="text-center text-sm text-muted-foreground">{S.callDelivered}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => void onAccept()}
+                disabled={state !== "RINGING"}
+                className="btn-base btn-primary w-full text-lg disabled:opacity-60"
+              >
+                ✓ {state === "RINGING" ? S.accept : S.calling}
+              </button>
+              <button type="button" onClick={() => void conv.reject()} className="btn-base btn-danger w-full text-lg">
+                ✕ {S.decline}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         {/* Conversa ativa */}
         {state === "ACTIVE" || state === "ACCEPTED" ? (
           <div className="mt-5 grid gap-3">
@@ -565,7 +588,6 @@ export function TranslationSession({
               type="button"
               onClick={() => {
                 onEnded?.();
-                void conv.resync();
               }}
               className="btn-base btn-primary w-full text-lg"
             >

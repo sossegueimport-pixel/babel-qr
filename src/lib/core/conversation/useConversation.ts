@@ -84,6 +84,12 @@ const DEFAULT_TIMEOUTS: ConversationTimeouts = {
   ackTimeoutSeconds: 8,
 };
 
+function maskDiagnosticId(value: string | null | undefined) {
+  if (!value) return "none";
+  if (value.length <= 8) return `${value.slice(0, 3)}…`;
+  return `${value.slice(0, 6)}…${value.slice(-3)}`;
+}
+
 export function useConversation(opts: UseConversationOptions): ConversationApi {
   const [state, setState] = useState<ConversationState>("IDLE");
   const [sequence, setSequence] = useState(0);
@@ -108,6 +114,19 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
   const ackedRef = useRef(false);
   const lastActivitySentRef = useRef(0);
   const seenEventsRef = useRef<Set<string>>(new Set());
+
+  const trace = useCallback(
+    (step: string, details: Record<string, unknown> = {}) => {
+      console.info("[conversation-diag]", {
+        step,
+        room: maskDiagnosticId(opts.roomKey),
+        session: maskDiagnosticId(opts.sessionId),
+        role: opts.role,
+        ...details,
+      });
+    },
+    [opts.roomKey, opts.sessionId, opts.role],
+  );
 
   const signalPayload = useCallback(
     () => ({
@@ -145,23 +164,39 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       if (r.merchantName !== undefined) setMerchantName(r.merchantName);
       if (r.attendantName !== undefined) setAttendantName(r.attendantName);
       if (r.timeouts) setTimeouts(r.timeouts);
+      trace("client_applied", {
+        sequence: r.sequence,
+        status: r.state,
+        caller: r.isCaller,
+        source: "authoritative",
+      });
     },
-    [],
+    [trace],
   );
 
   const resync = useCallback(async () => {
     try {
       const r = await getConversationState({ data: signalPayload() });
       applyAuthoritative(r);
-    } catch {
+    } catch (error) {
+      trace("authoritative_resync_failed", {
+        error: error instanceof Error ? error.name : "unknown",
+      });
       /* sala ainda não autorizada ou indisponível; mantém estado local */
     }
-  }, [applyAuthoritative, signalPayload]);
+  }, [applyAuthoritative, signalPayload, trace]);
 
   const signal = useCallback(
     async (action: ConversationAction) => {
       const eventId = crypto.randomUUID();
+      trace("signal_requested", { action, event: maskDiagnosticId(eventId), sequence: seqRef.current });
       const r = await signalConversation({ data: { ...signalPayload(), action, eventId } });
+      trace("server_confirmed", {
+        action,
+        event: maskDiagnosticId(eventId),
+        sequence: r.sequence,
+        status: r.state,
+      });
       applyAuthoritative(r);
       channelRef.current?.send({
         type: "signal",
@@ -173,7 +208,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
         at: Date.now(),
       });
     },
-    [applyAuthoritative, signalPayload],
+    [applyAuthoritative, signalPayload, trace],
   );
 
   // Canal realtime: espelho + presença. Ao (re)assinar, ressincroniza.
@@ -182,6 +217,12 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     const channel = connectPeer(opts.roomKey, opts.role, {
       onMessage: (msg) => {
         if (msg.type === "signal") {
+          trace("signal_received", {
+            action: msg.action,
+            event: maskDiagnosticId(msg.eventId),
+            sequence: msg.sequence,
+            status: msg.state,
+          });
           if (seenEventsRef.current.has(msg.eventId)) return;
           seenEventsRef.current.add(msg.eventId);
           if (msg.sequence > seqRef.current) {
@@ -192,6 +233,13 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
             setEndReason(msg.endReason ?? null);
             stateUpdatedAtRef.current = msg.at;
             lastActivityAtRef.current = msg.at;
+            trace("client_applied", {
+              action: msg.action,
+              event: maskDiagnosticId(msg.eventId),
+              sequence: msg.sequence,
+              status: msg.state,
+              source: "realtime",
+            });
           }
           return;
         }
@@ -229,10 +277,19 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.roomKey, opts.role]);
 
+  // O broadcast acelera a interface, mas não garante entrega. Enquanto a sala
+  // existir, ambos os clientes convergem periodicamente pela fonte autoritativa.
+  useEffect(() => {
+    if (!opts.roomKey) return;
+    const id = setInterval(() => void resync(), isCallPhase(stateRef.current) ? 1000 : 3000);
+    return () => clearInterval(id);
+  }, [opts.roomKey, resync]);
+
   // Quem recebe CALLING (e não é o caller) confirma entrega: ack → ring.
   useEffect(() => {
     if (state !== "CALLING" || isCaller || ackedRef.current) return;
     ackedRef.current = true;
+    trace("ack_generated", { sequence });
     void (async () => {
       try {
         await signal("ack");
@@ -241,7 +298,12 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
         ackedRef.current = false;
       }
     })();
-  }, [state, isCaller, signal]);
+  }, [state, isCaller, signal, sequence, trace]);
+
+  useEffect(() => {
+    if (!isCaller || (state !== "ACKNOWLEDGED" && state !== "RINGING")) return;
+    trace("ack_received", { sequence, status: state });
+  }, [isCaller, sequence, state, trace]);
 
   // Novo ciclo de chamada: reabilita o ack local.
   useEffect(() => {

@@ -125,7 +125,7 @@ function AtendimentoPage() {
             sourceLanguage={live.sourceLanguage}
             targetLanguage={live.targetLanguage}
             existingSessionId={live.sessionId}
-            roomKey={`session-${live.sessionId}`}
+            roomKey={`session:${live.sessionId}`}
             role="host"
             onEnded={() => {
               const id = live.requestId;
