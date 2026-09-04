@@ -52,7 +52,7 @@ export const createSession = createServerFn({ method: "POST" })
 
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } =
+    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan, readRequestIp } =
       await import("./sessions.server");
     const { resolveOptionalUserId } = await import("./core/identity.server");
     // Identidade só vem do bearer validado no servidor; o cliente nunca envia userId.
@@ -169,8 +169,8 @@ export type DemoProof = { demoCode?: string | null; demoToken?: string | null };
 export async function resolveOwnedSession(db: any, sessionId: string, demo: DemoProof = {}) {
   const { assertDemoSessionOwnership, assertSessionOwnership } = await import("./core/authorization.server");
   const { resolveOptionalUserId } = await import("./core/identity.server");
-  const { hashClient } = await import("./sessions.server");
-  const ip = await readRequestIp();
+  const { hashClient, readRequestIp } = await import("./sessions.server");
+  const ip = readRequestIp();
 
   if (demo.demoCode && demo.demoToken) {
     const owned = await assertDemoSessionOwnership(db, {
