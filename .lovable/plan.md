@@ -61,8 +61,10 @@ Realtime é **meio de propagação**, nunca prova de que o outro lado recebeu.
   `CONVERSATION_TRANSITION_DENIED` e auditados.
 - A UI faz transição **otimista** imediata; ao reconectar, o cliente relê o estado
   autoritativo e converge (o servidor vence **nos estados persistentes**; os transitórios
-  simplesmente reiniciam em `WAITING_OTHER`). Enquanto não convergiu, a faixa mostra
-  🟡 Reconectando — nunca um estado falsamente confiante.
+  simplesmente reiniciam em `WAITING_OTHER`). Enquanto não convergiu, a tela diz
+  🔄 Reconectando… sua conversa está sendo recuperada — e, se falhar de novo,
+  ⚠️ Conexão perdida. Tentando reconectar… Nunca um estado falsamente confiante: sem
+  convergência confirmada, a conversa não é declarada ativa.
 - O cenário "turista ACCEPTED / comerciante RINGING" resolve-se na releitura: o lado
   atrasado recebe o `sequence` maior e salta para `ACTIVE`.
 
@@ -155,6 +157,10 @@ recebida · ⏳ Aguardando atendimento · 🟢 Conversa iniciada · 👂 Aguarde
 falar · 🔴 Gravando · ⏳ Traduzindo · 🔊 Reproduzindo · 🟡 Reconectando · 🔴 Conexão
 perdida · 🔴 Encerrando · ✅ Conversa encerrada · ⏱️ Encerrada por inatividade).
 **Nenhuma mudança de estado importante pode ocorrer silenciosamente.**
+Regra de aceite final: a qualquer instante, os dois lados respondem visualmente às
+quatro perguntas — 1. **Com quem estou falando?** · 2. **Qual é o estado da chamada?** ·
+3. **De quem é a vez de falar?** · 4. **O sistema está conectado e fazendo o quê?** Se
+qualquer resposta depender de interpretação do usuário, a jornada não está pronta.
 
 ### 11. Subordinação à autorização já consolidada
 
