@@ -7,6 +7,17 @@ export function maxSessionMinutes(): number {
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_SESSION_MINUTES;
 }
 
+/** IP da requisição — somente no servidor. */
+export function readRequestIp(): string {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getRequestIP } = require("@tanstack/react-start/server") as typeof import("@tanstack/react-start/server");
+    return getRequestIP({ xForwardedFor: true }) ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 /** Hash irreversível do IP — usado apenas para rate limit, não identifica o turista. */
 export async function hashClient(ip: string): Promise<string> {
   const bytes = new TextEncoder().encode(`tur-mvp:${ip}`);
