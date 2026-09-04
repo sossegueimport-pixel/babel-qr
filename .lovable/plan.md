@@ -123,7 +123,7 @@ perdida · 🔴 Encerrando · ✅ Conversa encerrada · ⏱️ Encerrada por ina
 **Nenhuma mudança de estado importante pode ocorrer silenciosamente.**
 
 
-### 7. Subordinação à autorização já consolidada
+### 10. Subordinação à autorização já consolidada
 
 Nada muda no gate: token Azure continua passando por `assertTranslationAccess` /
 `assertDemoTranslationAccess`, ownership por `assertSessionOwnership`, flags
@@ -134,14 +134,17 @@ apresentação/sinalização; ela nunca libera recurso por conta própria.
 
 `TranslationSession.tsx` passa a consumir o hook e renderizar os novos componentes, então
 demo (`/demo/$code`), QR do turista (`/q/$code`, `/t/$slug`) e atendimento herdam o mesmo
-comportamento automaticamente — uma raiz só.
+comportamento automaticamente — uma raiz só. Nenhum `DemoTranslator` /
+`MerchantTranslator` paralelo: uma matriz, duas perspectivas.
 
 ## Testes
 
-`tests/core/conversation-machine.test.ts`: transições válidas/inválidas, recusa,
-cancelamento, expiração de toque, timeout com aviso, desconexão, convergência quando os
-dois lados anunciam estados diferentes. Mais verificação real com dois dispositivos
+`tests/core/conversation-machine.test.ts`: transições válidas/inválidas, ACK ausente,
+recusa, cancelamento, expiração de toque, timeout com aviso, desconexão, dedupe por
+`eventId`, descarte de `sequence` antiga, convergência após reconexão quando os dois
+lados divergem, e cada estado de microfone. Mais verificação real com dois dispositivos
 (Playwright) na demonstração.
+
 
 ## Fora do escopo
 
