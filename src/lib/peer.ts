@@ -49,8 +49,20 @@ export interface PeerChannel {
   leave: () => Promise<void>;
 }
 
-export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandlers): PeerChannel {
-  const channel = supabase.channel(`talk:${roomKey}`, {
+/** Remove canais antigos do mesmo tópico (remontagem/StrictMode) antes de assinar. */
+async function removeStaleChannels(topic: string) {
+  const stale = supabase.getChannels().filter((c) => c.topic === `realtime:${topic}`);
+  await Promise.all(stale.map((c) => supabase.removeChannel(c)));
+}
+
+export async function connectPeer(
+  roomKey: string,
+  role: PeerRole,
+  handlers: PeerHandlers,
+): Promise<PeerChannel> {
+  const topic = `talk:${roomKey}`;
+  await removeStaleChannels(topic);
+  const channel = supabase.channel(topic, {
     config: { broadcast: { self: false }, presence: { key: role } },
   });
 
