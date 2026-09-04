@@ -1,16 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestIP } from "@tanstack/react-start/server";
 import { LANGUAGES, NATIVE_LANGUAGE } from "./languages";
 
 async function currentClientHash() {
-  const { hashClient } = await import("./sessions.server");
-  let ip = "unknown";
-  try {
-    ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
-  } catch {
-    ip = "unknown";
-  }
-  return hashClient(ip);
+  const { hashClient, readRequestIp } = await import("./sessions.server");
+  return hashClient(readRequestIp());
 }
 
 /** Cria uma sala temporária de demonstração com dois papéis distintos. */
