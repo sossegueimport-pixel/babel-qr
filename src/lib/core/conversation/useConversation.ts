@@ -219,20 +219,12 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
           setConnection("offline");
         }
       },
-    }).then((channel) => {
-      if (cancelled) {
-        void channel.leave();
-        return;
-      }
-      live = channel;
-      channelRef.current = channel;
-      void resync();
     });
+    channelRef.current = channel;
     void resync();
     return () => {
-      cancelled = true;
       channelRef.current = null;
-      if (live) void live.leave();
+      void channel.leave();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.roomKey, opts.role]);
