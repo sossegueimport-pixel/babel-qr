@@ -1,14 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-// O IP é lido apenas dentro de execução no servidor (import dinâmico),
-// para que este módulo continue seguro no grafo do cliente.
-async function readRequestIp(): Promise<string> {
-  try {
-    const { getRequestIP } = await import("@tanstack/react-start/server");
-    return getRequestIP({ xForwardedFor: true }) ?? "unknown";
-  } catch {
-    return "unknown";
-  }
-}
 import { LANGUAGES, NATIVE_LANGUAGE } from "./languages";
 import { logEvent } from "./logging";
 
