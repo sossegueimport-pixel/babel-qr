@@ -49,10 +49,37 @@ export interface PeerChannel {
   leave: () => Promise<void>;
 }
 
-/** Remove canais antigos do mesmo tópico (remontagem/StrictMode) antes de assinar. */
+/**
+ * Remove canais antigos do mesmo tópico (remontagem/StrictMode) antes de
+ * assinar. `removeChannel` só tira o canal da lista quando o unsubscribe
+ * retorna "ok"; se o socket estiver reconectando o canal ficaria preso e o
+ * próximo `supabase.channel(topic)` o reutilizaria já inscrito, o que quebra
+ * o registro de callbacks de presença. Por isso forçamos teardown + _remove.
+ */
 async function removeStaleChannels(topic: string) {
-  const stale = supabase.getChannels().filter((c) => c.topic === `realtime:${topic}`);
-  await Promise.all(stale.map((c) => supabase.removeChannel(c)));
+  const rt = supabase.realtime as unknown as {
+    getChannels: () => Array<{ topic: string; unsubscribe: () => Promise<unknown>; teardown: () => void }>;
+    _remove: (channel: unknown) => void;
+  };
+  const stale = rt.getChannels().filter((c) => c.topic === `realtime:${topic}`);
+  await Promise.all(
+    stale.map(async (c) => {
+      try {
+        await Promise.race([
+          c.unsubscribe(),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
+      } catch {
+        /* ignora */
+      }
+      try {
+        c.teardown();
+      } catch {
+        /* ignora */
+      }
+      rt._remove(c);
+    }),
+  );
 }
 
 export async function connectPeer(
