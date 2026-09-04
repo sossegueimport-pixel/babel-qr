@@ -179,7 +179,7 @@ function QrLandingPage() {
             sourceLanguage={suggested}
             targetLanguage={ticket?.merchantLanguage ?? data.merchant.nativeLanguage}
             existingSessionId={sessionId}
-            roomKey={`session-${sessionId}`}
+            roomKey={`session:${sessionId}`}
             role="guest"
             onEnded={() => {
               setSessionId(null);

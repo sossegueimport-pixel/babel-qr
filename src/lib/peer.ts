@@ -49,6 +49,28 @@ export interface PeerChannel {
   leave: () => Promise<void>;
 }
 
+function maskDiagnosticId(value: string) {
+  if (value.length <= 8) return `${value.slice(0, 3)}…`;
+  return `${value.slice(0, 6)}…${value.slice(-3)}`;
+}
+
+function traceRealtime(
+  step: string,
+  details: { roomKey: string; role: PeerRole; status?: string; msg?: PeerMessage },
+) {
+  const msg = details.msg;
+  console.info("[conversation-diag]", {
+    step,
+    room: maskDiagnosticId(details.roomKey),
+    sender: details.role,
+    recipient: details.role === "host" ? "guest" : "host",
+    status: details.status,
+    event: msg && "eventId" in msg && msg.eventId ? maskDiagnosticId(msg.eventId) : undefined,
+    action: msg?.type === "signal" ? msg.action : msg?.type,
+    sequence: msg?.type === "signal" ? msg.sequence : undefined,
+  });
+}
+
 /**
  * Remove canais antigos do mesmo tópico (remontagem/StrictMode) antes de
  * assinar. `removeChannel` só tira o canal da lista quando o unsubscribe
@@ -86,7 +108,10 @@ export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandl
 
   channel.on("broadcast", { event: "msg" }, (payload) => {
     const msg = payload["payload"] as PeerMessage | undefined;
-    if (msg && typeof msg.type === "string") handlers.onMessage(msg);
+    if (msg && typeof msg.type === "string") {
+      traceRealtime("realtime_received", { roomKey, role, msg });
+      handlers.onMessage(msg);
+    }
   });
 
   const syncPresence = () => {
@@ -100,13 +125,17 @@ export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandl
   channel.on("presence", { event: "leave" }, syncPresence);
 
   void channel.subscribe((status) => {
+    traceRealtime("subscription_status", { roomKey, role, status });
     handlers.onStatus?.(status);
     if (status === "SUBSCRIBED") void channel.track({ role, at: Date.now() });
   });
 
   return {
     send: (msg) => {
-      void channel.send({ type: "broadcast", event: "msg", payload: msg });
+      traceRealtime("realtime_publish_requested", { roomKey, role, msg });
+      void channel.send({ type: "broadcast", event: "msg", payload: msg }).then((status) => {
+        traceRealtime("realtime_published", { roomKey, role, msg, status });
+      });
     },
     leave: async () => {
       try {

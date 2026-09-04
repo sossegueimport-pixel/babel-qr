@@ -24,6 +24,11 @@ import {
 
 type AnyClient = { from: (table: string) => any };
 
+function maskDiagnosticId(value: string) {
+  if (value.length <= 8) return `${value.slice(0, 3)}…`;
+  return `${value.slice(0, 6)}…${value.slice(-3)}`;
+}
+
 export interface ConversationTimeouts {
   inactivityTimeoutSeconds: number;
   warningBeforeTimeoutSeconds: number;
@@ -114,6 +119,15 @@ export async function applyRoomSignal(
   const nowIso = now.toISOString();
   let room = await loadRoom(db, args.roomKey);
 
+  logEvent("CONVERSATION_DIAGNOSTIC", {
+    step: "server_received",
+    room: maskDiagnosticId(args.roomKey),
+    event: maskDiagnosticId(args.eventId),
+    action: args.action,
+    sender: maskDiagnosticId(args.identity),
+    sequence: room?.state_sequence ?? 0,
+  });
+
   // Atividade humana sem mudança de estado (reset do timer de inatividade).
   if (args.action === "activity") {
     if (!room) throw new AppError("not_found");
@@ -176,12 +190,21 @@ export async function applyRoomSignal(
   }
 
   logEvent("CONVERSATION_STATE_CHANGED", {
-    roomKey: args.roomKey,
+    room: maskDiagnosticId(args.roomKey),
     from: effectiveState,
     to: t.next,
     action: args.action,
     actor,
     sequence: nextSequence,
+  });
+  logEvent("CONVERSATION_DIAGNOSTIC", {
+    step: "server_persisted",
+    room: maskDiagnosticId(args.roomKey),
+    event: maskDiagnosticId(args.eventId),
+    action: args.action,
+    sender: maskDiagnosticId(args.identity),
+    sequence: nextSequence,
+    status: t.next,
   });
 
   return resultOf(

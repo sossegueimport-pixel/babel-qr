@@ -66,3 +66,11 @@
 - [ ] TRAVA 4: encerramento nunca ambíguo (texto sempre diz quem/por quê)
 - [ ] TRAVA 5: reconnect recupera a conversa (estado, sequência, turno, timeline sem duplicar), não só a conexão
 - [ ] TRAVA 6: Dispatcher continua fora até a 03A passar no teste de aceitação com dois navegadores
+
+## Fase 03A — correção do fluxo bilateral real
+- [ ] Instrumentar CALL → ACK → ACCEPT → ACTIVE com identificadores seguros e evidência por etapa
+- [ ] Confirmar a mesma sala e assinatura SUBSCRIBED nos dois clientes
+- [ ] Corrigir propagação + convergência autoritativa em ambos os sentidos sem depender só de broadcast/presence
+- [ ] Corrigir “Voltar ao início” preservando login, papel e modo atual
+- [ ] Validar A → B e B → A em dois navegadores, reconexão, encerramento e timeout
+- [ ] Rodar tipos e testes automatizados; só então concluir a Fase 03A

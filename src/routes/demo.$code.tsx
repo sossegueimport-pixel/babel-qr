@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, useParams, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { TranslationSession } from "@/components/TranslationSession";
 import { getLanguage } from "@/lib/languages";
 import { joinDemoRoom } from "@/lib/demo.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/demo/$code")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -31,6 +32,7 @@ function DemoRoomPage() {
   const { code } = useParams({ from: "/demo/$code" });
   const { t } = useSearch({ from: "/demo/$code" });
   const join = useServerFn(joinDemoRoom);
+  const navigate = useNavigate();
   const [room, setRoom] = useState<Joined>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,8 +89,13 @@ function DemoRoomPage() {
                 targetLanguage={room.targetLanguage}
                 demoCode={room.code}
                 demoToken={t}
-                roomKey={`demo-${room.code}`}
+                roomKey={`demo:${room.code}`}
                 role={room.role === "host" ? "host" : "guest"}
+                onEnded={() => {
+                  void supabase.auth.getUser().then(({ data }) =>
+                    navigate({ to: data.user ? "/app" : "/demo", replace: true }),
+                  );
+                }}
               />
             </div>
           </>

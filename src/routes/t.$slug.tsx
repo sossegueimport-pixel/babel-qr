@@ -92,6 +92,7 @@ function TouristPage() {
               merchantSlug={merchant.slug}
               sourceLanguage={merchant.nativeLanguage}
               targetLanguage={target!}
+              onEnded={() => setConfirmed(false)}
             />
             <button
               type="button"
