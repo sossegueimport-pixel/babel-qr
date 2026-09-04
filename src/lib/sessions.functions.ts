@@ -180,12 +180,7 @@ export async function resolveOwnedSession(db: any, sessionId: string, demo: Demo
   const { assertDemoSessionOwnership, assertSessionOwnership } = await import("./core/authorization.server");
   const { resolveOptionalUserId } = await import("./core/identity.server");
   const { hashClient } = await import("./sessions.server");
-  let ip = "unknown";
-  try {
-    ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
-  } catch {
-    ip = "unknown";
-  }
+  const ip = await readRequestIp();
 
   if (demo.demoCode && demo.demoToken) {
     const owned = await assertDemoSessionOwnership(db, {
