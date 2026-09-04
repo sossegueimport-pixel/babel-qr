@@ -128,13 +128,13 @@ export interface LobbyChannel {
  * Canal de "sala de espera": fica ativo mesmo antes de a conversa começar,
  * para que cada aparelho saiba quando o outro iniciou uma chamada.
  */
-export async function connectLobby(
+export function connectLobby(
   roomKey: string,
   role: PeerRole,
   onPeerCalling: (calling: boolean) => void,
-): Promise<LobbyChannel> {
+): LobbyChannel {
   const topic = `lobby:${roomKey}`;
-  await removeStaleChannels(topic);
+  removeStaleChannels(topic);
   const channel = supabase.channel(topic, {
     config: { presence: { key: role } },
   });

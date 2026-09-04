@@ -179,9 +179,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
   // Canal realtime: espelho + presença. Ao (re)assinar, ressincroniza.
   useEffect(() => {
     if (!opts.roomKey) return;
-    let cancelled = false;
-    let live: PeerChannel | null = null;
-    void connectPeer(opts.roomKey, opts.role, {
+    const channel = connectPeer(opts.roomKey, opts.role, {
       onMessage: (msg) => {
         if (msg.type === "signal") {
           if (seenEventsRef.current.has(msg.eventId)) return;
