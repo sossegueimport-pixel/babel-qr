@@ -58,3 +58,5 @@
 - [ ] E. Identidade de participantes vinda de dados autorizados do servidor, nunca texto livre do cliente
 - [ ] F. ACK = recebimento técnico, não aceite
 - [ ] Aceite final só com dois navegadores reais na jornada completa (chamar→ACK→atender→falar→turnos→reconectar→encerrar→timeout)
+- [ ] As 4 perguntas visuais sempre respondidas: com quem falo / estado da chamada / de quem é a vez / conexão está fazendo o quê
+- [ ] Reconexão com copy explícita: 🔄 Reconectando — sua conversa está sendo recuperada / ⚠️ Conexão perdida
