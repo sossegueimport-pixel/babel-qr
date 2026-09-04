@@ -56,39 +56,30 @@ export interface PeerChannel {
  * próximo `supabase.channel(topic)` o reutilizaria já inscrito, o que quebra
  * o registro de callbacks de presença. Por isso forçamos teardown + _remove.
  */
-async function removeStaleChannels(topic: string) {
+function removeStaleChannels(topic: string) {
   const rt = supabase.realtime as unknown as {
     getChannels: () => Array<{ topic: string; unsubscribe: () => Promise<unknown>; teardown: () => void }>;
     _remove: (channel: unknown) => void;
   };
   const stale = rt.getChannels().filter((c) => c.topic === `realtime:${topic}`);
-  await Promise.all(
-    stale.map(async (c) => {
-      try {
-        await Promise.race([
-          c.unsubscribe(),
-          new Promise((resolve) => setTimeout(resolve, 2000)),
-        ]);
-      } catch {
-        /* ignora */
-      }
-      try {
-        c.teardown();
-      } catch {
-        /* ignora */
-      }
-      rt._remove(c);
-    }),
-  );
+  for (const c of stale) {
+    try {
+      void c.unsubscribe();
+    } catch {
+      /* ignora */
+    }
+    try {
+      c.teardown();
+    } catch {
+      /* ignora */
+    }
+    rt._remove(c);
+  }
 }
 
-export async function connectPeer(
-  roomKey: string,
-  role: PeerRole,
-  handlers: PeerHandlers,
-): Promise<PeerChannel> {
+export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandlers): PeerChannel {
   const topic = `talk:${roomKey}`;
-  await removeStaleChannels(topic);
+  removeStaleChannels(topic);
   const channel = supabase.channel(topic, {
     config: { broadcast: { self: false }, presence: { key: role } },
   });
