@@ -67,12 +67,15 @@ Realtime é **meio de propagação**, nunca prova de que o outro lado recebeu.
   atrasado recebe o `sequence` maior e salta para `ACTIVE`.
 
 
-### 3. ACK explícito da chamada
+### 3. ACK explícito da chamada — confirmação **técnica**, não aceite
 
-`call` → o outro aparelho responde `ack` assim que recebe (antes mesmo de atender).
-Quem chama vê, em sequência: 📞 Chamando o comerciante… → 🟡 O comerciante foi avisado.
-Aguardando atendimento… → 🟢 Conversa iniciada. Sem `ack` dentro de `ACK_TIMEOUT`, a UI
-diz: ⚠️ Não conseguimos avisar o outro aparelho. Tentando novamente…
+`ACK` significa apenas: *o outro dispositivo recebeu e processou o evento de chamada*.
+Não significa que o comerciante aceitou. Sequência canônica:
+`CALL → ACK → RINGING → ACCEPT → ACTIVE`.
+
+Quem chama vê: 📞 Chamando o comerciante… → 🟡 O comerciante foi avisado. Aguardando
+atendimento… → 🟢 Conversa iniciada. Sem `ack` dentro de `ACK_TIMEOUT_SECONDS`:
+⚠️ Não conseguimos avisar o outro aparelho. Tentando novamente…
 Quem recebe vê 📞 O turista está chamando você — vindo do evento, não de presence.
 
 ### 4. Sinalização entre os dois aparelhos (`src/lib/peer.ts`)
@@ -80,14 +83,16 @@ Quem recebe vê 📞 O turista está chamando você — vindo do evento, não de
 `PeerMessage` ampliado com `call`, `ack`, `accept`, `reject`, `cancel`, `turn`, `mic`,
 `activity`, `state` (snapshot completo) além de `line`/`end`. Todo envio inclui o
 envelope de identificação/ordenação do item 2, e um `state` completo é reemitido a cada
-join e a cada reconexão.
+join e a cada reconexão. `reject` e `cancel` são semanticamente distintos: **recusar** é
+de quem recebe ("não quero atender"); **cancelar** é de quem chamou ("não quero mais
+esperar"). O servidor valida quem pode enviar cada um.
 
 ### 5. Hook de conversa (`src/lib/core/conversation/useConversation.ts`)
 
 Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `state`,
 `peerState`, `connection` (`online | reconnecting | offline`), `mic`, `isMyTurn`,
-`participants`, `timeline`, e ações `call`, `accept`, `reject`, `cancel`, `hangup`,
-`startSpeaking`, `stopSpeaking`, `keepAlive`.
+`participants`, `timeline`, `lastActivityAt`, `endReason`, e ações `call`, `accept`,
+`reject`, `cancel`, `hangup`, `startSpeaking`, `stopSpeaking`, `keepAlive`.
 
 ### 6. Interface de chamada e conversa
 
@@ -97,7 +102,9 @@ Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `s
   a UI declara o que está indisponível em vez de fingir que notificou.
 - `ParticipantsBar` — faixa permanente de identidade: 🏪 Você está falando com:
   Restaurante / Mesa 12 · 👤 Você está atendendo: Turista — Mesa 12 · 👨‍💼 João está
-  atendendo você (quando houver nome do atendente).
+  atendendo você. **Esses dados vêm exclusivamente do servidor** (sessão → QR → ponto →
+  atendente autorizado), nunca de texto livre enviado pelo cliente — ninguém pode se
+  anunciar como o que não é.
 - `TurnPanel` — "SUA VEZ" como bloco dominante da tela (card grande, cor de destaque,
   não um texto pequeno), com o botão 🎙️ FALAR dentro dele; do outro lado, ⏳ Aguarde.
   O turista está falando.
@@ -105,25 +112,38 @@ Une máquina + peer + servidor autoritativo + interpreter + heartbeat. Expõe `s
   terminar → ⏳ TRADUZINDO… → 🔊 REPRODUZINDO… → 👉 AGUARDE A OUTRA PESSOA. Nada de
   pressionar-e-segurar. `➤ ENVIAR` fica reservado a um futuro modo texto.
 - `ConversationTimeline` — linha visual da conversa: original + tradução por turno, com
-  autor (👤 Turista / 🏪 Comerciante) e a linha viva do estado atual.
+  `turnId` próprio e estado, autor (👤 Turista / 🏪 Comerciante) e a linha viva do estado
+  atual. Sem duplicação após reconexão.
 - Microfone: cada falha vira tela explícita (🎙️ Permissão do microfone necessária,
   ⚠️ Microfone em uso por outro aplicativo…) com instrução simples e botão de repetir.
 - Faixa de conexão: 🟢 Conectado / 🟡 Reconectando… / 🔴 Conexão perdida.
+- Indicação discreta de "Última atividade há 25 s" quando o silêncio se prolonga.
 
-### 7. Localização da interface operacional
+### 7. Encerramento bilateral com causa explícita
 
-`src/lib/core/conversation/strings.ts` com todas as frases operacionais em pt-BR, en e
-es (fallback en), escolhidas pelo idioma do próprio aparelho: 🎙️ FALAR / SPEAK / HABLAR,
+`end_reason` persistido: `ended_by_user | ended_by_peer | rejected | canceled | timeout |
+disconnected`. Cada lado lê a causa e a frase muda de acordo: ✅ Conversa encerrada pelo
+comerciante · ✅ Conversa encerrada pelo turista · ❌ O comerciante recusou a chamada ·
+🚫 O turista cancelou a chamada · ⏱️ A conversa foi encerrada por inatividade ·
+🔴 A conexão foi perdida. Tentaremos reconectar. Nunca um genérico "Conversa encerrada".
+
+### 8. Idioma da interface separado do idioma da fala
+
+Três conceitos distintos desde já: `interfaceLanguage` (escolhido pelo usuário, fallback
+para o idioma do dispositivo), `sourceLanguage` (o que eu falo) e `targetLanguage` (o que
+o outro fala). `src/lib/core/conversation/strings.ts` traduz a UI operacional por
+`interfaceLanguage` em pt-BR, en e es (fallback en): 🎙️ FALAR / SPEAK / HABLAR,
 🔴 ENCERRAR CONVERSA / END CONVERSATION / FINALIZAR CONVERSACIÓN etc.
 
-### 8. Timeout por atividade humana real
+### 9. Timeout por atividade humana real
 
 Chaves em `admin_settings` (mesma autoridade da Fase 02D): `INACTIVITY_TIMEOUT_SECONDS`
 (180), `WARNING_BEFORE_TIMEOUT_SECONDS` (30), `RING_TIMEOUT_SECONDS` (45),
-`ACK_TIMEOUT_SECONDS` (8). O relógio de inatividade é renovado por **atividade humana**
-(falar, traduzir, reproduzir, atender, tocar em continuar) — heartbeat técnico não
-renova. Fluxo: aviso "Conversa inativa. Continuar?" nos dois lados → sem resposta →
-`TIMEOUT` → ⏱️ Conversa encerrada por inatividade.
+`ACK_TIMEOUT_SECONDS` (8). O relógio é renovado por **atividade humana** (falar,
+traduzir, reproduzir, atender, tocar em continuar) — heartbeat técnico nunca renova, para
+que um celular esquecido aberto não simule conversa viva. Fluxo: aviso "Conversa inativa.
+Continuar?" nos dois lados → sem resposta → `TIMEOUT` → ⏱️ Encerrada por inatividade.
+
 
 ### 9. Princípios obrigatórios de UX (critério de aceite)
 
