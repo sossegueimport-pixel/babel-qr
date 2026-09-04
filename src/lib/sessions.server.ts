@@ -10,8 +10,6 @@ export function maxSessionMinutes(): number {
 /** IP da requisição — somente no servidor. */
 export function readRequestIp(): string {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { getRequestIP } = require("@tanstack/react-start/server") as typeof import("@tanstack/react-start/server");
     return getRequestIP({ xForwardedFor: true }) ?? "unknown";
   } catch {
     return "unknown";
