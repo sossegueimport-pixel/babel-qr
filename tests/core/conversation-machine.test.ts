@@ -44,9 +44,11 @@ describe("máquina de conversa — regras de papel", () => {
   test("timeout/disconnect são do sistema", () => {
     expect(transition("RINGING", "timeout", "caller")).toBeNull();
     expect(transition("ACTIVE", "disconnect", "callee")).toBeNull();
-    expect(transition("ACTIVE", "disconnect", "system")).toEqual({
-      next: "DISCONNECTED",
-      endReason: "disconnected",
+    expect(transition("ACTIVE", "disconnect", "system")).toEqual({ next: "DISCONNECTED" });
+    // O motivo final é gravado na saída definitiva.
+    expect(transition("DISCONNECTED", "timeout", "system")).toEqual({
+      next: "TIMEOUT",
+      endReason: "timeout",
     });
   });
 
