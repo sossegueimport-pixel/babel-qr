@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestIP } from "@tanstack/react-start/server";
 import { LANGUAGES } from "./languages";
 import { logEvent } from "./logging";
 
@@ -27,13 +26,8 @@ export const requestSupport = createServerFn({ method: "POST" })
       reapSupportRequests,
     } = await import("./dispatch.server");
 
-    let ip = "unknown";
-    try {
-      ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
-    } catch {
-      ip = "unknown";
-    }
-    const clientHash = await hashClient(ip);
+    const { readRequestIp } = await import("./sessions.server");
+    const clientHash = await hashClient(readRequestIp());
 
     const { data: qr } = await supabaseAdmin
       .from("merchant_qrcodes")

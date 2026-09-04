@@ -49,8 +49,38 @@ export interface PeerChannel {
   leave: () => Promise<void>;
 }
 
+/**
+ * Remove canais antigos do mesmo tópico (remontagem/StrictMode) antes de
+ * assinar. `removeChannel` só tira o canal da lista quando o unsubscribe
+ * retorna "ok"; se o socket estiver reconectando o canal ficaria preso e o
+ * próximo `supabase.channel(topic)` o reutilizaria já inscrito, o que quebra
+ * o registro de callbacks de presença. Por isso forçamos teardown + _remove.
+ */
+function removeStaleChannels(topic: string) {
+  const rt = supabase.realtime as unknown as {
+    getChannels: () => Array<{ topic: string; unsubscribe: () => Promise<unknown>; teardown: () => void }>;
+    _remove: (channel: unknown) => void;
+  };
+  const stale = rt.getChannels().filter((c) => c.topic === `realtime:${topic}`);
+  for (const c of stale) {
+    try {
+      void c.unsubscribe();
+    } catch {
+      /* ignora */
+    }
+    try {
+      c.teardown();
+    } catch {
+      /* ignora */
+    }
+    rt._remove(c);
+  }
+}
+
 export function connectPeer(roomKey: string, role: PeerRole, handlers: PeerHandlers): PeerChannel {
-  const channel = supabase.channel(`talk:${roomKey}`, {
+  const topic = `talk:${roomKey}`;
+  removeStaleChannels(topic);
+  const channel = supabase.channel(topic, {
     config: { broadcast: { self: false }, presence: { key: role } },
   });
 
@@ -103,7 +133,9 @@ export function connectLobby(
   role: PeerRole,
   onPeerCalling: (calling: boolean) => void,
 ): LobbyChannel {
-  const channel = supabase.channel(`lobby:${roomKey}`, {
+  const topic = `lobby:${roomKey}`;
+  removeStaleChannels(topic);
+  const channel = supabase.channel(topic, {
     config: { presence: { key: role } },
   });
 

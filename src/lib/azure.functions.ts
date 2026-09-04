@@ -72,18 +72,11 @@ export const getDemoAzureToken = createServerFn({ method: "POST" })
     return { sessionId, demoCode, demoToken };
   })
   .handler(async ({ data }) => {
-    const { getRequestIP } = await import("@tanstack/react-start/server");
-    const { hashClient } = await import("./sessions.server");
+    const { hashClient, readRequestIp } = await import("./sessions.server");
     const { assertDemoTranslationAccess } = await import("./core/authorization.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    let ip = "unknown";
-    try {
-      ip = getRequestIP({ xForwardedFor: true }) ?? "unknown";
-    } catch {
-      ip = "unknown";
-    }
-    const clientHash = await hashClient(`${ip}:demo:${data.demoToken}`);
+    const clientHash = await hashClient(`${readRequestIp()}:demo:${data.demoToken}`);
 
     try {
       await assertDemoTranslationAccess(supabaseAdmin, { ...data, clientHash });

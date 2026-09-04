@@ -1,3 +1,4 @@
+import { getRequestIP } from "@tanstack/react-start/server";
 import { logEvent } from "./logging";
 import { DEFAULT_MAX_SESSION_MINUTES } from "./languages";
 
@@ -5,6 +6,15 @@ export function maxSessionMinutes(): number {
   const raw = process.env["MAX_SESSION_MINUTES"];
   const n = raw ? Number(raw) : NaN;
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_SESSION_MINUTES;
+}
+
+/** IP da requisição — somente no servidor. */
+export function readRequestIp(): string {
+  try {
+    return getRequestIP({ xForwardedFor: true }) ?? "unknown";
+  } catch {
+    return "unknown";
+  }
 }
 
 /** Hash irreversível do IP — usado apenas para rate limit, não identifica o turista. */

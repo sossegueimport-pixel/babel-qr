@@ -1,14 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-// O IP é lido apenas dentro de execução no servidor (import dinâmico),
-// para que este módulo continue seguro no grafo do cliente.
-async function readRequestIp(): Promise<string> {
-  try {
-    const { getRequestIP } = await import("@tanstack/react-start/server");
-    return getRequestIP({ xForwardedFor: true }) ?? "unknown";
-  } catch {
-    return "unknown";
-  }
-}
 import { LANGUAGES, NATIVE_LANGUAGE } from "./languages";
 import { logEvent } from "./logging";
 
@@ -62,7 +52,7 @@ export const createSession = createServerFn({ method: "POST" })
 
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan } =
+    const { hashClient, maxSessionMinutes, reapSessions, RATE_LIMIT_PER_HOUR, assertWithinPlan, readRequestIp } =
       await import("./sessions.server");
     const { resolveOptionalUserId } = await import("./core/identity.server");
     // Identidade só vem do bearer validado no servidor; o cliente nunca envia userId.
@@ -70,7 +60,7 @@ export const createSession = createServerFn({ method: "POST" })
 
     await reapSessions(supabaseAdmin);
 
-    const ip = await readRequestIp();
+    const ip = readRequestIp();
     const ipHash = await hashClient(ip);
 
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -179,8 +169,8 @@ export type DemoProof = { demoCode?: string | null; demoToken?: string | null };
 export async function resolveOwnedSession(db: any, sessionId: string, demo: DemoProof = {}) {
   const { assertDemoSessionOwnership, assertSessionOwnership } = await import("./core/authorization.server");
   const { resolveOptionalUserId } = await import("./core/identity.server");
-  const { hashClient } = await import("./sessions.server");
-  const ip = await readRequestIp();
+  const { hashClient, readRequestIp } = await import("./sessions.server");
+  const ip = readRequestIp();
 
   if (demo.demoCode && demo.demoToken) {
     const owned = await assertDemoSessionOwnership(db, {
