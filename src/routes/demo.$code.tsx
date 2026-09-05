@@ -93,7 +93,7 @@ function DemoRoomPage() {
                 role={room.role === "host" ? "host" : "guest"}
                 onEnded={() => {
                   void supabase.auth.getUser().then(({ data }) =>
-                    navigate({ to: data.user ? "/app" : "/demo", replace: true }),
+                    navigate({ to: data.user ? "/inicio" : "/demo", replace: true }),
                   );
                 }}
               />

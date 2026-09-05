@@ -39,24 +39,24 @@
 - [x] redirect artificial /app → /admin removido (uma conta, múltiplos modos)
 - [x] Fase 02D — painel administrativo de feature flags (só configuração)
 
-## Fase 03A — matriz de conversação e chamada (planejada)
-- [ ] Máquina de estados única da conversa (IDLE→CALLING→RINGING→ACCEPTED→ACTIVE + turnos + saídas)
-- [ ] Eventos críticos com sessionId, eventId, sequence e timestamp (dedupe, ordenação, convergência)
-- [ ] Fonte autoritativa no servidor para chamada/aceite/recusa/cancelamento/encerramento/timeout
-- [ ] ACK explícito da chamada (CALL_SENT → ACKNOWLEDGED → RINGING)
-- [ ] Identificação permanente "quem está falando com quem"
-- [ ] "SUA VEZ" como bloco visual dominante; botão FALAR toque-para-iniciar/toque-para-enviar
-- [ ] Estados de microfone (permissão, negado, indisponível, em uso) visíveis na UI
-- [ ] Timeout por atividade humana real (não heartbeat), configurável no Admin
-- [ ] Histórico visual da conversa (linha do tempo turista/comerciante)
-- [ ] Localização da UI operacional (pt-BR/en/es) pelo idioma do próprio aparelho
-- [ ] Critério de aceite: nenhuma mudança de estado importante ocorre silenciosamente
-- [ ] A. signalConversation valida transição permitida server-side (nunca aceita estado arbitrário)
-- [ ] B. Estados persistentes (chamada/sessão) x transitórios de mídia (turno) separados
-- [ ] C. interfaceLanguage separado de sourceLanguage/targetLanguage
-- [ ] D. Encerramento bilateral com causa (ended_by_user/peer, rejected, canceled, timeout, disconnected)
-- [ ] E. Identidade de participantes vinda de dados autorizados do servidor, nunca texto livre do cliente
-- [ ] F. ACK = recebimento técnico, não aceite
+## Fase 03A — matriz de conversação e chamada (em homologação)
+- [x] Máquina de estados única da conversa (IDLE→CALLING→RINGING→ACCEPTED→ACTIVE + turnos + saídas)
+- [x] Eventos críticos com sessionId, eventId, sequence e timestamp (dedupe, ordenação, convergência)
+- [x] Fonte autoritativa no servidor para chamada/aceite/recusa/cancelamento/encerramento/timeout
+- [x] ACK explícito da chamada (CALL_SENT → ACKNOWLEDGED → RINGING)
+- [x] Identificação permanente "quem está falando com quem"
+- [x] "SUA VEZ" como bloco visual dominante; botão FALAR toque-para-iniciar/toque-para-enviar
+- [x] Estados de microfone (permissão, negado, indisponível, em uso) visíveis na UI
+- [x] Timeout por atividade humana real (não heartbeat), configurável no Admin
+- [x] Histórico visual da conversa (linha do tempo turista/comerciante)
+- [x] Localização da UI operacional (pt-BR/en/es) pelo idioma do próprio aparelho
+- [x] Critério de aceite: nenhuma mudança de estado importante ocorre silenciosamente
+- [x] A. signalConversation valida transição permitida server-side (nunca aceita estado arbitrário)
+- [x] B. Estados persistentes (chamada/sessão) x transitórios de mídia (turno) separados
+- [x] C. interfaceLanguage separado de sourceLanguage/targetLanguage
+- [x] D. Encerramento bilateral com causa (ended_by_user/peer, rejected, canceled, timeout, disconnected)
+- [x] E. Identidade de participantes vinda de dados autorizados do servidor, nunca texto livre do cliente
+- [x] F. ACK = recebimento técnico, não aceite
 - [ ] Aceite final só com dois navegadores reais na jornada completa (chamar→ACK→atender→falar→turnos→reconectar→encerrar→timeout)
 - [ ] As 4 perguntas visuais sempre respondidas: com quem falo / estado da chamada / de quem é a vez / conexão está fazendo o quê
 - [ ] Reconexão com copy explícita: 🔄 Reconectando — sua conversa está sendo recuperada / ⚠️ Conexão perdida
@@ -68,9 +68,9 @@
 - [ ] TRAVA 6: Dispatcher continua fora até a 03A passar no teste de aceitação com dois navegadores
 
 ## Fase 03A — correção do fluxo bilateral real
-- [ ] Instrumentar CALL → ACK → ACCEPT → ACTIVE com identificadores seguros e evidência por etapa
-- [ ] Confirmar a mesma sala e assinatura SUBSCRIBED nos dois clientes
-- [ ] Corrigir propagação + convergência autoritativa em ambos os sentidos sem depender só de broadcast/presence
-- [ ] Corrigir “Voltar ao início” preservando login, papel e modo atual
+- [x] Instrumentar CALL → ACK → ACCEPT → ACTIVE com identificadores seguros e evidência por etapa
+- [x] Confirmar a mesma sala e assinatura SUBSCRIBED nos dois clientes
+- [x] Corrigir propagação + convergência autoritativa em ambos os sentidos sem depender só de broadcast/presence
+- [x] Corrigir “Voltar ao início” preservando login, papel e modo atual
 - [ ] Validar A → B e B → A em dois navegadores, reconexão, encerramento e timeout
 - [ ] Rodar tipos e testes automatizados; só então concluir a Fase 03A
