@@ -514,7 +514,7 @@ export function TranslationSession({
             {/* Um botão, uma ação por estado */}
             {!mediaReady ? (
               <button type="button" disabled className="btn-base btn-primary w-full text-lg opacity-70">
-                ⏳ {S.calling}
+                ⏳ {isMyTurn ? S.enableMic : S.waitButton}
               </button>
             ) : listening ? (
               <button type="button" onClick={onSpeakStop} className="btn-base btn-danger w-full py-6 text-2xl">
