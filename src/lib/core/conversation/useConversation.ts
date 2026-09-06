@@ -241,6 +241,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
               source: "realtime",
             });
           }
+          // Broadcast acelera a atualização, mas não carrega todos os campos
+          // autoritativos (como isCaller). Releia a sala para convergir.
+          void resync();
           return;
         }
         if (msg.type === "turn") {
@@ -274,8 +277,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       channelRef.current = null;
       void channel.leave();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opts.roomKey, opts.role]);
+  }, [opts.roomKey, opts.role, resync, trace]);
 
   // O broadcast acelera a interface, mas não garante entrega. Enquanto a sala
   // existir, ambos os clientes convergem periodicamente pela fonte autoritativa.
