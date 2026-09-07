@@ -95,7 +95,7 @@ Regras obrigatórias:
 - DESTINATION_FOUND só ocorre depois que o servidor determina e persiste o destinatário.
 - RINGING só ocorre depois de DESTINATION_FOUND.
 - ACCEPTED só por ação humana autorizada do destinatário.
-- ACTIVE só após aceitação e todas as validações de autorização, disponibilidade e crédito.
+- ACTIVE só após aceitação e todas as validações de autorização, disponibilidade e crédito. Saldo insuficiente rejeita a transição para ACTIVE no backend, sem alterar Presence, Availability ou conexão ao Point.
 - O relógio faturável começa exclusivamente em ACTIVE.
 - Reconexão, refresh, mudança de foco, remontagem ou reentrada não criam nova Session nem novo Usage.
 - Nenhuma funcionalidade nova pode criar uma segunda fonte de verdade para qualquer item dessa cadeia.
