@@ -35,16 +35,18 @@ Nada de novo será criado onde já existe dono; as duplicidades acima serão eli
 
 ### Etapa 3 — SEARCHING / DESTINATION_FOUND na máquina existente
 - `machine.ts` (mesma máquina, sem segunda): `IDLE → SEARCHING → DESTINATION_FOUND → RINGING → ACKNOWLEDGED → ACCEPTED → ACTIVE → saídas`. `CALLING` é substituído por `SEARCHING` quando ainda não há destinatário.
+- Regra: `DESTINATION_FOUND` é estado transitório **server-authoritative**, persistido pelo servidor junto com `callee_identity`. O cliente nunca declara esse estado. `RINGING` só é emitido depois da persistência e validação do destinatário. `ACKNOWLEDGED` é confirmação técnica de recebimento (nunca aceite humano). `ACCEPTED` exige ação explícita e autorizada do destinatário.
+- Sem destinatário eleito o estado correto é `SEARCHING` — nunca `CALLING`/`RINGING`. O caso "A chama antes de B entrar" é tratado como violação de modelo, não como texto de tela.
 - `state.server.ts` grava destinatário eleito (`callee_identity`) e passa a deduplicar `event_id` (idempotência no servidor).
 - A eleição do destinatário reutiliza `dispatch.server.ts` (`rankAttendants`) — sem novo dispatcher: com um único candidato o comportamento é o atual; com vários, já evolui.
 - Bilateral: caller/callee são papéis dinâmicos; o mesmo caminho serve turista→comerciante e comerciante→turista.
 - Textos humanos em pt-BR/en/es em `conversation/strings.ts` (procurando, aguardando atendente, atendente encontrado, chamando, recebida, aceita, iniciado, sua vez, aguarde, reconectando, encerrado, inatividade).
 
 ### Etapa 4 — Sessão, minuto, consumo e concorrência
-- `translation_sessions` passa a nascer/marcar cobrança somente em ACTIVE (`billable_started_at`), nunca em CALLING/SEARCHING/RINGING.
+- `translation_sessions`: a conversa **pode existir antes de ACTIVE**; a sessão registra a existência da interação. O período faturável começa exclusivamente em `billable_started_at`, gravado na entrada em ACTIVE. Existência de sessão nunca é sinônimo de consumo.
 - Medidor único: ACTIVE → `core/usage.ts` → `credits.server.ts::consumeSeconds` (carteira única, débito só no servidor, idempotente por sessão). Nenhum débito por tentativa, QR aberto, recusa ou cancelamento.
 - Reconexão/remontagem reaproveita a mesma sessão e o mesmo relógio — nunca abre nova cobrança.
-- Concorrência (sessões simultâneas) validada no backend, separada de saldo de minutos.
+- Concorrência (sessões simultâneas) validada no backend, separada de saldo de minutos. Saldo insuficiente **bloqueia a entrada em ACTIVE**, mas não impede abrir o QR, estabelecer presença no ponto, ficar em SEARCHING ou receber uma chamada — crédito não se mistura com presença nem com descoberta.
 - Admin: pacotes pré-pagos configuráveis (nome, minutos, preço, preço/minuto, ativo, destaque, ordem) e custo/preço/margem por minuto configuráveis — sem valores fixos no código.
 
 ### Etapa 5 — Validação
