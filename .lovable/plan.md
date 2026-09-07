@@ -46,7 +46,8 @@ Nada de novo será criado onde já existe dono; as duplicidades acima serão eli
 - `translation_sessions`: a conversa **pode existir antes de ACTIVE**; a sessão registra a existência da interação. O período faturável começa exclusivamente em `billable_started_at`, gravado na entrada em ACTIVE. Existência de sessão nunca é sinônimo de consumo.
 - Medidor único: ACTIVE → `core/usage.ts` → `credits.server.ts::consumeSeconds` (carteira única, débito só no servidor, idempotente por sessão). Nenhum débito por tentativa, QR aberto, recusa ou cancelamento.
 - Reconexão/remontagem reaproveita a mesma sessão e o mesmo relógio — nunca abre nova cobrança.
-- Concorrência (sessões simultâneas) validada no backend, separada de saldo de minutos. Saldo insuficiente **bloqueia a entrada em ACTIVE**, mas não impede abrir o QR, estabelecer presença no ponto, ficar em SEARCHING ou receber uma chamada — crédito não se mistura com presença nem com descoberta.
+- Concorrência (sessões simultâneas) validada no backend, separada de saldo de minutos. Saldo insuficiente **bloqueia a transição para ACTIVE** no backend: a transição é rejeitada antes de iniciar o período faturável. Essa rejeição **não altera Presence, Availability nem a conexão ao Point**. O usuário permanece conectado ao ponto e a chamada pode ser encerrada com motivo apropriado — 0 minutos consumidos.
+- Fluxo inequívoco: QR → Presence → SEARCHING → destinatário → RINGING → ACCEPTED → verificar autorização/crédito/concorrência → ACTIVE → Usage → CreditWallet. Em caso de saldo insuficiente: SEARCHING/RINGING → bloqueio de ACTIVE → encerramento com motivo apropriado → 0 minutos consumidos.
 - Admin: pacotes pré-pagos configuráveis (nome, minutos, preço, preço/minuto, ativo, destaque, ordem) e custo/preço/margem por minuto configuráveis — sem valores fixos no código.
 
 ### Etapa 5 — Validação
@@ -94,7 +95,7 @@ Regras obrigatórias:
 - DESTINATION_FOUND só ocorre depois que o servidor determina e persiste o destinatário.
 - RINGING só ocorre depois de DESTINATION_FOUND.
 - ACCEPTED só por ação humana autorizada do destinatário.
-- ACTIVE só após aceitação e todas as validações de autorização, disponibilidade e crédito.
+- ACTIVE só após aceitação e todas as validações de autorização, disponibilidade e crédito. Saldo insuficiente rejeita a transição para ACTIVE no backend, sem alterar Presence, Availability ou conexão ao Point.
 - O relógio faturável começa exclusivamente em ACTIVE.
 - Reconexão, refresh, mudança de foco, remontagem ou reentrada não criam nova Session nem novo Usage.
 - Nenhuma funcionalidade nova pode criar uma segunda fonte de verdade para qualquer item dessa cadeia.
