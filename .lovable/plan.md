@@ -63,3 +63,39 @@ Pagamento real Efí/Stripe em produção, Web Push server-side, dispatcher multi
 - `translation_sessions`: `billable_started_at`, `billable_seconds`.
 - `credit_packages` só se ainda não existir tabela equivalente de pacotes (a checar antes; se existir, reutilizar).
 - Nenhuma tabela nova de flags, carteira, sessão ou uso.
+
+## E. Modelo de domínio canônico — regra obrigatória
+
+Cadeia conceitual única a preservar:
+
+```text
+User → Establishment → Point → Presence → Availability → Conversation → Session → Usage → CreditWallet
+```
+
+Dono de cada conceito:
+- **User** — identidade e autenticação.
+- **Establishment** — comércio/organização à qual o usuário tem vínculo.
+- **Point** — local lógico identificado pelo QR Code.
+- **Presence** — conexão atual do dispositivo com o ponto/realtime.
+- **Availability** — capacidade operacional de receber atendimento.
+- **Conversation** — máquina de estados da interação entre participantes.
+- **Session** — instância persistente daquela conversa/atendimento.
+- **Usage** — medição efetiva do tempo em ACTIVE.
+- **CreditWallet** — saldo pré-pago de minutos.
+
+É proibido representar dois ou mais desses conceitos pela mesma entidade, tabela, estado ou mecanismo por conveniência, salvo quando a implementação existente já o faz de forma comprovadamente segura e a responsabilidade permanece semanticamente separada.
+
+Regras obrigatórias:
+- QR identifica Point, não usuário, dispositivo ou chamada.
+- Presence ≠ Availability. Availability ≠ Conversation. Conversation ≠ Usage. Session ≠ cobrança.
+- CreditWallet não controla presença nem descoberta de atendente.
+- Abrir QR e conectar ao ponto gera Presence — não chamada e não consumo.
+- SEARCHING = existe solicitação de atendimento, ainda sem destinatário eleito.
+- DESTINATION_FOUND só ocorre depois que o servidor determina e persiste o destinatário.
+- RINGING só ocorre depois de DESTINATION_FOUND.
+- ACCEPTED só por ação humana autorizada do destinatário.
+- ACTIVE só após aceitação e todas as validações de autorização, disponibilidade e crédito.
+- O relógio faturável começa exclusivamente em ACTIVE.
+- Reconexão, refresh, mudança de foco, remontagem ou reentrada não criam nova Session nem novo Usage.
+- Nenhuma funcionalidade nova pode criar uma segunda fonte de verdade para qualquer item dessa cadeia.
+- `translation_sessions` não controla presença; `peer.ts` não é dono da disponibilidade; saldo não determina conexão ao ponto.
