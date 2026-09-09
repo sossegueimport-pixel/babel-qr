@@ -149,33 +149,42 @@ export type Database = {
       }
       conversation_rooms: {
         Row: {
+          callee_identity: string | null
           caller_identity: string | null
           created_at: string
+          destination_found_at: string | null
           end_reason: string | null
           id: string
           last_activity_at: string
+          last_event_id: string | null
           room_key: string
           state: string
           state_sequence: number
           state_updated_at: string
         }
         Insert: {
+          callee_identity?: string | null
           caller_identity?: string | null
           created_at?: string
+          destination_found_at?: string | null
           end_reason?: string | null
           id?: string
           last_activity_at?: string
+          last_event_id?: string | null
           room_key: string
           state?: string
           state_sequence?: number
           state_updated_at?: string
         }
         Update: {
+          callee_identity?: string | null
           caller_identity?: string | null
           created_at?: string
+          destination_found_at?: string | null
           end_reason?: string | null
           id?: string
           last_activity_at?: string
+          last_event_id?: string | null
           room_key?: string
           state?: string
           state_sequence?: number
@@ -1070,6 +1079,48 @@ export type Database = {
         }
         Relationships: []
       }
+      point_presence: {
+        Row: {
+          availability: string
+          connection: string
+          created_at: string
+          display_name: string | null
+          id: string
+          identity: string
+          last_seen_at: string
+          party: string
+          role: string
+          room_key: string
+          updated_at: string
+        }
+        Insert: {
+          availability?: string
+          connection?: string
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          identity: string
+          last_seen_at?: string
+          party?: string
+          role?: string
+          room_key: string
+          updated_at?: string
+        }
+        Update: {
+          availability?: string
+          connection?: string
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          identity?: string
+          last_seen_at?: string
+          party?: string
+          role?: string
+          room_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       provider_credentials: {
         Row: {
           config: Json
@@ -1188,6 +1239,8 @@ export type Database = {
       translation_sessions: {
         Row: {
           attendant_user_id: string | null
+          billable_seconds: number
+          billable_started_at: string | null
           client_hash: string | null
           created_at: string
           duration_seconds: number
@@ -1205,6 +1258,8 @@ export type Database = {
         }
         Insert: {
           attendant_user_id?: string | null
+          billable_seconds?: number
+          billable_started_at?: string | null
           client_hash?: string | null
           created_at?: string
           duration_seconds?: number
@@ -1222,6 +1277,8 @@ export type Database = {
         }
         Update: {
           attendant_user_id?: string | null
+          billable_seconds?: number
+          billable_started_at?: string | null
           client_hash?: string | null
           created_at?: string
           duration_seconds?: number
