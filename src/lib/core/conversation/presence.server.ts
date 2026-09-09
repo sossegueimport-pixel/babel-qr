@@ -51,7 +51,7 @@ function mapRow(row: any): Participant {
  */
 export async function resolveAvailability(
   db: AnyClient,
-  input: { identity: string; roomKey: string; reported?: AvailabilityState },
+  input: { identity: string; roomKey: string; reported?: AvailabilityState | undefined },
 ): Promise<AvailabilityState> {
   if (input.reported === "AWAY" || input.reported === "BUSY") return input.reported;
 
