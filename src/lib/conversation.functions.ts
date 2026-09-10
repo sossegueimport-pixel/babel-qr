@@ -162,9 +162,9 @@ async function authorizeParticipant(db: Db, input: {
     attendantName,
     merchantId: session.merchant_id ?? null,
     language: session.source_language ?? null,
-    // O QR Code identifica o PONTO, não a pessoa: a sala é o ponto de
-    // atendimento, para que quem chega depois encontre quem já está lá.
-    roomKey: session.public_room_id ? `point:${session.public_room_id}` : `session:${session.id}`,
+    // O QR Code identifica o PONTO, não a pessoa nem o aparelho. Por isso a
+    // sala é o estabelecimento: quem chega depois encontra quem já está lá.
+    roomKey: session.merchant_id ? `point:merchant:${session.merchant_id}` : `session:${session.id}`,
     isDemo: false,
     sessionId: session.id,
     userId,
