@@ -135,6 +135,24 @@ export async function reapSessions(db: AnyClient) {
   }
 }
 
+/**
+ * Marca o início do relógio faturável. Só a transição para ACTIVE chama isto,
+ * e só uma vez por sessão: reconexão, refresh e remontagem não reiniciam a
+ * cobrança. Antes de ACTIVE o consumo é sempre zero.
+ */
+export async function startBillableClock(db: AnyClient, sessionId: string, at: Date = new Date()) {
+  const { data } = await db
+    .from("translation_sessions")
+    .select("id, billable_started_at, status")
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (!data || data.status !== "active" || data.billable_started_at) return;
+  await db
+    .from("translation_sessions")
+    .update({ billable_started_at: at.toISOString() })
+    .eq("id", sessionId);
+}
+
 export async function closeSession(
   db: AnyClient,
   sessionId: string,
@@ -144,7 +162,7 @@ export async function closeSession(
   const { data: session } = await db
     .from("translation_sessions")
     .select(
-      "id, merchant_id, started_at, status, source_language, target_language, support_request_id",
+      "id, merchant_id, user_id, started_at, status, source_language, target_language, support_request_id, billable_started_at",
     )
     .eq("id", sessionId)
     .maybeSingle();
@@ -155,10 +173,34 @@ export async function closeSession(
     Math.round((endedAt.getTime() - new Date(session.started_at).getTime()) / 1000),
   );
 
+  // Faturável ≠ duração da tela: conta apenas o tempo em ACTIVE. Uma conversa
+  // que nunca chegou a ACTIVE não gera consumo nenhum.
+  const billableSeconds = session.billable_started_at
+    ? Math.max(
+        0,
+        Math.round((endedAt.getTime() - new Date(session.billable_started_at).getTime()) / 1000),
+      )
+    : 0;
+
   await db
     .from("translation_sessions")
-    .update({ status, ended_at: endedAt.toISOString(), duration_seconds: duration })
+    .update({
+      status,
+      ended_at: endedAt.toISOString(),
+      duration_seconds: duration,
+      billable_seconds: billableSeconds,
+    })
     .eq("id", sessionId);
+
+  if (billableSeconds > 0 && (session.user_id || session.merchant_id)) {
+    const { consumeSeconds } = await import("./core/credits/credits.server");
+    await consumeSeconds(db, {
+      userId: session.user_id ?? null,
+      merchantId: session.merchant_id ?? null,
+      seconds: billableSeconds,
+      sessionId: session.id,
+    });
+  }
 
   if (session.merchant_id) {
     const date = new Date().toISOString().slice(0, 10);
