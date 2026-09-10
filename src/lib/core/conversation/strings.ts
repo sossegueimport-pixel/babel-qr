@@ -14,6 +14,14 @@ export function toInterfaceLanguage(code: string | null | undefined): InterfaceL
 }
 
 export interface ConversationStrings {
+  // Ponto de atendimento (presença ≠ chamada)
+  youAreConnected: string;
+  waitingCounterpart: string;
+  waitingAvailable: string;
+  counterpartConnected: string;
+  attendantAvailable: string;
+  searching: string;
+  destinationFound: string;
   // Chamada
   startCall: string;
   calling: string;
