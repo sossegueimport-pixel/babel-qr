@@ -82,6 +82,13 @@ export interface ConversationStrings {
 }
 
 const pt: ConversationStrings = {
+  youAreConnected: "Você está conectado.",
+  waitingCounterpart: "Aguardando outra pessoa se conectar.",
+  waitingAvailable: "Aguardando um atendente disponível.",
+  counterpartConnected: "Outra pessoa está conectada.",
+  attendantAvailable: "Atendente disponível.",
+  searching: "Procurando um atendente disponível…",
+  destinationFound: "Atendente encontrado",
   startCall: "Iniciar conversa",
   calling: "Chamando…",
   callDelivered: "A outra pessoa foi avisada",
