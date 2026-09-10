@@ -12,7 +12,11 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { connectPeer, type PeerChannel, type PeerMessage, type PeerRole } from "@/lib/peer";
-import { signalConversation, getConversationState } from "@/lib/conversation.functions";
+import {
+  signalConversation,
+  getConversationState,
+  type PointStatus,
+} from "@/lib/conversation.functions";
 import {
   isCallPhase,
   TERMINAL_STATES,
@@ -21,6 +25,14 @@ import {
   type EndReason,
   type TurnPhase,
 } from "./machine";
+
+const EMPTY_POINT: PointStatus = {
+  counterpartPresent: false,
+  counterpartAvailable: false,
+  canStartCall: false,
+  waiting: "no_counterpart",
+  participants: [],
+};
 
 export type ConnectionStatus = "online" | "reconnecting" | "offline";
 
@@ -52,10 +64,15 @@ export interface ConversationApi {
   sequence: number;
   endReason: EndReason | null;
   isCaller: boolean;
+  isCallee: boolean;
   youAre: "tourist" | "merchant";
   merchantName: string | null;
   attendantName: string | null;
   peerPresent: boolean;
+  /** Leitura autoritativa do ponto: quem está lá e quem pode receber. */
+  point: PointStatus;
+  /** Por que não é possível chamar agora (vem do servidor, nunca inferido). */
+  notice: "no_counterpart" | "no_availability" | null;
   connection: ConnectionStatus;
   turn: TurnInfo;
   timeouts: ConversationTimeouts;
