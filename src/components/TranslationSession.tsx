@@ -429,29 +429,59 @@ export function TranslationSession({
               : `🔴 ${S.connectionLost}`}
         </div>
 
-        {/* IDLE: ponto de partida, sempre com próximo passo */}
+        {/* IDLE: presença no ponto. Estar conectado não é estar chamando. */}
         {state === "IDLE" ? (
           <div className="mt-5 grid gap-3">
-            <button
-              type="button"
-              onClick={() => void onStartCall()}
-              className="btn-base btn-primary w-full text-lg"
-            >
-              📞 {S.startCall}
-            </button>
-            <p className="text-sm text-muted-foreground">
-              {S.tapToSpeak} · {S.talkingWith(peerName)}
-            </p>
+            <div className="rounded-2xl bg-secondary p-4 text-center" role="status">
+              <p className="text-lg font-semibold">🟢 {S.youAreConnected}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {conv.point.counterpartAvailable
+                  ? conv.youAre === "tourist"
+                    ? S.attendantAvailable
+                    : S.counterpartConnected
+                  : conv.point.counterpartPresent
+                    ? S.waitingAvailable
+                    : S.waitingCounterpart}
+              </p>
+            </div>
+
+            {/* O botão só existe quando o servidor confirma contraponta elegível. */}
+            {conv.point.canStartCall ? (
+              <button
+                type="button"
+                onClick={() => void onStartCall()}
+                className="btn-base btn-primary w-full text-lg"
+              >
+                📞 {S.startCall}
+              </button>
+            ) : (
+              <button type="button" disabled className="btn-base w-full bg-secondary text-lg text-muted-foreground">
+                ⏳ {conv.point.counterpartPresent ? S.waitingAvailable : S.waitingCounterpart}
+              </button>
+            )}
+
+            {conv.notice ? (
+              <p className="text-center text-sm font-semibold text-warning" role="alert">
+                ⚠️ {conv.notice === "no_availability" ? S.waitingAvailable : S.waitingCounterpart}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
-        {/* Chamada em curso (lado de quem ligou) */}
-        {(state === "CALLING" || state === "ACKNOWLEDGED" || state === "RINGING") && conv.isCaller ? (
+        {/* Buscando destinatário: ainda não há ninguém sendo chamado. */}
+        {state === "SEARCHING" ? (
+          <div className="mt-5 rounded-2xl bg-primary/10 p-4 text-center text-lg font-semibold" role="status">
+            🔎 {S.searching}
+          </div>
+        ) : null}
+
+        {/* Chamada em curso (lado de quem pediu) — só depois da eleição. */}
+        {(state === "DESTINATION_FOUND" || state === "RINGING" || state === "ACKNOWLEDGED") && conv.isCaller ? (
           <div className="mt-5 grid gap-3">
             <p className="rounded-2xl bg-primary/10 p-4 text-center text-lg font-semibold">
-              📞 {S.calling}
+              {state === "DESTINATION_FOUND" ? `✅ ${S.destinationFound}` : `📞 ${S.calling}`}
             </p>
-            {state !== "CALLING" ? (
+            {state === "ACKNOWLEDGED" ? (
               <p className="text-center text-sm text-muted-foreground">
                 ✅ {S.callDelivered} · {S.waitingAccept(peerName)}
               </p>
@@ -467,8 +497,8 @@ export function TranslationSession({
           </div>
         ) : null}
 
-        {/* Chamada explícita para quem recebe; presence não decide este estado. */}
-        {(state === "CALLING" || state === "ACKNOWLEDGED" || state === "RINGING") && !conv.isCaller ? (
+        {/* Chamada recebida: só o destinatário eleito pelo servidor vê isto. */}
+        {(state === "RINGING" || state === "ACKNOWLEDGED") && conv.isCallee ? (
           <div className="mt-5 grid gap-3 rounded-2xl border border-primary bg-primary/10 p-5" role="alertdialog" aria-label={S.incomingCall(peerName)}>
             <p className="text-center text-2xl font-black">📞 {S.incomingCall(peerName)}</p>
             <p className="text-center text-sm text-muted-foreground">{S.callDelivered}</p>
@@ -476,10 +506,9 @@ export function TranslationSession({
               <button
                 type="button"
                 onClick={() => void onAccept()}
-                disabled={state !== "RINGING"}
-                className="btn-base btn-primary w-full text-lg disabled:opacity-60"
+                className="btn-base btn-primary w-full text-lg"
               >
-                ✓ {state === "RINGING" ? S.accept : S.calling}
+                ✓ {S.accept}
               </button>
               <button type="button" onClick={() => void conv.reject()} className="btn-base btn-danger w-full text-lg">
                 ✕ {S.decline}

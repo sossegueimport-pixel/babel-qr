@@ -14,6 +14,14 @@ export function toInterfaceLanguage(code: string | null | undefined): InterfaceL
 }
 
 export interface ConversationStrings {
+  // Ponto de atendimento (presença ≠ chamada)
+  youAreConnected: string;
+  waitingCounterpart: string;
+  waitingAvailable: string;
+  counterpartConnected: string;
+  attendantAvailable: string;
+  searching: string;
+  destinationFound: string;
   // Chamada
   startCall: string;
   calling: string;
@@ -74,6 +82,13 @@ export interface ConversationStrings {
 }
 
 const pt: ConversationStrings = {
+  youAreConnected: "Você está conectado.",
+  waitingCounterpart: "Aguardando outra pessoa se conectar.",
+  waitingAvailable: "Aguardando um atendente disponível.",
+  counterpartConnected: "Outra pessoa está conectada.",
+  attendantAvailable: "Atendente disponível.",
+  searching: "Procurando um atendente disponível…",
+  destinationFound: "Atendente encontrado",
   startCall: "Iniciar conversa",
   calling: "Chamando…",
   callDelivered: "A outra pessoa foi avisada",
@@ -127,6 +142,13 @@ const pt: ConversationStrings = {
 };
 
 const en: ConversationStrings = {
+  youAreConnected: "You are connected.",
+  waitingCounterpart: "Waiting for someone else to connect.",
+  waitingAvailable: "Waiting for an available attendant.",
+  counterpartConnected: "Someone else is connected.",
+  attendantAvailable: "Attendant available.",
+  searching: "Looking for an available attendant…",
+  destinationFound: "Attendant found",
   startCall: "Start conversation",
   calling: "Calling…",
   callDelivered: "The other person has been notified",
@@ -180,6 +202,13 @@ const en: ConversationStrings = {
 };
 
 const es: ConversationStrings = {
+  youAreConnected: "Estás conectado.",
+  waitingCounterpart: "Esperando que otra persona se conecte.",
+  waitingAvailable: "Esperando a un agente disponible.",
+  counterpartConnected: "Otra persona está conectada.",
+  attendantAvailable: "Agente disponible.",
+  searching: "Buscando un agente disponible…",
+  destinationFound: "Agente encontrado",
   startCall: "Iniciar conversación",
   calling: "Llamando…",
   callDelivered: "La otra persona fue avisada",

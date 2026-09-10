@@ -121,6 +121,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
   const [timeouts, setTimeouts] = useState<ConversationTimeouts>(DEFAULT_TIMEOUTS);
   const [callNotDelivered, setCallNotDelivered] = useState(false);
   const [inactivityWarningSeconds, setInactivityWarningSeconds] = useState<number | null>(null);
+  const [isCallee, setIsCallee] = useState(false);
+  const [point, setPoint] = useState<PointStatus>(EMPTY_POINT);
+  const [notice, setNotice] = useState<"no_counterpart" | "no_availability" | null>(null);
 
   const channelRef = useRef<PeerChannel | null>(null);
   const seqRef = useRef(0);
@@ -160,6 +163,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       sequence: number;
       endReason: EndReason | null;
       isCaller: boolean;
+      isCallee?: boolean;
+      notice?: "no_counterpart" | "no_availability" | null;
+      point?: PointStatus;
       stateUpdatedAt?: string;
       lastActivityAt?: string;
       youAre?: "tourist" | "merchant";
@@ -167,6 +173,10 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       attendantName?: string | null;
       timeouts?: ConversationTimeouts;
     }) => {
+      // A leitura do ponto é sempre a mais recente, mesmo quando o estado da
+      // conversa não avançou: presença muda sem mudar a conversa.
+      if (r.point) setPoint(r.point);
+      if (r.notice !== undefined) setNotice(r.notice);
       if (r.sequence < seqRef.current) return; // dedupe/convergência
       seqRef.current = r.sequence;
       stateRef.current = r.state;
@@ -174,6 +184,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       setState(r.state);
       setEndReason(r.endReason);
       setIsCaller(r.isCaller);
+      if (r.isCallee !== undefined) setIsCallee(r.isCallee);
       isCallerRef.current = r.isCaller;
       if (r.stateUpdatedAt) stateUpdatedAtRef.current = new Date(r.stateUpdatedAt).getTime();
       if (r.lastActivityAt) lastActivityAtRef.current = new Date(r.lastActivityAt).getTime();
@@ -304,20 +315,20 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     return () => clearInterval(id);
   }, [opts.roomKey, resync]);
 
-  // Quem recebe CALLING (e não é o caller) confirma entrega: ack → ring.
+  // Só o destinatário ELEITO pelo servidor confirma entrega (ack). O ring já
+  // veio do servidor: o cliente nunca decide que está tocando em alguém.
   useEffect(() => {
-    if (state !== "CALLING" || isCaller || ackedRef.current) return;
+    if (state !== "RINGING" || !isCallee || isCaller || ackedRef.current) return;
     ackedRef.current = true;
     trace("ack_generated", { sequence });
     void (async () => {
       try {
         await signal("ack");
-        await signal("ring");
       } catch {
         ackedRef.current = false;
       }
     })();
-  }, [state, isCaller, signal, sequence, trace]);
+  }, [state, isCallee, isCaller, signal, sequence, trace]);
 
   useEffect(() => {
     if (!isCaller || (state !== "ACKNOWLEDGED" && state !== "RINGING")) return;
@@ -338,7 +349,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       const sinceActivity = (now - lastActivityAtRef.current) / 1000;
 
       setCallNotDelivered(
-        isCallerRef.current && s === "CALLING" && sinceState >= timeouts.ackTimeoutSeconds,
+        isCallerRef.current && s === "RINGING" && sinceState >= timeouts.ackTimeoutSeconds,
       );
 
       if (isCallPhase(s) && sinceState >= timeouts.ringTimeoutSeconds) {
@@ -364,6 +375,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
 
   const call = useCallback(async () => {
     setTurn({ holderRole: opts.role, phase: "NONE" });
+    setNotice(null);
+    // O servidor decide se existe destinatário. Se não existir, ele devolve
+    // IDLE + notice e a tela continua apenas aguardando — nunca "chamando".
     await signal("call");
   }, [signal, opts.role]);
 
@@ -418,6 +432,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     sequence,
     endReason,
     isCaller,
+    isCallee,
+    point,
+    notice,
     youAre,
     merchantName,
     attendantName,
