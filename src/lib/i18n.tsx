@@ -79,6 +79,10 @@ const pt: Dict = {
   "footer.rights": "Todos os direitos reservados.",
   "footer.tagline": "Um QR Code. Todos os idiomas.",
 
+  "banner.beta.message":
+    "Ainda estamos em testes. Encontrou algo ou tem dúvidas? Envie um e-mail para",
+  "banner.beta.cta": "contato@pagcar.com.br",
+
   "page.about.title": "Sobre",
   "page.about.body":
     "Talk Global é a plataforma de tradução em tempo real da PagCar. Nossa missão é remover a barreira do idioma do atendimento presencial — sem complexidade para o comerciante e sem nenhum atrito para o turista.",
@@ -153,6 +157,10 @@ const en: Dict = {
   "footer.legal": "Legal",
   "footer.rights": "All rights reserved.",
   "footer.tagline": "One QR Code. Every language.",
+
+  "banner.beta.message":
+    "We're still in testing. Found something or have questions? Send an email to",
+  "banner.beta.cta": "contato@pagcar.com.br",
 
   "page.about.title": "About",
   "page.about.body":
