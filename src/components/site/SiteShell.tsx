@@ -172,9 +172,25 @@ export function SiteFooter() {
   );
 }
 
+function BetaBanner() {
+  const { t } = useI18n();
+  return (
+    <div className="bg-warning px-4 py-2.5 text-center text-sm text-warning-foreground">
+      <span className="font-medium">{t("banner.beta.message")}</span>{" "}
+      <a
+        href="mailto:contato@pagcar.com.br"
+        className="inline-flex items-center gap-1 font-semibold underline hover:opacity-80"
+      >
+        {t("banner.beta.cta")}
+      </a>
+    </div>
+  );
+}
+
 export function SitePage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <BetaBanner />
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />
