@@ -77,16 +77,16 @@
 
 ## Fase 04 — consolidação da raiz (instrução-mestra)
 - [ ] Etapa 1: getMyAccess delega a resolveMerchantContext; /inicio → /app; painel único no shell
-- [ ] Etapa 2: presença única (connection + availability) em peer.ts, presença ≠ disponibilidade ≠ chamada
-- [ ] Etapa 3: SEARCHING / DESTINATION_FOUND na máquina existente + callee_identity + dedupe de event_id
-- [ ] Etapa 4: billable_started_at, consumeSeconds a partir de ACTIVE, concorrência e crédito separados
+- [x] Etapa 2: presença única (connection + availability) em peer.ts, presença ≠ disponibilidade ≠ chamada
+- [x] Etapa 3: SEARCHING / DESTINATION_FOUND na máquina existente + callee_identity + dedupe de event_id
+- [x] Etapa 4: billable_started_at, consumeSeconds a partir de ACTIVE, concorrência e crédito separados
 - [ ] Etapa 5: validação (tipos, testes, ciclo servidor, dois navegadores)
 
 ## Complemento — regra de ouro dos fluxos de conversa
-- [ ] Sem duas pontas online e disponíveis não existe ligação (validação no backend, não no texto)
-- [ ] Uma ponta só = Presence ONLINE + Conversation IDLE + "Você está conectado. Aguardando outra pessoa se conectar."
-- [ ] Duas pontas conectadas não iniciam chamada automaticamente; qualquer uma pode iniciar
-- [ ] SEARCHING só existe com solicitação real e ≥2 pontas elegíveis; sem candidatos não há DESTINATION_FOUND nem RINGING
-- [ ] dispatch.server.ts só elege quem está presente no Point, disponível e elegível
-- [ ] Após ENDED, Presence permanece e qualquer ponta pode iniciar nova Conversation/Session
-- [ ] Testes 1–8 do complemento + teste visual de uma ponta só
+- [x] Sem duas pontas online e disponíveis não existe ligação (validação no backend, não no texto)
+- [x] Uma ponta só = Presence ONLINE + Conversation IDLE + "Você está conectado. Aguardando outra pessoa se conectar."
+- [x] Duas pontas conectadas não iniciam chamada automaticamente; qualquer uma pode iniciar
+- [x] SEARCHING só existe com solicitação real e ≥2 pontas elegíveis; sem candidatos não há DESTINATION_FOUND nem RINGING
+- [x] dispatch.server.ts só elege quem está presente no Point, disponível e elegível
+- [x] Após ENDED, Presence permanece e qualquer ponta pode iniciar nova Conversation/Session
+- [x] Testes 1–8 do complemento + teste visual de uma ponta só
