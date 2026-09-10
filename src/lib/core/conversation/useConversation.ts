@@ -315,20 +315,20 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     return () => clearInterval(id);
   }, [opts.roomKey, resync]);
 
-  // Quem recebe CALLING (e não é o caller) confirma entrega: ack → ring.
+  // Só o destinatário ELEITO pelo servidor confirma entrega (ack). O ring já
+  // veio do servidor: o cliente nunca decide que está tocando em alguém.
   useEffect(() => {
-    if (state !== "CALLING" || isCaller || ackedRef.current) return;
+    if (state !== "RINGING" || !isCallee || isCaller || ackedRef.current) return;
     ackedRef.current = true;
     trace("ack_generated", { sequence });
     void (async () => {
       try {
         await signal("ack");
-        await signal("ring");
       } catch {
         ackedRef.current = false;
       }
     })();
-  }, [state, isCaller, signal, sequence, trace]);
+  }, [state, isCallee, isCaller, signal, sequence, trace]);
 
   useEffect(() => {
     if (!isCaller || (state !== "ACKNOWLEDGED" && state !== "RINGING")) return;
@@ -349,7 +349,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
       const sinceActivity = (now - lastActivityAtRef.current) / 1000;
 
       setCallNotDelivered(
-        isCallerRef.current && s === "CALLING" && sinceState >= timeouts.ackTimeoutSeconds,
+        isCallerRef.current && s === "RINGING" && sinceState >= timeouts.ackTimeoutSeconds,
       );
 
       if (isCallPhase(s) && sinceState >= timeouts.ringTimeoutSeconds) {
