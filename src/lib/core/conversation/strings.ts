@@ -202,6 +202,13 @@ const en: ConversationStrings = {
 };
 
 const es: ConversationStrings = {
+  youAreConnected: "Estás conectado.",
+  waitingCounterpart: "Esperando que otra persona se conecte.",
+  waitingAvailable: "Esperando a un agente disponible.",
+  counterpartConnected: "Otra persona está conectada.",
+  attendantAvailable: "Agente disponible.",
+  searching: "Buscando un agente disponible…",
+  destinationFound: "Agente encontrado",
   startCall: "Iniciar conversación",
   calling: "Llamando…",
   callDelivered: "La otra persona fue avisada",
