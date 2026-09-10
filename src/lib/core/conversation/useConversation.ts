@@ -375,6 +375,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
 
   const call = useCallback(async () => {
     setTurn({ holderRole: opts.role, phase: "NONE" });
+    setNotice(null);
+    // O servidor decide se existe destinatário. Se não existir, ele devolve
+    // IDLE + notice e a tela continua apenas aguardando — nunca "chamando".
     await signal("call");
   }, [signal, opts.role]);
 
