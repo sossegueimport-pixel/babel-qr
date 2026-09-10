@@ -4,27 +4,40 @@
  * Autorização: o chamador precisa provar participação na sala —
  * ownership da sessão (mesma raiz de authorization.server) ou prova de
  * demo (demoCode + demoToken). A sala é derivada no servidor; o cliente
- * nunca envia room_key nem papel de ator.
+ * nunca envia room_key, papel de ator nem destinatário.
+ *
+ * Regra de ouro: sem duas pontas conectadas e disponíveis não existe
+ * ligação. Quem decide isso é este servidor, a partir de point_presence —
+ * nunca a interface.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { AppError } from "./core/errors";
 import type { ConversationAction } from "./core/conversation/machine";
-import type { SignalResult } from "./core/conversation/state.server";
+import type { ConversationNotice, SignalResult } from "./core/conversation/state.server";
+import type { LiveParticipant } from "./core/conversation/eligibility";
 
 type Db = { from: (t: string) => any };
 
 interface ParticipantInfo {
   identity: string;
+  role: "host" | "guest";
+  party: "tourist" | "merchant";
+  displayName: string | null;
   youAre: "tourist" | "merchant";
   merchantName: string | null;
   attendantName: string | null;
+  merchantId: string | null;
+  language: string | null;
   roomKey: string;
+  isDemo: boolean;
+  sessionId: string | null;
+  userId: string | null;
 }
 
-const VALID_ACTIONS = new Set([
+/** Ações que a interface pode originar. Eleição, ring e no_destination não entram. */
+const VALID_ACTIONS = new Set<ConversationAction>([
   "call",
   "ack",
-  "ring",
   "accept",
   "reject",
   "cancel",
@@ -37,12 +50,24 @@ const VALID_ACTIONS = new Set([
 
 function parseSignalInput(data: any) {
   const action = String(data?.action ?? "") as ConversationAction;
+  const availability = String(data?.availability ?? "AVAILABLE");
   return {
     action: VALID_ACTIONS.has(action) ? action : null,
     eventId: String(data?.eventId ?? "").slice(0, 64),
     sessionId: data?.sessionId ? String(data.sessionId).slice(0, 64) : null,
     demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
     demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+    availability: availability === "AWAY" ? ("AWAY" as const) : ("AVAILABLE" as const),
+  };
+}
+
+function parseReadInput(data: any) {
+  const availability = String(data?.availability ?? "AVAILABLE");
+  return {
+    sessionId: data?.sessionId ? String(data.sessionId).slice(0, 64) : null,
+    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+    availability: availability === "AWAY" ? ("AWAY" as const) : ("AVAILABLE" as const),
   };
 }
 
@@ -60,13 +85,21 @@ async function authorizeParticipant(db: Db, input: {
       logEvent("OWNERSHIP_DENIED", { room: input.demoCode, context: "conversation" });
       throw new AppError("forbidden");
     }
-    const youAre = resolved.role === "host" ? "merchant" : "tourist";
+    const party = resolved.role === "host" ? ("merchant" as const) : ("tourist" as const);
     return {
       identity: `demo:${input.demoCode}:${resolved.role}`,
-      youAre,
+      role: resolved.role === "host" ? "host" : "guest",
+      party,
+      displayName: null,
+      youAre: party,
       merchantName: null,
       attendantName: null,
+      merchantId: null,
+      language: null,
       roomKey: `demo:${input.demoCode}`,
+      isDemo: true,
+      sessionId: null,
+      userId: null,
     };
   }
 
@@ -84,6 +117,7 @@ async function authorizeParticipant(db: Db, input: {
 
   let merchantName: string | null = null;
   let attendantName: string | null = null;
+  let displayName: string | null = null;
   let youAre: "tourist" | "merchant" = "tourist";
 
   if (session.merchant_id) {
@@ -101,7 +135,10 @@ async function authorizeParticipant(db: Db, input: {
         .eq("merchant_id", session.merchant_id)
         .eq("user_id", userId)
         .maybeSingle();
-      if (member) youAre = "merchant";
+      if (member) {
+        youAre = "merchant";
+        displayName = member.display_name ?? null;
+      }
     }
   }
 
@@ -117,10 +154,90 @@ async function authorizeParticipant(db: Db, input: {
 
   return {
     identity,
+    role: youAre === "merchant" ? "host" : "guest",
+    party: youAre,
+    displayName,
     youAre,
     merchantName,
     attendantName,
-    roomKey: `session:${session.id}`,
+    merchantId: session.merchant_id ?? null,
+    language: session.source_language ?? null,
+    // O QR Code identifica o PONTO, não a pessoa: a sala é o ponto de
+    // atendimento, para que quem chega depois encontre quem já está lá.
+    roomKey: session.public_room_id ? `point:${session.public_room_id}` : `session:${session.id}`,
+    isDemo: false,
+    sessionId: session.id,
+    userId,
+  };
+}
+
+/**
+ * Antes de ACTIVE: plano do estabelecimento ou saldo pré-pago. Falhar aqui
+ * bloqueia o início do relógio faturável, mas nunca desconecta do ponto.
+ */
+function activationGuard(db: Db, participant: ParticipantInfo) {
+  if (participant.isDemo) return undefined;
+  return async () => {
+    if (participant.merchantId) {
+      const { assertMerchantCanServe } = await import("./dispatch.server");
+      await assertMerchantCanServe(db, participant.merchantId);
+      return;
+    }
+    if (participant.userId) {
+      const { getWallet } = await import("./core/credits/credits.server");
+      const wallet = await getWallet(db, { userId: participant.userId, merchantId: null });
+      if (!wallet.active) throw new AppError("quota_exceeded");
+    }
+  };
+}
+
+export interface PointStatus {
+  counterpartPresent: boolean;
+  counterpartAvailable: boolean;
+  canStartCall: boolean;
+  waiting: "no_counterpart" | "no_availability" | "none";
+  participants: Array<{
+    identity: string;
+    party: "tourist" | "merchant";
+    displayName: string | null;
+    connection: "ONLINE" | "RECONNECTING" | "OFFLINE";
+    availability: "AVAILABLE" | "BUSY" | "AWAY";
+    isYou: boolean;
+  }>;
+}
+
+function toPointStatus(
+  snapshot: { counterpartPresent: boolean; counterpartAvailable: boolean; canStartCall: boolean; waiting: any; participants: LiveParticipant[] },
+  identity: string,
+): PointStatus {
+  return {
+    counterpartPresent: snapshot.counterpartPresent,
+    counterpartAvailable: snapshot.counterpartAvailable,
+    canStartCall: snapshot.canStartCall,
+    waiting: snapshot.waiting,
+    participants: snapshot.participants
+      .filter((p) => p.connection !== "OFFLINE")
+      .map((p) => ({
+        identity: p.identity,
+        party: p.party,
+        displayName: p.displayName,
+        connection: p.connection,
+        availability: p.availability,
+        isYou: p.identity === identity,
+      })),
+  };
+}
+
+export interface ConversationStateResponse extends SignalResult {
+  youAre: "tourist" | "merchant";
+  merchantName: string | null;
+  attendantName: string | null;
+  point: PointStatus;
+  timeouts: {
+    inactivityTimeoutSeconds: number;
+    warningBeforeTimeoutSeconds: number;
+    ringTimeoutSeconds: number;
+    ackTimeoutSeconds: number;
   };
 }
 
@@ -131,44 +248,85 @@ export const signalConversation = createServerFn({ method: "POST" })
     if (!data.eventId) throw new AppError("invalid_input");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { applyRoomSignal } = await import("./core/conversation/state.server");
+    const { touchPresence, getPointSnapshot, electDestination } = await import(
+      "./core/conversation/presence.server"
+    );
 
     const participant = await authorizeParticipant(supabaseAdmin, data);
+
+    // Presença primeiro: a decisão de chamar depende do estado real do ponto.
+    await touchPresence(supabaseAdmin, {
+      roomKey: participant.roomKey,
+      identity: participant.identity,
+      role: participant.role,
+      party: participant.party,
+      displayName: participant.displayName,
+      availability: data.availability,
+    });
+
+    let waitingReason: ConversationNotice = null;
+    if (data.action === "call") {
+      const snapshot = await getPointSnapshot(supabaseAdmin, participant.roomKey, participant.identity);
+      waitingReason = snapshot.canStartCall
+        ? null
+        : snapshot.counterpartPresent
+          ? "no_availability"
+          : "no_counterpart";
+    }
+
     const result = await applyRoomSignal(supabaseAdmin, {
       roomKey: participant.roomKey,
       action: data.action,
       identity: participant.identity,
       eventId: data.eventId,
+      waitingReason,
+      elect:
+        data.action === "call"
+          ? () =>
+              electDestination(supabaseAdmin, {
+                roomKey: participant.roomKey,
+                identity: participant.identity,
+                merchantId: participant.merchantId,
+                locationId: null,
+                language: participant.language,
+              })
+          : undefined,
+      assertCanActivate: activationGuard(supabaseAdmin, participant),
     });
 
-    return { ...result, youAre: participant.youAre };
+    const snapshot = await getPointSnapshot(supabaseAdmin, participant.roomKey, participant.identity);
+
+    return {
+      ...result,
+      youAre: participant.youAre,
+      point: toPointStatus(snapshot, participant.identity),
+    };
   });
 
-export interface ConversationStateResponse extends SignalResult {
-  youAre: "tourist" | "merchant";
-  merchantName: string | null;
-  attendantName: string | null;
-  timeouts: {
-    inactivityTimeoutSeconds: number;
-    warningBeforeTimeoutSeconds: number;
-    ringTimeoutSeconds: number;
-    ackTimeoutSeconds: number;
-  };
-}
-
 export const getConversationState = createServerFn({ method: "GET" })
-  .inputValidator((data: any) => ({
-    sessionId: data?.sessionId ? String(data.sessionId).slice(0, 64) : null,
-    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
-    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
-  }))
+  .inputValidator(parseReadInput)
   .handler(async ({ data }): Promise<ConversationStateResponse> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getRoomState, getConversationTimeouts } = await import("./core/conversation/state.server");
+    const { touchPresence, getPointSnapshot } = await import("./core/conversation/presence.server");
 
     const participant = await authorizeParticipant(supabaseAdmin, data);
-    const [state, timeouts] = await Promise.all([
+
+    // Cada leitura é também um sinal de vida no ponto. Estar presente não
+    // cria sessão, não chama ninguém e não consome minutos.
+    await touchPresence(supabaseAdmin, {
+      roomKey: participant.roomKey,
+      identity: participant.identity,
+      role: participant.role,
+      party: participant.party,
+      displayName: participant.displayName,
+      availability: data.availability,
+    });
+
+    const [state, timeouts, snapshot] = await Promise.all([
       getRoomState(supabaseAdmin, participant.roomKey, participant.identity),
       getConversationTimeouts(supabaseAdmin),
+      getPointSnapshot(supabaseAdmin, participant.roomKey, participant.identity),
     ]);
 
     return {
@@ -176,6 +334,18 @@ export const getConversationState = createServerFn({ method: "GET" })
       youAre: participant.youAre,
       merchantName: participant.merchantName,
       attendantName: participant.attendantName,
+      point: toPointStatus(snapshot, participant.identity),
       timeouts,
     };
+  });
+
+/** Sai do ponto (fechar a tela). Não encerra conversa: só remove a presença. */
+export const leavePoint = createServerFn({ method: "POST" })
+  .inputValidator(parseReadInput)
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { releasePresence } = await import("./core/conversation/presence.server");
+    const participant = await authorizeParticipant(supabaseAdmin, data);
+    await releasePresence(supabaseAdmin, participant.roomKey, participant.identity);
+    return { ok: true };
   });
