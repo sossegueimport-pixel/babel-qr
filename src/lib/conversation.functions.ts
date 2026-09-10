@@ -294,6 +294,13 @@ export const signalConversation = createServerFn({ method: "POST" })
       assertCanActivate: activationGuard(supabaseAdmin, participant),
     });
 
+    // O relógio faturável começa EXCLUSIVAMENTE em ACTIVE — e uma única vez
+    // por conversa. Reconexão, refresh ou remontagem não reiniciam nada.
+    if (result.state === "ACTIVE" && participant.sessionId) {
+      const { startBillableClock } = await import("./sessions.server");
+      await startBillableClock(supabaseAdmin, participant.sessionId);
+    }
+
     const snapshot = await getPointSnapshot(supabaseAdmin, participant.roomKey, participant.identity);
 
     return {
