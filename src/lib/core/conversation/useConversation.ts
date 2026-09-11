@@ -148,6 +148,14 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
   const ackedRef = useRef(false);
   const lastActivitySentRef = useRef(0);
   const seenEventsRef = useRef<Set<string>>(new Set());
+  // Falas: ordem e dedupe são do servidor; aqui só evitamos exibir duas vezes.
+  const lastSeqRef = useRef(0);
+  const seenUtterancesRef = useRef<Set<string>>(new Set());
+  const playbackQueueRef = useRef<string[]>([]);
+  const pullingRef = useRef(false);
+  const pullRef = useRef<() => Promise<void>>(async () => undefined);
+  const onUtteranceRef = useRef(opts.onUtterance);
+  onUtteranceRef.current = opts.onUtterance;
 
   const trace = useCallback(
     (step: string, details: Record<string, unknown> = {}) => {
