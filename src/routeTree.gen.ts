@@ -33,6 +33,7 @@ import { Route as RestaurantesRouteImport } from './routes/restaurantes'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TransporteRouteImport } from './routes/transporte'
+import { Route as LocaleSplatRouteImport } from './routes/$locale.$'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated.app'
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
@@ -168,6 +169,11 @@ const TransporteRoute = TransporteRouteImport.update({
   path: '/transporte',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleSplatRoute = LocaleSplatRouteImport.update({
+  id: '/$locale/$',
+  path: '/$locale/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -270,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/$locale/$': typeof LocaleSplatRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/atendimento': typeof AuthenticatedAtendimentoRoute
@@ -310,6 +317,7 @@ export interface FileRoutesByTo {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/$locale/$': typeof LocaleSplatRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -351,6 +359,7 @@ export interface FileRoutesById {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/$locale/$': typeof LocaleSplatRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/$locale/$'
     | '/admin'
     | '/app'
     | '/atendimento'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/$locale/$'
     | '/admin'
     | '/atendimento'
     | '/inicio'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/$locale/$'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/atendimento'
@@ -515,6 +527,7 @@ export interface RootRouteChildren {
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
+  LocaleSplatRoute: typeof LocaleSplatRoute
   ConviteTokenRoute: typeof ConviteTokenRoute
   DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
@@ -695,6 +708,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransporteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale/$': {
+      id: '/$locale/$'
+      path: '/$locale/$'
+      fullPath: '/$locale/$'
+      preLoaderRoute: typeof LocaleSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -869,6 +889,7 @@ const rootRouteChildren: RootRouteChildren = {
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
+  LocaleSplatRoute: LocaleSplatRoute,
   ConviteTokenRoute: ConviteTokenRoute,
   DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
