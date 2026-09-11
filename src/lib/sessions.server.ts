@@ -205,6 +205,10 @@ export async function closeSession(
     });
   }
 
+  // Retenção: o conteúdo da conversa não sobrevive à conversa.
+  const { purgeUtterancesForSession } = await import("./core/conversation/utterances.server");
+  await purgeUtterancesForSession(db, session.id);
+
   if (session.merchant_id) {
     const date = new Date().toISOString().slice(0, 10);
     const { data: row } = await db
