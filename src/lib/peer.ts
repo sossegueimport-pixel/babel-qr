@@ -14,14 +14,12 @@ import type {
 export type PeerRole = "host" | "guest";
 
 export type PeerMessage =
-  | {
-      type: "line";
-      original: string;
-      translated: string;
-      fromLanguage: string;
-      toLanguage: string;
-      eventId?: string;
-    }
+  /**
+   * Aviso de que existe fala nova JÁ confirmada pelo servidor. Só carrega o
+   * identificador: o conteúdo e a ordem vêm sempre do servidor, para que
+   * realtime e recuperação sigam exatamente o mesmo caminho.
+   */
+  | { type: "utterance"; utteranceId: string; seq: number }
   | { type: "ready" }
   /** Espelho do estado autoritativo: aplicar somente se sequence > local. */
   | {
