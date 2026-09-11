@@ -90,3 +90,14 @@
 - [x] dispatch.server.ts só elege quem está presente no Point, disponível e elegível
 - [x] Após ENDED, Presence permanece e qualquer ponta pode iniciar nova Conversation/Session
 - [x] Testes 1–8 do complemento + teste visual de uma ponta só
+
+## Próxima etapa — experiência de conversação e canais
+- [ ] Diagnosticar o fluxo real: microfone → captura → envio → servidor → tradução → entrega → reprodução → resposta
+- [ ] Corrigir rupturas na raiz, sem remendos de interface nem módulos paralelos
+- [ ] Simplificar a experiência para falar → parar → enviar, com confirmação autoritativa de entrega
+- [ ] Garantir reprodução automática quando permitida e ação simples “Ativar som” quando bloqueada
+- [ ] Validar turnos naturais e comportamento idêntico nos dois sentidos
+- [ ] Evoluir Point → Canal → atendentes disponíveis de forma genérica, mantendo a demo mínima
+- [ ] Garantir uma Conversation/Session independente por atendimento, inclusive com múltiplos turistas no mesmo Point
+- [ ] Preservar consumo exclusivamente a partir de ACTIVE e a raiz única de créditos
+- [ ] Homologar a jornada completa em dois celulares/navegadores sem instruções externas
