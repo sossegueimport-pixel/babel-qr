@@ -15,6 +15,8 @@ import { connectPeer, type PeerChannel, type PeerMessage, type PeerRole } from "
 import {
   signalConversation,
   getConversationState,
+  sendUtterance as sendUtteranceFn,
+  pullUtterances,
   type PointStatus,
 } from "@/lib/conversation.functions";
 import {
@@ -55,8 +57,22 @@ export interface UseConversationOptions {
   sessionId: string | null;
   demoCode?: string | null;
   demoToken?: string | null;
-  /** Recebe linhas traduzidas vindas do outro aparelho. */
-  onLine?: (msg: Extract<PeerMessage, { type: "line" }>) => void;
+  /**
+   * Fala confirmada pelo servidor. Chamado uma única vez por fala, na ordem
+   * do servidor, venha ela pelo realtime ou pela recuperação.
+   */
+  onUtterance?: (u: ConfirmedUtterance) => void;
+}
+
+export interface ConfirmedUtterance {
+  utteranceId: string;
+  seq: number;
+  /** true = eu falei; false = falou a outra pessoa. */
+  mine: boolean;
+  fromLanguage: string;
+  toLanguage: string;
+  original: string;
+  translated: string;
 }
 
 export interface ConversationApi {
@@ -89,8 +105,19 @@ export interface ConversationApi {
   notifyActivity: () => void;
   /** Fase transitória do turno — broadcast puro, sem persistência. */
   sendTurn: (phase: TurnPhase, holderRole: PeerRole) => void;
-  /** Envia linha traduzida ao outro aparelho. */
-  sendLine: (line: { original: string; translated: string; fromLanguage: string; toLanguage: string }) => void;
+  /**
+   * Registra a fala no servidor e avisa a outra ponta. Resolve somente após a
+   * confirmação: nada é apresentado como enviado antes disso.
+   */
+  sendUtterance: (line: {
+    utteranceId: string;
+    original: string;
+    translated: string;
+    fromLanguage: string;
+    toLanguage: string;
+  }) => Promise<{ utteranceId: string; seq: number }>;
+  /** Informa que a reprodução de uma fala recebida começou neste aparelho. */
+  markPlaybackStarted: (utteranceId: string) => void;
   resync: () => Promise<void>;
 }
 
@@ -134,6 +161,14 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
   const ackedRef = useRef(false);
   const lastActivitySentRef = useRef(0);
   const seenEventsRef = useRef<Set<string>>(new Set());
+  // Falas: ordem e dedupe são do servidor; aqui só evitamos exibir duas vezes.
+  const lastSeqRef = useRef(0);
+  const seenUtterancesRef = useRef<Set<string>>(new Set());
+  const playbackQueueRef = useRef<string[]>([]);
+  const pullingRef = useRef(false);
+  const pullRef = useRef<() => Promise<void>>(async () => undefined);
+  const onUtteranceRef = useRef(opts.onUtterance);
+  onUtteranceRef.current = opts.onUtterance;
 
   const trace = useCallback(
     (step: string, details: Record<string, unknown> = {}) => {
@@ -278,8 +313,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
           setTurn({ holderRole: msg.holderRole, phase: msg.phase });
           return;
         }
-        if (msg.type === "line") {
-          opts.onLine?.(msg);
+        if (msg.type === "utterance") {
+          // Realtime é acelerador: só antecipa a leitura autoritativa.
+          void pullRef.current();
           return;
         }
         if (msg.type === "ready") {
@@ -419,13 +455,68 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     [notifyActivity],
   );
 
-  const sendLine = useCallback(
-    (line: { original: string; translated: string; fromLanguage: string; toLanguage: string }) => {
-      channelRef.current?.send({ type: "line", ...line, eventId: crypto.randomUUID() });
+  /**
+   * Leitura autoritativa das falas novas — mesmo caminho para realtime e para
+   * recuperação, então uma fala recebida duas vezes aparece uma vez só.
+   */
+  const pull = useCallback(async () => {
+    if (pullingRef.current) return;
+    pullingRef.current = true;
+    try {
+      const playbackStarted = playbackQueueRef.current.splice(0, 20);
+      const r = await pullUtterances({
+        data: { ...signalPayload(), afterSeq: lastSeqRef.current, playbackStarted },
+      });
+      for (const u of r.utterances) {
+        if (u.seq > lastSeqRef.current) lastSeqRef.current = u.seq;
+        if (seenUtterancesRef.current.has(u.utteranceId)) continue;
+        seenUtterancesRef.current.add(u.utteranceId);
+        onUtteranceRef.current?.(u);
+      }
+    } catch {
+      /* sem autorização/sala ainda: a próxima tentativa recupera */
+    } finally {
+      pullingRef.current = false;
+    }
+  }, [signalPayload]);
+  pullRef.current = pull;
+
+  // Recuperação contínua: se o realtime falhar, a conversa se refaz sozinha.
+  useEffect(() => {
+    if (!opts.roomKey) return;
+    if (state !== "ACTIVE" && state !== "ACCEPTED") return;
+    void pull();
+    const id = setInterval(() => void pull(), 2000);
+    return () => clearInterval(id);
+  }, [opts.roomKey, state, pull]);
+
+  /**
+   * Envia uma fala. Ela só existe para a outra ponta depois que o servidor
+   * confirma; o broadcast apenas avisa que há novidade.
+   */
+  const sendUtterance = useCallback(
+    async (line: {
+      utteranceId: string;
+      original: string;
+      translated: string;
+      fromLanguage: string;
+      toLanguage: string;
+    }) => {
+      const r = await sendUtteranceFn({ data: { ...signalPayload(), ...line } });
+      // A minha própria fala já está confirmada: não preciso relê-la.
+      seenUtterancesRef.current.add(r.utteranceId);
+      if (r.seq > lastSeqRef.current) lastSeqRef.current = r.seq;
+      channelRef.current?.send({ type: "utterance", utteranceId: r.utteranceId, seq: r.seq });
       notifyActivity();
+      return r;
     },
-    [notifyActivity],
+    [notifyActivity, signalPayload],
   );
+
+  /** Marca (na próxima leitura) que a reprodução começou neste aparelho. */
+  const markPlaybackStarted = useCallback((utteranceId: string) => {
+    playbackQueueRef.current.push(utteranceId);
+  }, []);
 
   return {
     state,
@@ -452,7 +543,8 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     end,
     notifyActivity,
     sendTurn,
-    sendLine,
+    sendUtterance,
+    markPlaybackStarted,
     resync,
   };
 }

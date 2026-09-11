@@ -215,6 +215,9 @@ export const acceptOffer = createServerFn({ method: "POST" })
         target_language: claimed.visitor_language,
         support_request_id: claimed.id,
         attendant_user_id: context.userId,
+        // Canal do atendimento: o ponto/canal de onde veio o pedido. É o que
+        // permite vários canais e vários atendentes no mesmo Point.
+        location_id: claimed.location_id ?? null,
         status: "active",
       })
       .select("id")

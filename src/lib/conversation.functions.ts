@@ -27,6 +27,8 @@ interface ParticipantInfo {
   merchantName: string | null;
   attendantName: string | null;
   merchantId: string | null;
+  /** Canal (ponto de atendimento) da conversa; null na demonstração. */
+  locationId: string | null;
   language: string | null;
   roomKey: string;
   isDemo: boolean;
@@ -95,6 +97,7 @@ async function authorizeParticipant(db: Db, input: {
       merchantName: null,
       attendantName: null,
       merchantId: null,
+      locationId: null,
       language: null,
       roomKey: `demo:${input.demoCode}`,
       isDemo: true,
@@ -161,14 +164,38 @@ async function authorizeParticipant(db: Db, input: {
     merchantName,
     attendantName,
     merchantId: session.merchant_id ?? null,
+    locationId: session.location_id ?? null,
     language: session.source_language ?? null,
-    // O QR Code identifica o PONTO, não a pessoa nem o aparelho. Por isso a
-    // sala é o estabelecimento: quem chega depois encontra quem já está lá.
-    roomKey: session.merchant_id ? `point:merchant:${session.merchant_id}` : `session:${session.id}`,
+    roomKey: deriveRoomKey(session),
     isDemo: false,
     sessionId: session.id,
     userId,
   };
+}
+
+/**
+ * Sala da conversa — Establishment → Point → Canal → atendimento.
+ *
+ * O QR identifica o PONTO, nunca a pessoa nem o aparelho. Dentro do ponto, o
+ * CANAL (ponto de atendimento cadastrado) é a camada de roteamento: é nele
+ * que as duas pontas se encontram antes de existir conversa.
+ *
+ * Quando o despacho já vinculou turista e atendente (support_request), a sala
+ * passa a ser a DAQUELE atendimento: vários turistas no mesmo Point/Canal
+ * nunca compartilham chamada, participantes nem falas.
+ */
+export function deriveRoomKey(session: {
+  id: string;
+  merchant_id?: string | null;
+  location_id?: string | null;
+  support_request_id?: string | null;
+}): string {
+  if (!session.merchant_id) return `session:${session.id}`;
+  const channel = session.location_id ? `:ch:${session.location_id}` : ":ch:default";
+  if (session.support_request_id) {
+    return `point:merchant:${session.merchant_id}${channel}:att:${session.support_request_id}`;
+  }
+  return `point:merchant:${session.merchant_id}${channel}`;
 }
 
 /**
@@ -287,7 +314,7 @@ export const signalConversation = createServerFn({ method: "POST" })
                 roomKey: participant.roomKey,
                 identity: participant.identity,
                 merchantId: participant.merchantId,
-                locationId: null,
+                locationId: participant.locationId,
                 language: participant.language,
               })
           : undefined,
@@ -355,4 +382,114 @@ export const leavePoint = createServerFn({ method: "POST" })
     const participant = await authorizeParticipant(supabaseAdmin, data);
     await releasePresence(supabaseAdmin, participant.roomKey, participant.identity);
     return { ok: true };
+  });
+
+/**
+ * Falas da conversa — entrega, ordem e reconciliação.
+ *
+ * A fala NUNCA muda o estado da conversa: quem decide SEARCHING, ACCEPTED,
+ * ACTIVE ou encerramento continua sendo a máquina única. Estas funções só
+ * garantem que o que foi dito chega, na ordem certa, uma única vez.
+ */
+function parseSendInput(data: any) {
+  return {
+    sessionId: data?.sessionId ? String(data.sessionId).slice(0, 64) : null,
+    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+    utteranceId: String(data?.utteranceId ?? "").slice(0, 64),
+    fromLanguage: String(data?.fromLanguage ?? "").slice(0, 16),
+    toLanguage: String(data?.toLanguage ?? "").slice(0, 16),
+    original: String(data?.original ?? "").slice(0, 2000),
+    translated: String(data?.translated ?? "").slice(0, 2000),
+  };
+}
+
+export const sendUtterance = createServerFn({ method: "POST" })
+  .inputValidator(parseSendInput)
+  .handler(async ({ data }) => {
+    if (!data.utteranceId) throw new AppError("invalid_input");
+    if (!data.original.trim() || !data.translated.trim()) throw new AppError("invalid_input");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { recordUtterance } = await import("./core/conversation/utterances.server");
+    const { getRoomState } = await import("./core/conversation/state.server");
+
+    const participant = await authorizeParticipant(supabaseAdmin, data);
+
+    // Só se fala dentro de uma conversa já estabelecida. A fala não cria,
+    // não reabre e não promove conversa nenhuma.
+    const room = await getRoomState(supabaseAdmin, participant.roomKey, participant.identity);
+    if (room.state !== "ACTIVE" && room.state !== "ACCEPTED") throw new AppError("forbidden");
+
+    const utterance = await recordUtterance(supabaseAdmin, {
+      roomKey: participant.roomKey,
+      sessionId: participant.sessionId,
+      utteranceId: data.utteranceId,
+      senderIdentity: participant.identity,
+      senderParty: participant.party,
+      fromLanguage: data.fromLanguage,
+      toLanguage: data.toLanguage,
+      original: data.original,
+      translated: data.translated,
+    });
+
+    return { utteranceId: utterance.utteranceId, seq: utterance.seq };
+  });
+
+function parsePullInput(data: any) {
+  return {
+    sessionId: data?.sessionId ? String(data.sessionId).slice(0, 64) : null,
+    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+    afterSeq: Number.isFinite(Number(data?.afterSeq)) ? Math.max(0, Number(data.afterSeq)) : 0,
+    playbackStarted: Array.isArray(data?.playbackStarted)
+      ? data.playbackStarted.slice(0, 50).map((v: unknown) => String(v).slice(0, 64))
+      : [],
+  };
+}
+
+/**
+ * Leitura autoritativa das falas novas. O mesmo caminho serve para realtime
+ * e para recuperação: a interface nunca precisa de duas lógicas.
+ */
+export const pullUtterances = createServerFn({ method: "POST" })
+  .inputValidator(parsePullInput)
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { listUtterancesSince, markDelivered, markPlaybackStarted } = await import(
+      "./core/conversation/utterances.server"
+    );
+
+    const participant = await authorizeParticipant(supabaseAdmin, data);
+
+    if (data.playbackStarted.length) {
+      await markPlaybackStarted(
+        supabaseAdmin,
+        participant.roomKey,
+        participant.identity,
+        data.playbackStarted,
+      );
+    }
+
+    const rows = await listUtterancesSince(supabaseAdmin, participant.roomKey, data.afterSeq);
+
+    // "Entregue" é fato do aparelho destinatário, nunca do remetente.
+    const incoming = rows.filter((r) => r.senderIdentity !== participant.identity);
+    await markDelivered(
+      supabaseAdmin,
+      participant.roomKey,
+      participant.identity,
+      incoming.map((r) => r.utteranceId),
+    );
+
+    return {
+      utterances: rows.map((r) => ({
+        utteranceId: r.utteranceId,
+        seq: r.seq,
+        mine: r.senderIdentity === participant.identity,
+        fromLanguage: r.fromLanguage,
+        toLanguage: r.toLanguage,
+        original: r.original,
+        translated: r.translated,
+      })),
+    };
   });

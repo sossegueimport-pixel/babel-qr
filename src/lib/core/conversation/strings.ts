@@ -40,6 +40,13 @@ export interface ConversationStrings {
   tapToSpeak: string;
   recording: string;
   tapToStop: string;
+  /** Fala ainda a caminho do servidor. */
+  sending: string;
+  /** Fala confirmada pelo servidor e disponível para a outra pessoa. */
+  sent: string;
+  /** O navegador bloqueou o som: um toque resolve, sem parar a conversa. */
+  enableSound: string;
+  soundBlocked: string;
   translating: string;
   playing: string;
   // Presença / reconexão
@@ -105,6 +112,10 @@ const pt: ConversationStrings = {
   tapToSpeak: "Toque para falar",
   recording: "GRAVANDO",
   tapToStop: "Toque para parar",
+  sending: "Enviando…",
+  sent: "Enviada",
+  enableSound: "Ativar som",
+  soundBlocked: "O som está desligado neste aparelho.",
   translating: "Traduzindo…",
   playing: "Reproduzindo…",
   connected: "Conectado",
@@ -165,6 +176,10 @@ const en: ConversationStrings = {
   tapToSpeak: "Tap to speak",
   recording: "RECORDING",
   tapToStop: "Tap to stop",
+  sending: "Sending…",
+  sent: "Sent",
+  enableSound: "Turn on sound",
+  soundBlocked: "Sound is off on this device.",
   translating: "Translating…",
   playing: "Playing…",
   connected: "Connected",
@@ -225,6 +240,10 @@ const es: ConversationStrings = {
   tapToSpeak: "Toca para hablar",
   recording: "GRABANDO",
   tapToStop: "Toca para parar",
+  sending: "Enviando…",
+  sent: "Enviada",
+  enableSound: "Activar sonido",
+  soundBlocked: "El sonido está apagado en este dispositivo.",
   translating: "Traduciendo…",
   playing: "Reproduciendo…",
   connected: "Conectado",

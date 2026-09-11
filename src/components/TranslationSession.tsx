@@ -29,7 +29,11 @@ function fmt(seconds: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-type Line = TranscriptLine & { mine: boolean };
+/**
+ * Uma fala na tela. `status` é só linguagem de interface sobre marcos
+ * técnicos honestos (confirmado no servidor); nunca afirma que a pessoa ouviu.
+ */
+type Line = TranscriptLine & { mine: boolean; status?: "sending" | "sent" | undefined };
 
 function peerNameOf(
   s: ConversationStrings,
@@ -87,6 +91,8 @@ export function TranslationSession({
   const [partial, setPartial] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [mediaStarting, setMediaStarting] = useState(false);
+  // Som bloqueado pelo navegador: é um aviso, nunca um estado da conversa.
+  const [soundBlocked, setSoundBlocked] = useState(false);
 
   const interpreterRef = useRef<InterpreterSession | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -98,19 +104,33 @@ export function TranslationSession({
     sessionId,
     demoCode,
     demoToken,
-    onLine: (msg) => {
-      setLines((prev) => [
-        ...prev.slice(-20),
-        {
-          id: crypto.randomUUID(),
-          fromLanguage: msg.fromLanguage,
-          toLanguage: msg.toLanguage,
-          original: msg.original,
-          translated: msg.translated,
-          mine: false,
-        },
-      ]);
-      interpreterRef.current?.speak(msg.toLanguage, msg.translated);
+    // Só chega aqui o que o servidor já confirmou, na ordem dele e uma
+    // única vez — venha pelo tempo real ou pela recuperação.
+    onUtterance: (u) => {
+      setLines((prev) => {
+        const known = prev.find((l) => l.id === u.utteranceId);
+        if (known) {
+          return prev.map((l) => (l.id === u.utteranceId ? { ...l, status: "sent" as const } : l));
+        }
+        return [
+          ...prev.slice(-20),
+          {
+            id: u.utteranceId,
+            fromLanguage: u.fromLanguage,
+            toLanguage: u.toLanguage,
+            original: u.original,
+            translated: u.translated,
+            mine: u.mine,
+            status: u.mine ? ("sent" as const) : undefined,
+          },
+        ];
+      });
+      if (!u.mine) {
+        // A outra pessoa já pode responder assim que a fala foi entregue:
+        // um problema de som nunca trava a conversa.
+        interpreterRef.current?.speak(u.toLanguage, u.translated, u.utteranceId);
+        convRef.current?.sendTurn("NONE", role === "host" ? "guest" : "host");
+      }
       convRef.current?.notifyActivity();
     },
   });
@@ -187,6 +207,8 @@ export function TranslationSession({
         region: auth.region,
         myLanguage: sourceLanguage,
         peerLanguage: targetLanguage,
+        // Um único microfone por conversa: reaproveita a permissão já dada.
+        stream: streamRef.current,
         onStatus: (s) => {
           if (s === "error") setError(S.translating);
         },
@@ -197,9 +219,24 @@ export function TranslationSession({
           if (speakingNow) convRef.current?.sendTurn("PLAYING", role);
           else convRef.current?.sendTurn("NONE", role);
         },
+        onPlaybackBlocked: setSoundBlocked,
+        onPlaybackStarted: (id) => convRef.current?.markPlaybackStarted(id),
         onLine: (line) => {
-          setLines((prev) => [...prev.slice(-20), { id: crypto.randomUUID(), ...line, mine: true }]);
-          convRef.current?.sendLine(line);
+          // Aparece como "Enviando…" e só vira "Enviada" quando o servidor
+          // confirma. A outra ponta nunca vê nada antes disso.
+          const utteranceId = crypto.randomUUID();
+          setLines((prev) => [
+            ...prev.slice(-20),
+            { id: utteranceId, ...line, mine: true, status: "sending" as const },
+          ]);
+          void convRef.current
+            ?.sendUtterance({ utteranceId, ...line })
+            .then(() =>
+              setLines((prev) =>
+                prev.map((l) => (l.id === utteranceId ? { ...l, status: "sent" as const } : l)),
+              ),
+            )
+            .catch(() => setError(S.translating));
         },
         onError: (msg) => setError(msg),
       });
@@ -326,21 +363,20 @@ export function TranslationSession({
   function onSpeakStart() {
     if (!mediaReady) return;
     setListening(true);
-    interpreterRef.current?.setListening(true);
+    // Um toque do usuário é a melhor hora para liberar o som do aparelho.
+    void interpreterRef.current?.unlockAudio();
+    interpreterRef.current?.startTurn();
     conv.sendTurn("USER_SPEAKING", role);
   }
 
   function onSpeakStop() {
     setListening(false);
     conv.sendTurn("PROCESSING", role);
-    // Janela de flush: o reconhecimento final da frase chega alguns
-    // instantes depois do toque em PARAR; só então fechamos o gate.
-    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-    flushTimerRef.current = setTimeout(() => {
-      interpreterRef.current?.setListening(false);
+    // Sem espera fixa: aguardamos o reconhecimento final REAL da frase.
+    void interpreterRef.current?.finishTurn().then(() => {
       // Se nada foi reconhecido, o turno continua meu.
       convRef.current?.sendTurn("NONE", role);
-    }, 2500);
+    });
   }
 
   async function onEnd() {
@@ -564,6 +600,18 @@ export function TranslationSession({
 
             {partial ? <p className="italic text-muted-foreground">{partial}…</p> : null}
 
+            {/* Som bloqueado pelo navegador: um toque resolve e a conversa
+                segue normalmente enquanto isso. */}
+            {soundBlocked ? (
+              <button
+                type="button"
+                onClick={() => void interpreterRef.current?.unlockAudio()}
+                className="btn-base btn-primary w-full"
+              >
+                🔈 {S.enableSound}
+              </button>
+            ) : null}
+
             {/* Aviso de inatividade com ação clara */}
             {conv.inactivityWarningSeconds !== null ? (
               <div className="rounded-2xl border border-warning bg-warning/10 p-4" role="alert">
@@ -653,6 +701,11 @@ export function TranslationSession({
                   <p className="text-lg font-semibold">
                     {getLanguage(l.toLanguage).flag} {l.translated}
                   </p>
+                  {l.mine && l.status ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {l.status === "sending" ? `⏳ ${S.sending}` : `✓ ${S.sent}`}
+                    </p>
+                  ) : null}
                 </li>
               ))}
           </ul>

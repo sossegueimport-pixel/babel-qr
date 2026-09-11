@@ -101,11 +101,14 @@ export async function assertWithinPlan(db: AnyClient, merchantId: string): Promi
     throw new Error("Este estabelecimento atingiu o limite diário de tradução do plano.");
   }
 
+  // Concorrência = conversas REALMENTE em andamento (relógio faturável
+  // iniciado). Presença, espera e chamada não ocupam vaga de atendimento.
   const { count } = await db
     .from("translation_sessions")
     .select("id", { count: "exact", head: true })
     .eq("merchant_id", merchantId)
-    .eq("status", "active");
+    .eq("status", "active")
+    .not("billable_started_at", "is", null);
 
   if ((count ?? 0) >= limits.maxConcurrentSessions) {
     throw new Error("Todos os atendimentos deste estabelecimento estão ocupados. Tente em instantes.");
@@ -202,6 +205,10 @@ export async function closeSession(
     });
   }
 
+  // Retenção: o conteúdo da conversa não sobrevive à conversa.
+  const { purgeUtterancesForSession } = await import("./core/conversation/utterances.server");
+  await purgeUtterancesForSession(db, session.id);
+
   if (session.merchant_id) {
     const date = new Date().toISOString().slice(0, 10);
     const { data: row } = await db
@@ -210,12 +217,14 @@ export async function closeSession(
       .eq("merchant_id", session.merchant_id)
       .eq("date", date)
       .maybeSingle();
+    // Cota e histórico contam o tempo FATURÁVEL (a partir de ACTIVE), nunca
+    // o tempo de tela: esperar por atendimento não consome plano.
     if (row) {
       await db
         .from("usage_daily")
         .update({
           session_count: row.session_count + 1,
-          duration_seconds: row.duration_seconds + duration,
+          duration_seconds: row.duration_seconds + billableSeconds,
         })
         .eq("id", row.id);
     } else {
@@ -223,19 +232,20 @@ export async function closeSession(
         merchant_id: session.merchant_id,
         date,
         session_count: 1,
-        duration_seconds: duration,
+        duration_seconds: billableSeconds,
       });
     }
   }
 
   // Medição de uso por sessão — sem áudio e sem transcrição.
+  const billableStart = session.billable_started_at ?? endedAt.toISOString();
   await db.from("usage_events").insert({
     merchant_id: session.merchant_id,
     session_id: session.id,
-    started_at: session.started_at,
+    started_at: billableStart,
     ended_at: endedAt.toISOString(),
-    duration_seconds: duration,
-    billable_units: Math.ceil(duration / 60),
+    duration_seconds: billableSeconds,
+    billable_units: Math.ceil(billableSeconds / 60),
     source_language: session.source_language,
     target_language: session.target_language,
     provider: "azure",
@@ -245,10 +255,10 @@ export async function closeSession(
     merchant_id: session.merchant_id,
     session_id: session.id,
     support_request_id: session.support_request_id ?? null,
-    started_at: session.started_at,
+    started_at: billableStart,
     ended_at: endedAt.toISOString(),
-    duration_seconds: duration,
-    estimated_cost_cents: Math.ceil(duration / 60) * 2,
+    duration_seconds: billableSeconds,
+    estimated_cost_cents: Math.ceil(billableSeconds / 60) * 2,
     source_language: session.source_language,
     target_language: session.target_language,
     provider: "azure",

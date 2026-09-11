@@ -151,6 +151,7 @@ export type Database = {
         Row: {
           callee_identity: string | null
           caller_identity: string | null
+          channel_key: string | null
           created_at: string
           destination_found_at: string | null
           end_reason: string | null
@@ -165,6 +166,7 @@ export type Database = {
         Insert: {
           callee_identity?: string | null
           caller_identity?: string | null
+          channel_key?: string | null
           created_at?: string
           destination_found_at?: string | null
           end_reason?: string | null
@@ -179,6 +181,7 @@ export type Database = {
         Update: {
           callee_identity?: string | null
           caller_identity?: string | null
+          channel_key?: string | null
           created_at?: string
           destination_found_at?: string | null
           end_reason?: string | null
@@ -191,6 +194,71 @@ export type Database = {
           state_updated_at?: string
         }
         Relationships: []
+      }
+      conversation_utterances: {
+        Row: {
+          confirmed_at: string
+          created_at: string
+          delivered_at: string | null
+          from_language: string
+          id: string
+          original: string
+          playback_started_at: string | null
+          room_key: string
+          sender_identity: string
+          sender_party: string
+          seq: number
+          session_id: string | null
+          to_language: string
+          translated: string
+          updated_at: string
+          utterance_id: string
+        }
+        Insert: {
+          confirmed_at?: string
+          created_at?: string
+          delivered_at?: string | null
+          from_language: string
+          id?: string
+          original: string
+          playback_started_at?: string | null
+          room_key: string
+          sender_identity: string
+          sender_party: string
+          seq: number
+          session_id?: string | null
+          to_language: string
+          translated: string
+          updated_at?: string
+          utterance_id: string
+        }
+        Update: {
+          confirmed_at?: string
+          created_at?: string
+          delivered_at?: string | null
+          from_language?: string
+          id?: string
+          original?: string
+          playback_started_at?: string | null
+          room_key?: string
+          sender_identity?: string
+          sender_party?: string
+          seq?: number
+          session_id?: string | null
+          to_language?: string
+          translated?: string
+          updated_at?: string
+          utterance_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_utterances_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "translation_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       credit_grants: {
         Row: {
@@ -1247,6 +1315,7 @@ export type Database = {
           ended_at: string | null
           id: string
           last_heartbeat_at: string
+          location_id: string | null
           merchant_id: string | null
           public_room_id: string
           source_language: string
@@ -1266,6 +1335,7 @@ export type Database = {
           ended_at?: string | null
           id?: string
           last_heartbeat_at?: string
+          location_id?: string | null
           merchant_id?: string | null
           public_room_id?: string
           source_language?: string
@@ -1285,6 +1355,7 @@ export type Database = {
           ended_at?: string | null
           id?: string
           last_heartbeat_at?: string
+          location_id?: string | null
           merchant_id?: string | null
           public_room_id?: string
           source_language?: string
@@ -1295,6 +1366,13 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "translation_sessions_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "translation_sessions_merchant_id_fkey"
             columns: ["merchant_id"]
