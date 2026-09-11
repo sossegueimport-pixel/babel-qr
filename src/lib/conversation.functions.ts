@@ -161,14 +161,38 @@ async function authorizeParticipant(db: Db, input: {
     merchantName,
     attendantName,
     merchantId: session.merchant_id ?? null,
+    locationId: session.location_id ?? null,
     language: session.source_language ?? null,
-    // O QR Code identifica o PONTO, não a pessoa nem o aparelho. Por isso a
-    // sala é o estabelecimento: quem chega depois encontra quem já está lá.
-    roomKey: session.merchant_id ? `point:merchant:${session.merchant_id}` : `session:${session.id}`,
+    roomKey: deriveRoomKey(session),
     isDemo: false,
     sessionId: session.id,
     userId,
   };
+}
+
+/**
+ * Sala da conversa — Establishment → Point → Canal → atendimento.
+ *
+ * O QR identifica o PONTO, nunca a pessoa nem o aparelho. Dentro do ponto, o
+ * CANAL (ponto de atendimento cadastrado) é a camada de roteamento: é nele
+ * que as duas pontas se encontram antes de existir conversa.
+ *
+ * Quando o despacho já vinculou turista e atendente (support_request), a sala
+ * passa a ser a DAQUELE atendimento: vários turistas no mesmo Point/Canal
+ * nunca compartilham chamada, participantes nem falas.
+ */
+export function deriveRoomKey(session: {
+  id: string;
+  merchant_id?: string | null;
+  location_id?: string | null;
+  support_request_id?: string | null;
+}): string {
+  if (!session.merchant_id) return `session:${session.id}`;
+  const channel = session.location_id ? `:ch:${session.location_id}` : ":ch:default";
+  if (session.support_request_id) {
+    return `point:merchant:${session.merchant_id}${channel}:att:${session.support_request_id}`;
+  }
+  return `point:merchant:${session.merchant_id}${channel}`;
 }
 
 /**
