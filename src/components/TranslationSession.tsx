@@ -600,6 +600,18 @@ export function TranslationSession({
 
             {partial ? <p className="italic text-muted-foreground">{partial}…</p> : null}
 
+            {/* Som bloqueado pelo navegador: um toque resolve e a conversa
+                segue normalmente enquanto isso. */}
+            {soundBlocked ? (
+              <button
+                type="button"
+                onClick={() => void interpreterRef.current?.unlockAudio()}
+                className="btn-base btn-primary w-full"
+              >
+                🔈 {S.enableSound}
+              </button>
+            ) : null}
+
             {/* Aviso de inatividade com ação clara */}
             {conv.inactivityWarningSeconds !== null ? (
               <div className="rounded-2xl border border-warning bg-warning/10 p-4" role="alert">
@@ -689,6 +701,11 @@ export function TranslationSession({
                   <p className="text-lg font-semibold">
                     {getLanguage(l.toLanguage).flag} {l.translated}
                   </p>
+                  {l.mine && l.status ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {l.status === "sending" ? `⏳ ${S.sending}` : `✓ ${S.sent}`}
+                    </p>
+                  ) : null}
                 </li>
               ))}
           </ul>
