@@ -102,19 +102,33 @@ export function TranslationSession({
     sessionId,
     demoCode,
     demoToken,
-    onLine: (msg) => {
-      setLines((prev) => [
-        ...prev.slice(-20),
-        {
-          id: crypto.randomUUID(),
-          fromLanguage: msg.fromLanguage,
-          toLanguage: msg.toLanguage,
-          original: msg.original,
-          translated: msg.translated,
-          mine: false,
-        },
-      ]);
-      interpreterRef.current?.speak(msg.toLanguage, msg.translated);
+    // Só chega aqui o que o servidor já confirmou, na ordem dele e uma
+    // única vez — venha pelo tempo real ou pela recuperação.
+    onUtterance: (u) => {
+      setLines((prev) => {
+        const known = prev.find((l) => l.id === u.utteranceId);
+        if (known) {
+          return prev.map((l) => (l.id === u.utteranceId ? { ...l, status: "sent" as const } : l));
+        }
+        return [
+          ...prev.slice(-20),
+          {
+            id: u.utteranceId,
+            fromLanguage: u.fromLanguage,
+            toLanguage: u.toLanguage,
+            original: u.original,
+            translated: u.translated,
+            mine: u.mine,
+            status: u.mine ? ("sent" as const) : undefined,
+          },
+        ];
+      });
+      if (!u.mine) {
+        // A outra pessoa já pode responder assim que a fala foi entregue:
+        // um problema de som nunca trava a conversa.
+        interpreterRef.current?.speak(u.toLanguage, u.translated, u.utteranceId);
+        convRef.current?.sendTurn("NONE", role === "host" ? "guest" : "host");
+      }
       convRef.current?.notifyActivity();
     },
   });
