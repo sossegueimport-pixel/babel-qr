@@ -29,7 +29,11 @@ function fmt(seconds: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-type Line = TranscriptLine & { mine: boolean };
+/**
+ * Uma fala na tela. `status` é só linguagem de interface sobre marcos
+ * técnicos honestos (confirmado no servidor); nunca afirma que a pessoa ouviu.
+ */
+type Line = TranscriptLine & { mine: boolean; status?: "sending" | "sent" };
 
 function peerNameOf(
   s: ConversationStrings,
