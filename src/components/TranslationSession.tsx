@@ -91,6 +91,8 @@ export function TranslationSession({
   const [partial, setPartial] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [mediaStarting, setMediaStarting] = useState(false);
+  // Som bloqueado pelo navegador: é um aviso, nunca um estado da conversa.
+  const [soundBlocked, setSoundBlocked] = useState(false);
 
   const interpreterRef = useRef<InterpreterSession | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
