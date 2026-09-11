@@ -3,6 +3,12 @@
 // entrega o texto já traduzido para o idioma do outro lado (peerLanguage).
 // O áudio traduzido é falado no aparelho de quem OUVE, nunca no de quem fala.
 // Nenhuma credencial permanente chega aqui: apenas um token temporário.
+//
+// Regras desta camada:
+// - uma única captura de microfone (a mesma stream já autorizada pela tela);
+// - uma única sessão Azure por conversa (nunca uma chamada por frase);
+// - parar de falar aguarda o resultado final REAL, sem atraso fixo;
+// - reprodução bloqueada pelo navegador nunca trava a conversa.
 import { getLanguage, shortCode } from "./languages";
 
 export interface InterpreterHandlers {
@@ -12,6 +18,10 @@ export interface InterpreterHandlers {
   onLine: (line: { fromLanguage: string; toLanguage: string; original: string; translated: string }) => void;
   onError: (friendlyMessage: string) => void;
   onSpeakingChange?: (speaking: boolean) => void;
+  /** O navegador impediu a reprodução automática: a tela oferece "Ativar som". */
+  onPlaybackBlocked?: (blocked: boolean) => void;
+  /** A reprodução de uma fala recebida começou de fato neste aparelho. */
+  onPlaybackStarted?: (utteranceId: string) => void;
 }
 
 export interface InterpreterOptions extends InterpreterHandlers {
@@ -21,19 +31,27 @@ export interface InterpreterOptions extends InterpreterHandlers {
   myLanguage: string;
   /** Idioma da pessoa do outro aparelho. */
   peerLanguage: string;
+  /** Microfone já autorizado pela tela — não abrimos outro. */
+  stream?: MediaStream | null;
 }
 
 export interface InterpreterSession {
   stop: () => Promise<void>;
   /** Fala em voz alta um texto recebido do outro aparelho. */
-  speak: (language: string, text: string) => void;
+  speak: (language: string, text: string, utteranceId?: string) => void;
+  /** Abre o turno de fala (toque em FALAR). */
+  startTurn: () => void;
   /**
-   * Gate do turno de fala: quando false, resultados do reconhecimento são
-   * descartados (a captura continua para retomada instantânea do próximo
-   * turno — uma única sessão Azure por conversa, nunca uma chamada por frase).
+   * Fecha o turno e resolve quando o último resultado final chegar (ou quando
+   * ficar claro que não virá). Sem atraso fixo: quem manda é o Azure.
    */
-  setListening: (listening: boolean) => void;
+  finishTurn: () => Promise<void>;
+  /** Chamado a partir de um toque do usuário para liberar o som. */
+  unlockAudio: () => Promise<void>;
 }
+
+/** Tempo máximo de espera pelo resultado final depois de PARAR. */
+const FINAL_RESULT_GRACE_MS = 4000;
 
 export async function startInterpreter(opts: InterpreterOptions): Promise<InterpreterSession> {
   const sdk = await import("microsoft-cognitiveservices-speech-sdk");
@@ -44,7 +62,10 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
   config.addTargetLanguage(shortCode(peerLanguage));
   config.setProfanity(sdk.ProfanityOption.Raw);
 
-  const audioConfig = sdk.AudioConfig.fromDefaultMicrophoneInput();
+  // Reaproveita o microfone já autorizado; só abre o padrão se não houver.
+  const audioConfig = opts.stream
+    ? sdk.AudioConfig.fromStreamInput(opts.stream)
+    : sdk.AudioConfig.fromDefaultMicrophoneInput();
   const recognizer = new sdk.TranslationRecognizer(config, audioConfig);
 
   // Sintetizadores por idioma de saída (voz neural do próprio Azure Speech).
@@ -61,12 +82,48 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
   };
 
   let listening = false;
+  let awaitingFinal: (() => void) | null = null;
+  let awaitingTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const resolveAwaiting = () => {
+    if (awaitingTimer) {
+      clearTimeout(awaitingTimer);
+      awaitingTimer = null;
+    }
+    const resolve = awaitingFinal;
+    awaitingFinal = null;
+    listening = false;
+    opts.onPartial("");
+    resolve?.();
+  };
+
+  // ---- Reprodução (nunca bloqueia a conversa) ----
+  let blocked = false;
+  const pending: Array<{ language: string; text: string; utteranceId?: string }> = [];
+
+  const audioReady = async (): Promise<boolean> => {
+    const Ctor =
+      (window as any).AudioContext ?? (window as any).webkitAudioContext ?? null;
+    if (!Ctor) return true;
+    const ctx: AudioContext = ((window as any).__ttAudioCtx ??= new Ctor());
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {
+        /* precisa de um toque do usuário */
+      }
+    }
+    return ctx.state !== "suspended";
+  };
+
   let speakChain: Promise<void> = Promise.resolve();
-  const speak = (language: string, text: string) => {
+
+  const doSpeak = (language: string, text: string, utteranceId?: string) => {
     speakChain = speakChain.then(
       () =>
         new Promise<void>((resolve) => {
           opts.onSpeakingChange?.(true);
+          if (utteranceId) opts.onPlaybackStarted?.(utteranceId);
           getSynth(language).speakTextAsync(
             text,
             () => {
@@ -74,12 +131,40 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
               resolve();
             },
             () => {
+              // Falha de reprodução não encerra nem trava a conversa.
               opts.onSpeakingChange?.(false);
+              blocked = true;
+              opts.onPlaybackBlocked?.(true);
               resolve();
             },
           );
         }),
     );
+  };
+
+  const speak = (language: string, text: string, utteranceId?: string) => {
+    void audioReady().then((ok) => {
+      if (!ok) {
+        blocked = true;
+        opts.onPlaybackBlocked?.(true);
+        pending.push({ language, text, utteranceId });
+        return;
+      }
+      if (blocked) {
+        blocked = false;
+        opts.onPlaybackBlocked?.(false);
+      }
+      doSpeak(language, text, utteranceId);
+    });
+  };
+
+  const unlockAudio = async () => {
+    const ok = await audioReady();
+    if (!ok) return;
+    blocked = false;
+    opts.onPlaybackBlocked?.(false);
+    const queued = pending.splice(0, pending.length);
+    for (const item of queued) doSpeak(item.language, item.text, item.utteranceId);
   };
 
   recognizer.sessionStarted = () => opts.onStatus("connected");
@@ -91,7 +176,8 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
   };
 
   recognizer.recognized = (_s, e) => {
-    if (!listening) return;
+    // Continua valendo durante a espera pelo resultado final do turno.
+    if (!listening && !awaitingFinal) return;
     if (e.result.reason !== sdk.ResultReason.TranslatedSpeech) return;
     const original = e.result.text?.trim();
     if (!original) return;
@@ -106,6 +192,8 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
       original,
       translated,
     });
+
+    if (awaitingFinal) resolveAwaiting();
   };
 
   recognizer.canceled = (_s, e) => {
@@ -117,6 +205,7 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
     } else {
       opts.onStatus("ended");
     }
+    if (awaitingFinal) resolveAwaiting();
   };
 
   opts.onStatus("connecting");
@@ -133,11 +222,23 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
 
   return {
     speak,
-    setListening: (on: boolean) => {
-      listening = on;
-      if (!on) opts.onPartial("");
+    unlockAudio,
+    startTurn: () => {
+      // Um novo turno cancela qualquer espera pendente do turno anterior.
+      if (awaitingFinal) resolveAwaiting();
+      listening = true;
     },
+    finishTurn: () =>
+      new Promise<void>((resolve) => {
+        if (!listening) {
+          resolve();
+          return;
+        }
+        awaitingFinal = resolve;
+        awaitingTimer = setTimeout(() => resolveAwaiting(), FINAL_RESULT_GRACE_MS);
+      }),
     stop: async () => {
+      if (awaitingFinal) resolveAwaiting();
       await new Promise<void>((resolve) => {
         recognizer.stopContinuousRecognitionAsync(
           () => resolve(),
