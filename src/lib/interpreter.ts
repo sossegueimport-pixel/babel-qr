@@ -99,7 +99,7 @@ export async function startInterpreter(opts: InterpreterOptions): Promise<Interp
 
   // ---- Reprodução (nunca bloqueia a conversa) ----
   let blocked = false;
-  const pending: Array<{ language: string; text: string; utteranceId?: string }> = [];
+  const pending: Array<{ language: string; text: string; utteranceId: string | undefined }> = [];
 
   const audioReady = async (): Promise<boolean> => {
     const Ctor =
