@@ -30,9 +30,11 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuiosquesRouteImport } from './routes/quiosques'
 import { Route as ReceptivosRouteImport } from './routes/receptivos'
 import { Route as RestaurantesRouteImport } from './routes/restaurantes'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TransporteRouteImport } from './routes/transporte'
+import { Route as LocaleSplatRouteImport } from './routes/$locale.$'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated.app'
 import { Route as AuthenticatedAtendimentoRouteImport } from './routes/_authenticated/atendimento'
@@ -153,6 +155,11 @@ const RestaurantesRoute = RestaurantesRouteImport.update({
   path: '/restaurantes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SolucoesRoute = SolucoesRouteImport.update({
   id: '/solucoes',
   path: '/solucoes',
@@ -166,6 +173,11 @@ const TermsRoute = TermsRouteImport.update({
 const TransporteRoute = TransporteRouteImport.update({
   id: '/transporte',
   path: '/transporte',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleSplatRoute = LocaleSplatRouteImport.update({
+  id: '/$locale/$',
+  path: '/$locale/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -267,9 +279,11 @@ export interface FileRoutesByFullPath {
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
   '/restaurantes': typeof RestaurantesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/$locale/$': typeof LocaleSplatRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/atendimento': typeof AuthenticatedAtendimentoRoute
@@ -307,9 +321,11 @@ export interface FileRoutesByTo {
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
   '/restaurantes': typeof RestaurantesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/$locale/$': typeof LocaleSplatRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
   '/inicio': typeof AuthenticatedInicioRoute
@@ -348,9 +364,11 @@ export interface FileRoutesById {
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
   '/restaurantes': typeof RestaurantesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/$locale/$': typeof LocaleSplatRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/atendimento': typeof AuthenticatedAtendimentoRoute
@@ -390,9 +408,11 @@ export interface FileRouteTypes {
     | '/quiosques'
     | '/receptivos'
     | '/restaurantes'
+    | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/$locale/$'
     | '/admin'
     | '/app'
     | '/atendimento'
@@ -430,9 +450,11 @@ export interface FileRouteTypes {
     | '/quiosques'
     | '/receptivos'
     | '/restaurantes'
+    | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/$locale/$'
     | '/admin'
     | '/atendimento'
     | '/inicio'
@@ -470,9 +492,11 @@ export interface FileRouteTypes {
     | '/quiosques'
     | '/receptivos'
     | '/restaurantes'
+    | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/$locale/$'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/atendimento'
@@ -512,9 +536,11 @@ export interface RootRouteChildren {
   QuiosquesRoute: typeof QuiosquesRoute
   ReceptivosRoute: typeof ReceptivosRoute
   RestaurantesRoute: typeof RestaurantesRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
+  LocaleSplatRoute: typeof LocaleSplatRoute
   ConviteTokenRoute: typeof ConviteTokenRoute
   DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
@@ -674,6 +700,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RestaurantesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/solucoes': {
       id: '/solucoes'
       path: '/solucoes'
@@ -693,6 +726,13 @@ declare module '@tanstack/react-router' {
       path: '/transporte'
       fullPath: '/transporte'
       preLoaderRoute: typeof TransporteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale/$': {
+      id: '/$locale/$'
+      path: '/$locale/$'
+      fullPath: '/$locale/$'
+      preLoaderRoute: typeof LocaleSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -866,9 +906,11 @@ const rootRouteChildren: RootRouteChildren = {
   QuiosquesRoute: QuiosquesRoute,
   ReceptivosRoute: ReceptivosRoute,
   RestaurantesRoute: RestaurantesRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
+  LocaleSplatRoute: LocaleSplatRoute,
   ConviteTokenRoute: ConviteTokenRoute,
   DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
