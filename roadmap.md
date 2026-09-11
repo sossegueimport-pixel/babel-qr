@@ -110,3 +110,17 @@
 - [ ] Raiz permanece Establishment → Point → Canal → Disponibilidade → Conversation → Session, mesmo com um atendente
 - [ ] SEARCHING obrigatório: sem elegível não existe "chamando"; só após eleição vem "Atendente encontrado" e depois "Chamando"
 - [ ] Demonstração autônoma em dois aparelhos reais, sem simulação escondida
+
+## Ajustes aprovados — execução
+- [ ] Registro de falas sem máquina de estados própria: Conversation continua a única autoridade de estado
+- [ ] Marcos técnicos: confirmed → delivered → playback_started (nunca "ouvida" como garantia)
+- [ ] utterance_id próprio e idempotente, distinto do event_id da Conversation
+- [ ] Ordem atribuída pelo servidor, recuperável após reconexão
+- [ ] Realtime acelerador; recuperação usa o mesmo caminho de mensagens e nunca duplica na tela
+- [ ] Canal permanece camada de roteamento entre Point e atendentes, preparado para vários canais/atendentes/idiomas/turistas
+- [ ] SEARCHING → Atendente encontrado → Chamando → Chamada recebida → Atendimento iniciado, nos dois sentidos
+- [ ] Microfone: apertar → falar → parar → enviar, sem passos manuais extras
+- [ ] Entrega libera resposta mesmo com áudio bloqueado; só aparece "Ativar som"
+- [ ] Retenção: sem áudio, sem conteúdo em logs, limpeza ao encerrar/expirar pela política existente
+- [ ] Consumo continua exclusivo do tempo em ACTIVE
+- [ ] Homologação A→B e B→A com toda a lista de cenários de falha e reconexão
