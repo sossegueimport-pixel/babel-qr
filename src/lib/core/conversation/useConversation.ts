@@ -55,8 +55,22 @@ export interface UseConversationOptions {
   sessionId: string | null;
   demoCode?: string | null;
   demoToken?: string | null;
-  /** Recebe linhas traduzidas vindas do outro aparelho. */
-  onLine?: (msg: Extract<PeerMessage, { type: "line" }>) => void;
+  /**
+   * Fala confirmada pelo servidor. Chamado uma única vez por fala, na ordem
+   * do servidor, venha ela pelo realtime ou pela recuperação.
+   */
+  onUtterance?: (u: ConfirmedUtterance) => void;
+}
+
+export interface ConfirmedUtterance {
+  utteranceId: string;
+  seq: number;
+  /** true = eu falei; false = falou a outra pessoa. */
+  mine: boolean;
+  fromLanguage: string;
+  toLanguage: string;
+  original: string;
+  translated: string;
 }
 
 export interface ConversationApi {
