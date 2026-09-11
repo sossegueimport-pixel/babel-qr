@@ -181,10 +181,11 @@ export function jsonLdFor(entity: ContentEntity, locale: ContentLocale) {
     ...(place ? { about: place } : {}),
   };
 
-  return {
-    "@context": "https://schema.org",
-    "@graph": [webPage, breadcrumb, ...(faq ? [faq] : [])].concat(place ? [place] : []),
-  };
+  const graph: Record<string, unknown>[] = [webPage, breadcrumb];
+  if (faq) graph.push(faq);
+  if (place) graph.push(place);
+
+  return { "@context": "https://schema.org", "@graph": graph };
 }
 
 export { CONTENT_ENTITIES, CONTENT_LOCALES, DEFAULT_CONTENT_LOCALE };
