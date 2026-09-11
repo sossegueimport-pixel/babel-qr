@@ -314,7 +314,7 @@ export const signalConversation = createServerFn({ method: "POST" })
                 roomKey: participant.roomKey,
                 identity: participant.identity,
                 merchantId: participant.merchantId,
-                locationId: null,
+                locationId: participant.locationId,
                 language: participant.language,
               })
           : undefined,
