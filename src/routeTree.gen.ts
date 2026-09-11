@@ -30,6 +30,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuiosquesRouteImport } from './routes/quiosques'
 import { Route as ReceptivosRouteImport } from './routes/receptivos'
 import { Route as RestaurantesRouteImport } from './routes/restaurantes'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TransporteRouteImport } from './routes/transporte'
@@ -154,6 +155,11 @@ const RestaurantesRoute = RestaurantesRouteImport.update({
   path: '/restaurantes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SolucoesRoute = SolucoesRouteImport.update({
   id: '/solucoes',
   path: '/solucoes',
@@ -273,6 +279,7 @@ export interface FileRoutesByFullPath {
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
   '/restaurantes': typeof RestaurantesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
@@ -314,6 +321,7 @@ export interface FileRoutesByTo {
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
   '/restaurantes': typeof RestaurantesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
   '/restaurantes': typeof RestaurantesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
@@ -399,6 +408,7 @@ export interface FileRouteTypes {
     | '/quiosques'
     | '/receptivos'
     | '/restaurantes'
+    | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
     | '/transporte'
@@ -440,6 +450,7 @@ export interface FileRouteTypes {
     | '/quiosques'
     | '/receptivos'
     | '/restaurantes'
+    | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
     | '/transporte'
@@ -481,6 +492,7 @@ export interface FileRouteTypes {
     | '/quiosques'
     | '/receptivos'
     | '/restaurantes'
+    | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
     | '/transporte'
@@ -524,6 +536,7 @@ export interface RootRouteChildren {
   QuiosquesRoute: typeof QuiosquesRoute
   ReceptivosRoute: typeof ReceptivosRoute
   RestaurantesRoute: typeof RestaurantesRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
@@ -685,6 +698,13 @@ declare module '@tanstack/react-router' {
       path: '/restaurantes'
       fullPath: '/restaurantes'
       preLoaderRoute: typeof RestaurantesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/solucoes': {
@@ -886,6 +906,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuiosquesRoute: QuiosquesRoute,
   ReceptivosRoute: ReceptivosRoute,
   RestaurantesRoute: RestaurantesRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
