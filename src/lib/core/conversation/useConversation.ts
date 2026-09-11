@@ -442,13 +442,68 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     [notifyActivity],
   );
 
-  const sendLine = useCallback(
-    (line: { original: string; translated: string; fromLanguage: string; toLanguage: string }) => {
-      channelRef.current?.send({ type: "line", ...line, eventId: crypto.randomUUID() });
+  /**
+   * Leitura autoritativa das falas novas — mesmo caminho para realtime e para
+   * recuperação, então uma fala recebida duas vezes aparece uma vez só.
+   */
+  const pull = useCallback(async () => {
+    if (pullingRef.current) return;
+    pullingRef.current = true;
+    try {
+      const playbackStarted = playbackQueueRef.current.splice(0, 20);
+      const r = await pullUtterances({
+        data: { ...signalPayload(), afterSeq: lastSeqRef.current, playbackStarted },
+      });
+      for (const u of r.utterances) {
+        if (u.seq > lastSeqRef.current) lastSeqRef.current = u.seq;
+        if (seenUtterancesRef.current.has(u.utteranceId)) continue;
+        seenUtterancesRef.current.add(u.utteranceId);
+        onUtteranceRef.current?.(u);
+      }
+    } catch {
+      /* sem autorização/sala ainda: a próxima tentativa recupera */
+    } finally {
+      pullingRef.current = false;
+    }
+  }, [signalPayload]);
+  pullRef.current = pull;
+
+  // Recuperação contínua: se o realtime falhar, a conversa se refaz sozinha.
+  useEffect(() => {
+    if (!opts.roomKey) return;
+    if (state !== "ACTIVE" && state !== "ACCEPTED") return;
+    void pull();
+    const id = setInterval(() => void pull(), 2000);
+    return () => clearInterval(id);
+  }, [opts.roomKey, state, pull]);
+
+  /**
+   * Envia uma fala. Ela só existe para a outra ponta depois que o servidor
+   * confirma; o broadcast apenas avisa que há novidade.
+   */
+  const sendUtterance = useCallback(
+    async (line: {
+      utteranceId: string;
+      original: string;
+      translated: string;
+      fromLanguage: string;
+      toLanguage: string;
+    }) => {
+      const r = await sendUtteranceFn({ data: { ...signalPayload(), ...line } });
+      // A minha própria fala já está confirmada: não preciso relê-la.
+      seenUtterancesRef.current.add(r.utteranceId);
+      if (r.seq > lastSeqRef.current) lastSeqRef.current = r.seq;
+      channelRef.current?.send({ type: "utterance", utteranceId: r.utteranceId, seq: r.seq });
       notifyActivity();
+      return r;
     },
-    [notifyActivity],
+    [notifyActivity, signalPayload],
   );
+
+  /** Marca (na próxima leitura) que a reprodução começou neste aparelho. */
+  const markPlaybackStarted = useCallback((utteranceId: string) => {
+    playbackQueueRef.current.push(utteranceId);
+  }, []);
 
   return {
     state,
