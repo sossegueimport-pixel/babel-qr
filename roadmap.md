@@ -101,3 +101,12 @@
 - [ ] Garantir uma Conversation/Session independente por atendimento, inclusive com múltiplos turistas no mesmo Point
 - [ ] Preservar consumo exclusivamente a partir de ACTIVE e a raiz única de créditos
 - [ ] Homologar a jornada completa em dois celulares/navegadores sem instruções externas
+
+## Condições aprovadas para a etapa de conversação
+- [ ] Falas pertencem à Conversation/Session: sem máquina de estados de mensagens independente
+- [ ] Fala local aparece como "Enviando…" e vira "Enviada" só após confirmação do servidor
+- [ ] Cada fala é uma unidade atômica (criada → enviando → confirmada → entregue → ouvida) sem painel técnico na tela
+- [ ] Falha de reprodução nunca trava a conversa: entregue já libera a outra ponta para responder
+- [ ] Raiz permanece Establishment → Point → Canal → Disponibilidade → Conversation → Session, mesmo com um atendente
+- [ ] SEARCHING obrigatório: sem elegível não existe "chamando"; só após eleição vem "Atendente encontrado" e depois "Chamando"
+- [ ] Demonstração autônoma em dois aparelhos reais, sem simulação escondida
