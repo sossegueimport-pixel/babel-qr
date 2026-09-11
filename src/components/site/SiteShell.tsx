@@ -151,6 +151,38 @@ export function SiteFooter() {
         </div>
 
         <div>
+          <p className="text-sm font-semibold">Destinos e situações</p>
+          <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
+            <li>
+              <Link to="/$locale/$" params={{ locale: "pt-br", _splat: "paises/brasil" }}>
+                Brasil
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/$locale/$"
+                params={{ locale: "pt-br", _splat: "paises/brasil/rio-de-janeiro" }}
+              >
+                Rio de Janeiro
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/$locale/$"
+                params={{ locale: "pt-br", _splat: "paises/brasil/foz-do-iguacu" }}
+              >
+                Foz do Iguaçu
+              </Link>
+            </li>
+            <li>
+              <Link to="/$locale/$" params={{ locale: "en", _splat: "countries/brazil" }} hrefLang="en">
+                Brazil (English)
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
           <p className="text-sm font-semibold">{t("footer.company")}</p>
           <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
             <li><Link to="/about">{t("page.about.title")}</Link></li>
