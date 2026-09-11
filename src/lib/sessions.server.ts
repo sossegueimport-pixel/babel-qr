@@ -101,11 +101,14 @@ export async function assertWithinPlan(db: AnyClient, merchantId: string): Promi
     throw new Error("Este estabelecimento atingiu o limite diário de tradução do plano.");
   }
 
+  // Concorrência = conversas REALMENTE em andamento (relógio faturável
+  // iniciado). Presença, espera e chamada não ocupam vaga de atendimento.
   const { count } = await db
     .from("translation_sessions")
     .select("id", { count: "exact", head: true })
     .eq("merchant_id", merchantId)
-    .eq("status", "active");
+    .eq("status", "active")
+    .not("billable_started_at", "is", null);
 
   if ((count ?? 0) >= limits.maxConcurrentSessions) {
     throw new Error("Todos os atendimentos deste estabelecimento estão ocupados. Tente em instantes.");
