@@ -27,6 +27,8 @@ interface ParticipantInfo {
   merchantName: string | null;
   attendantName: string | null;
   merchantId: string | null;
+  /** Canal (ponto de atendimento) da conversa; null na demonstração. */
+  locationId: string | null;
   language: string | null;
   roomKey: string;
   isDemo: boolean;
