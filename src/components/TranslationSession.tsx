@@ -205,6 +205,8 @@ export function TranslationSession({
         region: auth.region,
         myLanguage: sourceLanguage,
         peerLanguage: targetLanguage,
+        // Um único microfone por conversa: reaproveita a permissão já dada.
+        stream: streamRef.current,
         onStatus: (s) => {
           if (s === "error") setError(S.translating);
         },
@@ -215,9 +217,24 @@ export function TranslationSession({
           if (speakingNow) convRef.current?.sendTurn("PLAYING", role);
           else convRef.current?.sendTurn("NONE", role);
         },
+        onPlaybackBlocked: setSoundBlocked,
+        onPlaybackStarted: (id) => convRef.current?.markPlaybackStarted(id),
         onLine: (line) => {
-          setLines((prev) => [...prev.slice(-20), { id: crypto.randomUUID(), ...line, mine: true }]);
-          convRef.current?.sendLine(line);
+          // Aparece como "Enviando…" e só vira "Enviada" quando o servidor
+          // confirma. A outra ponta nunca vê nada antes disso.
+          const utteranceId = crypto.randomUUID();
+          setLines((prev) => [
+            ...prev.slice(-20),
+            { id: utteranceId, ...line, mine: true, status: "sending" as const },
+          ]);
+          void convRef.current
+            ?.sendUtterance({ utteranceId, ...line })
+            .then(() =>
+              setLines((prev) =>
+                prev.map((l) => (l.id === utteranceId ? { ...l, status: "sent" as const } : l)),
+              ),
+            )
+            .catch(() => setError(S.translating));
         },
         onError: (msg) => setError(msg),
       });
