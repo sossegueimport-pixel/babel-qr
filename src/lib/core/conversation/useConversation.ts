@@ -292,8 +292,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
           setTurn({ holderRole: msg.holderRole, phase: msg.phase });
           return;
         }
-        if (msg.type === "line") {
-          opts.onLine?.(msg);
+        if (msg.type === "utterance") {
+          // Realtime é acelerador: só antecipa a leitura autoritativa.
+          void pullRef.current();
           return;
         }
         if (msg.type === "ready") {
