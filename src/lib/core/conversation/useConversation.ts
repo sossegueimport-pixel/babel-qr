@@ -15,6 +15,8 @@ import { connectPeer, type PeerChannel, type PeerMessage, type PeerRole } from "
 import {
   signalConversation,
   getConversationState,
+  sendUtterance as sendUtteranceFn,
+  pullUtterances,
   type PointStatus,
 } from "@/lib/conversation.functions";
 import {
@@ -103,8 +105,19 @@ export interface ConversationApi {
   notifyActivity: () => void;
   /** Fase transitória do turno — broadcast puro, sem persistência. */
   sendTurn: (phase: TurnPhase, holderRole: PeerRole) => void;
-  /** Envia linha traduzida ao outro aparelho. */
-  sendLine: (line: { original: string; translated: string; fromLanguage: string; toLanguage: string }) => void;
+  /**
+   * Registra a fala no servidor e avisa a outra ponta. Resolve somente após a
+   * confirmação: nada é apresentado como enviado antes disso.
+   */
+  sendUtterance: (line: {
+    utteranceId: string;
+    original: string;
+    translated: string;
+    fromLanguage: string;
+    toLanguage: string;
+  }) => Promise<{ utteranceId: string; seq: number }>;
+  /** Informa que a reprodução de uma fala recebida começou neste aparelho. */
+  markPlaybackStarted: (utteranceId: string) => void;
   resync: () => Promise<void>;
 }
 
@@ -530,7 +543,8 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     end,
     notifyActivity,
     sendTurn,
-    sendLine,
+    sendUtterance,
+    markPlaybackStarted,
     resync,
   };
 }
