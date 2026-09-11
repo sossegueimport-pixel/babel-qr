@@ -161,7 +161,9 @@ export async function assertDemoSessionOwnership(
 
   const { data: session } = await db
     .from("translation_sessions")
-    .select("id, status, merchant_id, attendant_user_id, user_id, client_hash, started_at, source_language, target_language")
+    .select(
+      "id, status, merchant_id, attendant_user_id, user_id, client_hash, started_at, source_language, target_language, location_id, support_request_id",
+    )
     .eq("id", input.sessionId)
     .maybeSingle();
 
@@ -215,7 +217,7 @@ export async function assertSessionOwnership(
   const { data: session } = await db
     .from("translation_sessions")
     .select(
-      "id, status, merchant_id, attendant_user_id, user_id, client_hash, started_at, source_language, target_language",
+      "id, status, merchant_id, attendant_user_id, user_id, client_hash, started_at, source_language, target_language, location_id, support_request_id",
     )
     .eq("id", sessionId)
     .maybeSingle();
