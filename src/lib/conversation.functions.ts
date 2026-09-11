@@ -97,6 +97,7 @@ async function authorizeParticipant(db: Db, input: {
       merchantName: null,
       attendantName: null,
       merchantId: null,
+      locationId: null,
       language: null,
       roomKey: `demo:${input.demoCode}`,
       isDemo: true,
