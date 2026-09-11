@@ -363,21 +363,20 @@ export function TranslationSession({
   function onSpeakStart() {
     if (!mediaReady) return;
     setListening(true);
-    interpreterRef.current?.setListening(true);
+    // Um toque do usuário é a melhor hora para liberar o som do aparelho.
+    void interpreterRef.current?.unlockAudio();
+    interpreterRef.current?.startTurn();
     conv.sendTurn("USER_SPEAKING", role);
   }
 
   function onSpeakStop() {
     setListening(false);
     conv.sendTurn("PROCESSING", role);
-    // Janela de flush: o reconhecimento final da frase chega alguns
-    // instantes depois do toque em PARAR; só então fechamos o gate.
-    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
-    flushTimerRef.current = setTimeout(() => {
-      interpreterRef.current?.setListening(false);
+    // Sem espera fixa: aguardamos o reconhecimento final REAL da frase.
+    void interpreterRef.current?.finishTurn().then(() => {
       // Se nada foi reconhecido, o turno continua meu.
       convRef.current?.sendTurn("NONE", role);
-    }, 2500);
+    });
   }
 
   async function onEnd() {
