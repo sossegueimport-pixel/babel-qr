@@ -105,22 +105,26 @@
 ## Condições aprovadas para a etapa de conversação
 - [ ] Falas pertencem à Conversation/Session: sem máquina de estados de mensagens independente
 - [ ] Fala local aparece como "Enviando…" e vira "Enviada" só após confirmação do servidor
-- [ ] Cada fala é uma unidade atômica (criada → enviando → confirmada → entregue → ouvida) sem painel técnico na tela
-- [ ] Falha de reprodução nunca trava a conversa: entregue já libera a outra ponta para responder
-- [ ] Raiz permanece Establishment → Point → Canal → Disponibilidade → Conversation → Session, mesmo com um atendente
+- [x] Cada fala é uma unidade atômica (criada → enviando → confirmada → entregue → ouvida) sem painel técnico na tela
+- [x] Falha de reprodução nunca trava a conversa: entregue já libera a outra ponta para responder
+- [x] Raiz permanece Establishment → Point → Canal → Disponibilidade → Conversation → Session, mesmo com um atendente
 - [ ] SEARCHING obrigatório: sem elegível não existe "chamando"; só após eleição vem "Atendente encontrado" e depois "Chamando"
 - [ ] Demonstração autônoma em dois aparelhos reais, sem simulação escondida
 
 ## Ajustes aprovados — execução
-- [ ] Registro de falas sem máquina de estados própria: Conversation continua a única autoridade de estado
-- [ ] Marcos técnicos: confirmed → delivered → playback_started (nunca "ouvida" como garantia)
-- [ ] utterance_id próprio e idempotente, distinto do event_id da Conversation
-- [ ] Ordem atribuída pelo servidor, recuperável após reconexão
-- [ ] Realtime acelerador; recuperação usa o mesmo caminho de mensagens e nunca duplica na tela
-- [ ] Canal permanece camada de roteamento entre Point e atendentes, preparado para vários canais/atendentes/idiomas/turistas
+- [x] Registro de falas sem máquina de estados própria: Conversation continua a única autoridade de estado
+- [x] Marcos técnicos: confirmed → delivered → playback_started (nunca "ouvida" como garantia)
+- [x] utterance_id próprio e idempotente, distinto do event_id da Conversation
+- [x] Ordem atribuída pelo servidor, recuperável após reconexão
+- [x] Realtime acelerador; recuperação usa o mesmo caminho de mensagens e nunca duplica na tela
+- [x] Canal permanece camada de roteamento entre Point e atendentes, preparado para vários canais/atendentes/idiomas/turistas
 - [ ] SEARCHING → Atendente encontrado → Chamando → Chamada recebida → Atendimento iniciado, nos dois sentidos
-- [ ] Microfone: apertar → falar → parar → enviar, sem passos manuais extras
-- [ ] Entrega libera resposta mesmo com áudio bloqueado; só aparece "Ativar som"
-- [ ] Retenção: sem áudio, sem conteúdo em logs, limpeza ao encerrar/expirar pela política existente
-- [ ] Consumo continua exclusivo do tempo em ACTIVE
+- [x] Microfone: apertar → falar → parar → enviar, sem passos manuais extras
+- [x] Entrega libera resposta mesmo com áudio bloqueado; só aparece "Ativar som"
+- [x] Retenção: sem áudio, sem conteúdo em logs, limpeza ao encerrar/expirar pela política existente
+- [x] Consumo continua exclusivo do tempo em ACTIVE
 - [ ] Homologação A→B e B→A com toda a lista de cenários de falha e reconexão
+
+### Homologação pendente (precisa de dois aparelhos reais com voz)
+- [ ] A→B e B→A falando de verdade (o navegador de teste não produz fala real)
+- [ ] Cenários de AWAY/BUSY, perda de foco, recuperação de fala não entregue pelo tempo real
