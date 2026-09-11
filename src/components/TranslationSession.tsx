@@ -33,7 +33,7 @@ function fmt(seconds: number) {
  * Uma fala na tela. `status` é só linguagem de interface sobre marcos
  * técnicos honestos (confirmado no servidor); nunca afirma que a pessoa ouviu.
  */
-type Line = TranscriptLine & { mine: boolean; status?: "sending" | "sent" };
+type Line = TranscriptLine & { mine: boolean; status?: "sending" | "sent" | undefined };
 
 function peerNameOf(
   s: ConversationStrings,
