@@ -19,10 +19,11 @@ export function sanitizeIndexNowUrls(urls: string[]): string[] {
   for (const raw of urls) {
     let parsed: URL;
     try {
-      parsed = new URL(raw, SITE_ORIGIN);
+      parsed = raw.startsWith("/") ? new URL(raw, SITE_ORIGIN) : new URL(raw);
     } catch {
       continue;
     }
+    if (parsed.protocol !== "https:") continue;
     if (parsed.host !== SITE_HOST) continue;
     parsed.hash = "";
     unique.add(parsed.toString());
