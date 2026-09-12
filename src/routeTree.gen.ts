@@ -21,6 +21,7 @@ import { Route as ForTravelersRouteImport } from './routes/for-travelers'
 import { Route as Googlef9b8e973c2365389DothtmlRouteImport } from './routes/googlef9b8e973c2365389[.]html'
 import { Route as HoteisRouteImport } from './routes/hoteis'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LojasRouteImport } from './routes/lojas'
 import { Route as ParaGuiasRouteImport } from './routes/para-guias'
 import { Route as ParaHoteisRouteImport } from './routes/para-hoteis'
@@ -113,6 +114,11 @@ const HoteisRoute = HoteisRouteImport.update({
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LojasRoute = LojasRouteImport.update({
@@ -290,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
@@ -335,6 +342,7 @@ export interface FileRoutesByTo {
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
@@ -381,6 +389,7 @@ export interface FileRoutesById {
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
+    | '/llms.txt'
     | '/lojas'
     | '/para-guias'
     | '/para-hoteis'
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
+    | '/llms.txt'
     | '/lojas'
     | '/para-guias'
     | '/para-hoteis'
@@ -518,6 +529,7 @@ export interface FileRouteTypes {
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
+    | '/llms.txt'
     | '/lojas'
     | '/para-guias'
     | '/para-hoteis'
@@ -565,6 +577,7 @@ export interface RootRouteChildren {
   Googlef9b8e973c2365389DothtmlRoute: typeof Googlef9b8e973c2365389DothtmlRoute
   HoteisRoute: typeof HoteisRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   LojasRoute: typeof LojasRoute
   ParaGuiasRoute: typeof ParaGuiasRoute
   ParaHoteisRoute: typeof ParaHoteisRoute
@@ -676,6 +689,13 @@ declare module '@tanstack/react-router' {
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lojas': {
@@ -960,6 +980,7 @@ const rootRouteChildren: RootRouteChildren = {
   Googlef9b8e973c2365389DothtmlRoute: Googlef9b8e973c2365389DothtmlRoute,
   HoteisRoute: HoteisRoute,
   HowItWorksRoute: HowItWorksRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   LojasRoute: LojasRoute,
   ParaGuiasRoute: ParaGuiasRoute,
   ParaHoteisRoute: ParaHoteisRoute,
