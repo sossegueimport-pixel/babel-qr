@@ -14,6 +14,7 @@ export const Route = createFileRoute("/privacy")({
       { property: "og:title", content: "Privacidade — Talk Global" },
       { property: "og:description", content: "Política de privacidade e retenção de dados da Talk Global." },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/privacy" }],
   }),
   component: Privacy,
 });

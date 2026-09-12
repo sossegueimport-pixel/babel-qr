@@ -17,6 +17,7 @@ export const Route = createFileRoute("/for-travelers")({
         content: "Escaneie, fale e ouça. Tradução em tempo real, gratuita para quem viaja.",
       },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/for-travelers" }],
   }),
   component: ForTravelers,
 });

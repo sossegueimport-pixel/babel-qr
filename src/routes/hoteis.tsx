@@ -15,6 +15,7 @@ export const Route = createFileRoute("/hoteis")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/hoteis" }],
     scripts: [{ type: "application/ld+json", children: JSON.stringify(nicheJsonLd(niche)) }],
   }),
   component: () => (

@@ -14,6 +14,7 @@ export const Route = createFileRoute("/terms")({
       { property: "og:title", content: "Termos de uso — Talk Global" },
       { property: "og:description", content: "Condições de uso e assinatura da plataforma Talk Global." },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/terms" }],
   }),
   component: Terms,
 });

@@ -21,6 +21,7 @@ export const Route = createFileRoute("/pricing")({
         content: "Escolha o plano do seu estabelecimento em Pix (Brasil) ou cartão (internacional).",
       },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/pricing" }],
   }),
   component: Pricing,
 });

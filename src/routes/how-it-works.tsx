@@ -17,6 +17,7 @@ export const Route = createFileRoute("/how-it-works")({
         content: "Do QR Code à conversa traduzida em tempo real, em seis passos simples.",
       },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/how-it-works" }],
   }),
   component: HowItWorks,
 });
