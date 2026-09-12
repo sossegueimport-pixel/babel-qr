@@ -75,5 +75,7 @@ export interface ContentEntity {
   sameAs?: string[];
   touristType?: string[];
   availableLanguage: string[];
+  /** Data ISO (YYYY-MM-DD) da última alteração real de conteúdo. Alimenta lastmod. */
+  updated?: string;
   content: Record<ContentLocale, LocalizedContent>;
 }
