@@ -26,6 +26,10 @@ export const STATIC_PATHS = [
   "/transporte",
   "/eventos",
   "/receptivos",
+] as const;
+
+/** Rotas legadas mantidas apenas como redirecionamento 301 — fora do sitemap. */
+export const REDIRECT_PATHS = [
   "/para-hoteis",
   "/para-guias",
   "/para-motoristas",
