@@ -17,6 +17,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
+import { Route as Googlef9b8e973c2365389DothtmlRouteImport } from './routes/googlef9b8e973c2365389[.]html'
 import { Route as HoteisRouteImport } from './routes/hoteis'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as LojasRouteImport } from './routes/lojas'
@@ -90,6 +91,12 @@ const ForTravelersRoute = ForTravelersRouteImport.update({
   path: '/for-travelers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Googlef9b8e973c2365389DothtmlRoute =
+  Googlef9b8e973c2365389DothtmlRouteImport.update({
+    id: '/googlef9b8e973c2365389.html',
+    path: '/googlef9b8e973c2365389.html',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const HoteisRoute = HoteisRouteImport.update({
   id: '/hoteis',
   path: '/hoteis',
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
+  '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
   '/lojas': typeof LojasRoute
@@ -308,6 +316,7 @@ export interface FileRoutesByTo {
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
+  '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
   '/lojas': typeof LojasRoute
@@ -351,6 +360,7 @@ export interface FileRoutesById {
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
+  '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
   '/lojas': typeof LojasRoute
@@ -395,6 +405,7 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/for-business'
     | '/for-travelers'
+    | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
     | '/lojas'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/for-business'
     | '/for-travelers'
+    | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
     | '/lojas'
@@ -479,6 +491,7 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/for-business'
     | '/for-travelers'
+    | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
     | '/lojas'
@@ -523,6 +536,7 @@ export interface RootRouteChildren {
   EventosRoute: typeof EventosRoute
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
+  Googlef9b8e973c2365389DothtmlRoute: typeof Googlef9b8e973c2365389DothtmlRoute
   HoteisRoute: typeof HoteisRoute
   HowItWorksRoute: typeof HowItWorksRoute
   LojasRoute: typeof LojasRoute
@@ -607,6 +621,13 @@ declare module '@tanstack/react-router' {
       path: '/for-travelers'
       fullPath: '/for-travelers'
       preLoaderRoute: typeof ForTravelersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/googlef9b8e973c2365389.html': {
+      id: '/googlef9b8e973c2365389.html'
+      path: '/googlef9b8e973c2365389.html'
+      fullPath: '/googlef9b8e973c2365389.html'
+      preLoaderRoute: typeof Googlef9b8e973c2365389DothtmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hoteis': {
@@ -893,6 +914,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventosRoute: EventosRoute,
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
+  Googlef9b8e973c2365389DothtmlRoute: Googlef9b8e973c2365389DothtmlRoute,
   HoteisRoute: HoteisRoute,
   HowItWorksRoute: HowItWorksRoute,
   LojasRoute: LojasRoute,
