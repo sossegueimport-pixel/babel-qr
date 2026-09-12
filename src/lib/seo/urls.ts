@@ -1,0 +1,66 @@
+/**
+ * Inventário único de URLs públicas indexáveis (Fase A).
+ * Usado por sitemap, IndexNow e verificações. Rotas privadas ficam fora.
+ */
+import { absoluteUrl, allContentUrls } from "@/lib/content/registry";
+
+/** Data de referência de última alteração editorial (ISO curto). */
+export const CONTENT_LASTMOD = "2026-09-12";
+
+export const STATIC_PATHS = [
+  "/",
+  "/how-it-works",
+  "/solucoes",
+  "/for-business",
+  "/for-travelers",
+  "/pricing",
+  "/about",
+  "/contact",
+  "/privacy",
+  "/terms",
+  "/demo",
+  "/hoteis",
+  "/restaurantes",
+  "/lojas",
+  "/quiosques",
+  "/transporte",
+  "/eventos",
+  "/receptivos",
+  "/para-hoteis",
+  "/para-guias",
+  "/para-motoristas",
+  "/para-quiosques",
+  "/para-viajantes",
+] as const;
+
+/** Rotas que nunca entram em sitemap/IndexNow (privadas ou efêmeras). */
+export const NON_INDEXABLE_PREFIXES = [
+  "/auth",
+  "/app",
+  "/admin",
+  "/painel",
+  "/inicio",
+  "/atendimento",
+  "/convite",
+  "/q/",
+  "/demo/",
+  "/api/",
+] as const;
+
+export function isIndexablePath(pathname: string): boolean {
+  return !NON_INDEXABLE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix),
+  );
+}
+
+export function staticLastmod(_path: string): string {
+  return CONTENT_LASTMOD;
+}
+
+/** Todas as URLs canônicas públicas, absolutas. */
+export function allPublicUrls(): string[] {
+  return [
+    ...STATIC_PATHS.map((path) => absoluteUrl(path)),
+    ...allContentUrls().map(({ url }) => absoluteUrl(url)),
+  ];
+}
