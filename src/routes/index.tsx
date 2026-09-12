@@ -8,6 +8,8 @@ import { DEVICE_COMPARISON, NICHES } from "@/lib/niches";
 import { listPlansForCountry } from "@/lib/billing.functions";
 import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
+import { SITE_ORIGIN } from "@/lib/content/registry";
+import { siteEntityGraph } from "@/lib/seo/entity";
 
 const title = "TouristTalk — Um QR Code. Qualquer idioma. Atendimento em tempo real.";
 const description =
@@ -23,23 +25,14 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/` }],
     scripts: [
       {
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@graph": [
-            {
-              "@type": "Organization",
-              name: "TouristTalk",
-              url: "https://turistatalk.com.br",
-              description,
-            },
-            {
-              "@type": "WebSite",
-              name: "TouristTalk",
-              url: "https://turistatalk.com.br",
-            },
+            ...siteEntityGraph(),
             {
               "@type": "ItemList",
               name: "Segmentos atendidos pelo TouristTalk",
@@ -47,7 +40,7 @@ export const Route = createFileRoute("/")({
                 "@type": "ListItem",
                 position: i + 1,
                 name: n.title,
-                url: `https://turistatalk.com.br${n.route}`,
+                url: `${SITE_ORIGIN}${n.route}`,
               })),
             },
           ],

@@ -13,6 +13,7 @@ export const Route = createFileRoute("/contact")({
       { property: "og:title", content: "Contato — Talk Global" },
       { property: "og:description", content: "Suporte e comercial da plataforma Talk Global." },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/contact" }],
   }),
   component: Contact,
 });

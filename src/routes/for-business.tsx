@@ -17,6 +17,7 @@ export const Route = createFileRoute("/for-business")({
         content: "Hotéis, restaurantes, quiosques, guias e lojas atendendo em qualquer idioma.",
       },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/for-business" }],
   }),
   component: ForBusiness,
 });

@@ -5,40 +5,16 @@ import {
   alternatesFor,
   xDefaultFor,
 } from "@/lib/content/registry";
-
-const STATIC_PATHS = [
-  "/",
-  "/how-it-works",
-  "/solucoes",
-  "/for-business",
-  "/for-travelers",
-  "/pricing",
-  "/about",
-  "/contact",
-  "/privacy",
-  "/terms",
-  "/demo",
-  "/hoteis",
-  "/restaurantes",
-  "/lojas",
-  "/quiosques",
-  "/transporte",
-  "/eventos",
-  "/receptivos",
-  "/para-hoteis",
-  "/para-guias",
-  "/para-motoristas",
-  "/para-quiosques",
-  "/para-viajantes",
-];
+import { CONTENT_LASTMOD, STATIC_PATHS, staticLastmod } from "@/lib/seo/urls";
 
 function escapeXml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function buildSitemap(): string {
+export function buildSitemap(): string {
   const staticEntries = STATIC_PATHS.map(
-    (path) => `  <url><loc>${escapeXml(absoluteUrl(path))}</loc></url>`,
+    (path) =>
+      `  <url><loc>${escapeXml(absoluteUrl(path))}</loc><lastmod>${staticLastmod(path)}</lastmod></url>`,
   );
 
   const contentEntries = allContentUrls().map(({ entity, url }) => {
@@ -48,7 +24,9 @@ function buildSitemap(): string {
           `\n    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${escapeXml(a.href)}"/>`,
       )
       .join("");
-    return `  <url><loc>${escapeXml(absoluteUrl(url))}</loc>${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
+    return `  <url><loc>${escapeXml(absoluteUrl(url))}</loc><lastmod>${
+      entity.updated ?? CONTENT_LASTMOD
+    }</lastmod>${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
       xDefaultFor(entity),
     )}"/>\n  </url>`;
   });

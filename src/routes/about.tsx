@@ -17,6 +17,7 @@ export const Route = createFileRoute("/about")({
         content: "Quem somos e por que criamos a tradução por QR Code para o turismo.",
       },
     ],
+    links: [{ rel: "canonical", href: "https://touristtalk.com.br/about" }],
   }),
   component: About,
 });
