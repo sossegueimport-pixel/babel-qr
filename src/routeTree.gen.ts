@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as R5d49242b9e72a573a38759d48fdab1e6DottxtRouteImport } from './routes/5d49242b9e72a573a38759d48fdab1e6[.]txt'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -48,6 +49,7 @@ import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated.app.index'
+import { Route as ApiPublicIndexnowRouteImport } from './routes/api/public/indexnow'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
 import { Route as ApiPublicWebhooksEfiSplatRouteImport } from './routes/api/public/webhooks/efi.$'
@@ -57,6 +59,12 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const R5d49242b9e72a573a38759d48fdab1e6DottxtRoute =
+  R5d49242b9e72a573a38759d48fdab1e6DottxtRouteImport.update({
+    id: '/5d49242b9e72a573a38759d48fdab1e6.txt',
+    path: '/5d49242b9e72a573a38759d48fdab1e6.txt',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
@@ -248,6 +256,11 @@ const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const ApiPublicIndexnowRoute = ApiPublicIndexnowRouteImport.update({
+  id: '/api/public/indexnow',
+  path: '/api/public/indexnow',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWebhooksEfiRoute = ApiPublicWebhooksEfiRouteImport.update({
   id: '/api/public/webhooks/efi',
   path: '/api/public/webhooks/efi',
@@ -267,6 +280,7 @@ const ApiPublicWebhooksEfiSplatRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/5d49242b9e72a573a38759d48fdab1e6.txt': typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -303,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -310,6 +325,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/5d49242b9e72a573a38759d48fdab1e6.txt': typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -345,6 +361,7 @@ export interface FileRoutesByTo {
   '/t/$slug': typeof TSlugRoute
   '/convite': typeof ConviteIndexRoute
   '/demo': typeof DemoIndexRoute
+  '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -354,6 +371,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/5d49242b9e72a573a38759d48fdab1e6.txt': typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
@@ -390,6 +408,7 @@ export interface FileRoutesById {
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
@@ -399,6 +418,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/5d49242b9e72a573a38759d48fdab1e6.txt'
     | '/about'
     | '/auth'
     | '/contact'
@@ -435,6 +455,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/convite/'
     | '/demo/'
+    | '/api/public/indexnow'
     | '/app/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -442,6 +463,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/5d49242b9e72a573a38759d48fdab1e6.txt'
     | '/about'
     | '/auth'
     | '/contact'
@@ -477,6 +499,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/convite'
     | '/demo'
+    | '/api/public/indexnow'
     | '/app'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -485,6 +508,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/5d49242b9e72a573a38759d48fdab1e6.txt'
     | '/about'
     | '/auth'
     | '/contact'
@@ -521,6 +545,7 @@ export interface FileRouteTypes {
     | '/t/$slug'
     | '/convite/'
     | '/demo/'
+    | '/api/public/indexnow'
     | '/_authenticated/app/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
@@ -530,6 +555,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  R5d49242b9e72a573a38759d48fdab1e6DottxtRoute: typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
@@ -561,6 +587,7 @@ export interface RootRouteChildren {
   TSlugRoute: typeof TSlugRoute
   ConviteIndexRoute: typeof ConviteIndexRoute
   DemoIndexRoute: typeof DemoIndexRoute
+  ApiPublicIndexnowRoute: typeof ApiPublicIndexnowRoute
   ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRouteWithChildren
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
 }
@@ -572,6 +599,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/5d49242b9e72a573a38759d48fdab1e6.txt': {
+      id: '/5d49242b9e72a573a38759d48fdab1e6.txt'
+      path: '/5d49242b9e72a573a38759d48fdab1e6.txt'
+      fullPath: '/5d49242b9e72a573a38759d48fdab1e6.txt'
+      preLoaderRoute: typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -840,6 +874,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/indexnow': {
+      id: '/api/public/indexnow'
+      path: '/api/public/indexnow'
+      fullPath: '/api/public/indexnow'
+      preLoaderRoute: typeof ApiPublicIndexnowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/efi': {
       id: '/api/public/webhooks/efi'
       path: '/api/public/webhooks/efi'
@@ -908,6 +949,8 @@ const ApiPublicWebhooksEfiRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  R5d49242b9e72a573a38759d48fdab1e6DottxtRoute:
+    R5d49242b9e72a573a38759d48fdab1e6DottxtRoute,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
@@ -939,6 +982,7 @@ const rootRouteChildren: RootRouteChildren = {
   TSlugRoute: TSlugRoute,
   ConviteIndexRoute: ConviteIndexRoute,
   DemoIndexRoute: DemoIndexRoute,
+  ApiPublicIndexnowRoute: ApiPublicIndexnowRoute,
   ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRouteWithChildren,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
 }
