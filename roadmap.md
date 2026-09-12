@@ -128,3 +128,22 @@
 ### Homologação pendente (precisa de dois aparelhos reais com voz)
 - [ ] A→B e B→A falando de verdade (o navegador de teste não produz fala real)
 - [ ] Cenários de AWAY/BUSY, perda de foco, recuperação de fala não entregue pelo tempo real
+
+## SEO/GEO — FASE A (fundamento técnico, sem produção massiva de conteúdo)
+
+- [x] Arquitetura de URLs multilíngue (`/pt-br|/en|/es` + rotas estáticas)
+- [x] Canonical em todas as páginas públicas (estáticas + conteúdo localizado)
+- [x] hreflang + x-default nas páginas de conteúdo
+- [x] Sitemap XML com `lastmod` (`src/lib/seo/urls.ts` como inventário único)
+- [x] robots.txt: buscadores, previews sociais e crawlers de IA liberados; áreas privadas bloqueadas
+- [x] Entidade TouristTalk (`src/lib/seo/entity.ts`): Organization + WebSite + SoftwareApplication com `@id` estável
+- [x] Breadcrumbs + WebPage + FAQPage nas páginas de conteúdo
+- [x] Open Graph / Twitter card em todas as rotas públicas
+- [x] IndexNow: chave pública `/5d49242b9e72a573a38759d48fdab1e6.txt` + `POST /api/public/indexnow`
+- [x] Preview/hosts não canônicos marcados `X-Robots-Tag: noindex` (src/server.ts)
+- [x] 301 preservado nas rotas legadas `/para-*`, fora do sitemap
+- [x] Verificação Google Search Console (arquivo HTML na raiz)
+- [ ] Bing Webmaster Tools: verificar domínio e acompanhar AI Performance
+- [ ] Imagens próprias por destino/situação + og:image absoluto
+- [ ] Core Web Vitals medidos em produção
+- [ ] FASE B — biblioteca "How to communicate…" (turista e comerciante), só com conteúdo próprio por página
