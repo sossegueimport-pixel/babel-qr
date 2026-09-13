@@ -1,5 +1,7 @@
 Sitemap: https://touristtalk.com.br/sitemap.xml
 
+# Resumo legível por máquinas: https://touristtalk.com.br/llms.txt
+
 # Buscadores tradicionais
 User-agent: Googlebot
 Allow: /
