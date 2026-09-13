@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -31,6 +31,18 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Já autenticado? Segue direto — a sessão permanece até o logout.
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) go();
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,8 +90,14 @@ function AuthPage() {
           ← Início
         </Link>
         <h1 className="mt-3 text-2xl font-extrabold">
-          {mode === "signin" ? "Entrar" : "Criar conta"}
+          Bem-vindo ao TouristTalk
         </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Welcome to TouristTalk · Bienvenido a TouristTalk
+        </p>
+        <h2 className="mt-4 text-lg font-bold">
+          {mode === "signin" ? "Entrar" : "Criar conta"}
+        </h2>
 
         <form onSubmit={submit} className="mt-5 grid gap-3">
           <input
