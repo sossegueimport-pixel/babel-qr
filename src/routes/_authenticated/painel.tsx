@@ -224,8 +224,8 @@ function PainelPage() {
             type="button"
             className="text-sm font-semibold text-muted-foreground"
             onClick={async () => {
-              await queryClient.cancelQueries();
-              queryClient.clear();
+              await qc.cancelQueries();
+              qc.clear();
               await supabase.auth.signOut();
               void navigate({ to: "/auth", replace: true });
             }}
