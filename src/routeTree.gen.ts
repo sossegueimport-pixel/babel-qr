@@ -32,6 +32,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuiosquesRouteImport } from './routes/quiosques'
 import { Route as ReceptivosRouteImport } from './routes/receptivos'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestaurantesRouteImport } from './routes/restaurantes'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
@@ -171,6 +172,11 @@ const ReceptivosRoute = ReceptivosRouteImport.update({
   path: '/receptivos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RestaurantesRoute = RestaurantesRouteImport.update({
   id: '/restaurantes',
   path: '/restaurantes',
@@ -307,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/restaurantes': typeof RestaurantesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/restaurantes': typeof RestaurantesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/quiosques': typeof QuiosquesRoute
   '/receptivos': typeof ReceptivosRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/restaurantes': typeof RestaurantesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/quiosques'
     | '/receptivos'
+    | '/reset-password'
     | '/restaurantes'
     | '/sitemap.xml'
     | '/solucoes'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/quiosques'
     | '/receptivos'
+    | '/reset-password'
     | '/restaurantes'
     | '/sitemap.xml'
     | '/solucoes'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/quiosques'
     | '/receptivos'
+    | '/reset-password'
     | '/restaurantes'
     | '/sitemap.xml'
     | '/solucoes'
@@ -588,6 +600,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   QuiosquesRoute: typeof QuiosquesRoute
   ReceptivosRoute: typeof ReceptivosRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RestaurantesRoute: typeof RestaurantesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolucoesRoute: typeof SolucoesRoute
@@ -766,6 +779,13 @@ declare module '@tanstack/react-router' {
       path: '/receptivos'
       fullPath: '/receptivos'
       preLoaderRoute: typeof ReceptivosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurantes': {
@@ -991,6 +1011,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   QuiosquesRoute: QuiosquesRoute,
   ReceptivosRoute: ReceptivosRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   RestaurantesRoute: RestaurantesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolucoesRoute: SolucoesRoute,
