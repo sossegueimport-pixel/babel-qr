@@ -6,13 +6,16 @@ import { lovable } from "@/integrations/lovable";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar no painel — Falaí" },
+      { title: "Entrar — TouristTalk" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
-        content: "Acesse o painel do seu estabelecimento para gerar o QR Code e acompanhar o uso.",
+        content: "Acesse sua conta TouristTalk para conversar, acompanhar minutos e administrar seus pontos.",
       },
-      { property: "og:title", content: "Entrar no painel — Falaí" },
-      { property: "og:description", content: "Painel do estabelecimento Falaí." },
+      { property: "og:title", content: "Entrar — TouristTalk" },
+      { property: "og:description", content: "Converse. Entenda. Seja entendido." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   validateSearch: (search: Record<string, unknown>): { next?: string } => {
@@ -22,11 +25,13 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+type Mode = "signin" | "signup" | "forgot";
+
 function AuthPage() {
   const navigate = useNavigate();
   const { next } = Route.useSearch();
-  const go = () => navigate({ to: (next || "/inicio") as "/inicio" });
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const go = () => navigate({ to: (next || "/app") as "/app" });
+  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -49,11 +54,17 @@ function AuthPage() {
     setLoading(true);
     setMessage(null);
     try {
-      if (mode === "signup") {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setMessage("Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha.");
+      } else if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/inicio` },
+          options: { emailRedirectTo: `${window.location.origin}/app` },
         });
         if (error) throw error;
         setMessage("Conta criada. Se pedirmos confirmação, verifique seu e-mail.");
@@ -65,7 +76,14 @@ function AuthPage() {
         void go();
       }
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Não foi possível entrar.");
+      const raw = err instanceof Error ? err.message : "";
+      setMessage(
+        /invalid login/i.test(raw)
+          ? "E-mail ou senha incorretos."
+          : /already registered/i.test(raw)
+            ? "Já existe uma conta com esse e-mail. Faça login."
+            : "Não foi possível concluir. Tente novamente em instantes.",
+      );
     } finally {
       setLoading(false);
     }
@@ -86,20 +104,25 @@ function AuthPage() {
   return (
     <main className="surface-gradient flex min-h-screen items-center justify-center px-5 py-10">
       <div className="card-soft w-full max-w-sm p-6">
-        <Link to="/" className="text-sm font-semibold text-primary">
-          ← Início
+        <Link to="/" className="font-display text-2xl font-extrabold tracking-tight">
+          Tourist<span className="text-primary">Talk</span>
         </Link>
-        <h1 className="mt-3 text-2xl font-extrabold">
-          Bem-vindo ao TouristTalk
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Welcome to TouristTalk · Bienvenido a TouristTalk
-        </p>
-        <h2 className="mt-4 text-lg font-bold">
-          {mode === "signin" ? "Entrar" : "Criar conta"}
-        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">Converse. Entenda. Seja entendido.</p>
 
-        <form onSubmit={submit} className="mt-5 grid gap-3">
+        <h1 className="mt-5 text-lg font-bold">
+          {mode === "signin" ? "Entrar" : mode === "signup" ? "Criar minha conta" : "Recuperar acesso"}
+        </h1>
+
+        {mode !== "forgot" ? (
+          <>
+            <button type="button" onClick={google} className="btn-base btn-secondary mt-4 w-full">
+              Continuar com Google
+            </button>
+            <p className="my-3 text-center text-sm text-muted-foreground">ou</p>
+          </>
+        ) : null}
+
+        <form onSubmit={submit} className="grid gap-3">
           <input
             type="email"
             required
@@ -108,33 +131,48 @@ function AuthPage() {
             placeholder="seu@email.com"
             className="min-h-14 rounded-2xl border border-input bg-background px-4 text-base"
           />
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Senha"
-            className="min-h-14 rounded-2xl border border-input bg-background px-4 text-base"
-          />
+          {mode !== "forgot" ? (
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Senha"
+              className="min-h-14 rounded-2xl border border-input bg-background px-4 text-base"
+            />
+          ) : null}
           <button type="submit" disabled={loading} className="btn-base btn-primary w-full">
-            {mode === "signin" ? "ENTRAR" : "CRIAR CONTA"}
+            {mode === "signin" ? "ENTRAR" : mode === "signup" ? "CRIAR CONTA" : "ENVIAR LINK"}
           </button>
         </form>
 
-        <button type="button" onClick={google} className="btn-base btn-secondary mt-3 w-full">
-          Continuar com Google
-        </button>
-
         {message ? <p className="mt-4 text-sm text-muted-foreground">{message}</p> : null}
 
-        <button
-          type="button"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          className="mt-4 w-full text-sm font-semibold text-primary"
-        >
-          {mode === "signin" ? "Não tem conta? Criar agora" : "Já tenho conta"}
-        </button>
+        <div className="mt-4 grid gap-2">
+          {mode !== "forgot" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMessage(null);
+                setMode("forgot");
+              }}
+              className="text-sm font-semibold text-primary"
+            >
+              Esqueci minha senha
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              setMessage(null);
+              setMode(mode === "signin" ? "signup" : "signin");
+            }}
+            className="text-sm font-semibold text-primary"
+          >
+            {mode === "signin" ? "Criar minha conta" : "Já tenho conta"}
+          </button>
+        </div>
       </div>
     </main>
   );
