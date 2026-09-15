@@ -40,6 +40,7 @@ export const REDIRECT_PATHS = [
 /** Rotas que nunca entram em sitemap/IndexNow (privadas ou efêmeras). */
 export const NON_INDEXABLE_PREFIXES = [
   "/auth",
+  "/reset-password",
   "/app",
   "/admin",
   "/painel",

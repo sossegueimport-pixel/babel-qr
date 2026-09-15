@@ -417,7 +417,7 @@ function AdminPage() {
     <main className="surface-gradient min-h-screen">
       <div className="mx-auto max-w-3xl px-5 py-10">
         <div className="flex flex-wrap items-center gap-4">
-          <Link to="/" className="text-sm font-semibold text-primary">
+          <Link to="/app" className="text-sm font-semibold text-primary">
             ← Início
           </Link>
           <Link to="/painel" className="text-sm font-semibold text-primary">
