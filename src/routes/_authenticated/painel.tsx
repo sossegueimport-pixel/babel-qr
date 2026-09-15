@@ -211,7 +211,7 @@ function PainelPage() {
       <div className="mx-auto max-w-2xl px-5 py-10">
         <div className="flex items-center justify-between print:hidden">
           <div className="flex items-center gap-4">
-            <Link to="/" className="text-sm font-semibold text-primary">
+            <Link to="/app" className="text-sm font-semibold text-primary">
               ← Início
             </Link>
             {access?.admin ? (
