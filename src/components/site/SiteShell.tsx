@@ -4,6 +4,7 @@ import { SITE_LOCALES, useI18n } from "@/lib/i18n";
 import { NICHES } from "@/lib/niches";
 import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
+import { useSessionHome } from "@/lib/core/navigation";
 
 function LocaleSwitch() {
   const { locale, setLocale } = useI18n();
@@ -32,6 +33,7 @@ function LocaleSwitch() {
 export function SiteHeader() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const { authenticated } = useSessionHome();
 
   const links = [
     { to: "/how-it-works", label: t("nav.how") },
@@ -69,12 +71,20 @@ export function SiteHeader() {
             className="btn-base btn-secondary hidden px-3 py-2 text-sm lg:inline-flex"
           />
           <LocaleSwitch />
-          <Link to="/auth" className="hidden text-sm font-medium sm:inline-flex">
-            {t("nav.login")}
-          </Link>
-          <Link to="/auth" className="btn-base btn-primary hidden px-4 py-2 text-sm md:inline-flex">
-            {t("nav.cta")}
-          </Link>
+          {authenticated ? (
+            <Link to="/app" className="btn-base btn-primary hidden px-4 py-2 text-sm sm:inline-flex">
+              Meu painel
+            </Link>
+          ) : (
+            <>
+              <Link to="/auth" className="hidden text-sm font-medium sm:inline-flex">
+                {t("nav.login")}
+              </Link>
+              <Link to="/auth" className="btn-base btn-primary hidden px-4 py-2 text-sm md:inline-flex">
+                {t("nav.cta")}
+              </Link>
+            </>
+          )}
           <button
             type="button"
             className="rounded-md border border-border px-3 py-2 text-sm md:hidden"
