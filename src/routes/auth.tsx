@@ -109,9 +109,12 @@ function AuthPage() {
         </Link>
         <p className="mt-1 text-sm text-muted-foreground">Converse. Entenda. Seja entendido.</p>
 
-        <h1 className="mt-5 text-lg font-bold">
+        <h1 className="mt-5 text-lg font-bold">Bem-vindo ao TouristTalk</h1>
+        <p className="text-sm text-muted-foreground">Welcome to TouristTalk · Bienvenido a TouristTalk</p>
+        <p className="mt-3 text-sm font-semibold text-foreground">
           {mode === "signin" ? "Entrar" : mode === "signup" ? "Criar minha conta" : "Recuperar acesso"}
-        </h1>
+        </p>
+
 
         {mode !== "forgot" ? (
           <>
