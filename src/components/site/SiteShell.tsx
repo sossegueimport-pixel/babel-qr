@@ -108,8 +108,12 @@ export function SiteHeader() {
               </li>
             ))}
             <li>
-              <Link to="/auth" onClick={() => setOpen(false)} className="btn-base btn-primary w-full">
-                {t("nav.cta")}
+              <Link
+                to={authenticated ? "/app" : "/auth"}
+                onClick={() => setOpen(false)}
+                className="btn-base btn-primary w-full"
+              >
+                {authenticated ? "Meu painel" : t("nav.cta")}
               </Link>
             </li>
             <li>
