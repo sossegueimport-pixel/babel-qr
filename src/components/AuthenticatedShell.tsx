@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMyWorkspace, switchAccountMode } from "@/lib/account.functions";
 import { modeLabel } from "@/lib/core/account/mode";
@@ -9,7 +9,17 @@ type AppDestination = "/admin" | "/app" | "/atendimento";
 
 export function AuthenticatedShell({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+
+  /** Sair de verdade: encerra a sessão antes de sair da área privada. */
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    const { supabase } = await import("@/integrations/supabase/client");
+    await supabase.auth.signOut();
+    await navigate({ to: "/", replace: true });
+  }
   const workspace = useQuery({
     queryKey: ["my-workspace"],
     queryFn: () => getMyWorkspace(),
