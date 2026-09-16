@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeCanvas } from "qrcode.react";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { ShareLink } from "@/components/ShareLink";
 import { createDemoRoom } from "@/lib/demo.functions";
 
 export const Route = createFileRoute("/demo/")({
@@ -140,6 +141,7 @@ function QrPanel({
       <a href={url} className="btn-base btn-secondary w-full">
         ABRIR NESTE DISPOSITIVO
       </a>
+      <ShareLink url={url} message={`Entre na conversa com tradução em tempo real do TouristTalk: ${url}`} />
       <p className="break-all text-xs text-muted-foreground">{url}</p>
     </article>
   );
