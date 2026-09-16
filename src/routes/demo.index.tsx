@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeCanvas } from "qrcode.react";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { ShareLink } from "@/components/ShareLink";
 import { createDemoRoom } from "@/lib/demo.functions";
 
 export const Route = createFileRoute("/demo/")({
