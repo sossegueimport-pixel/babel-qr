@@ -140,6 +140,7 @@ function QrPanel({
       <a href={url} className="btn-base btn-secondary w-full">
         ABRIR NESTE DISPOSITIVO
       </a>
+      <ShareLink url={url} message={`Entre na conversa com tradução em tempo real do TouristTalk: ${url}`} />
       <p className="break-all text-xs text-muted-foreground">{url}</p>
     </article>
   );
