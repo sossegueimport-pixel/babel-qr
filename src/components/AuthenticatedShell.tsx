@@ -17,8 +17,10 @@ export function AuthenticatedShell({ children }: { children: React.ReactNode }) 
     await qc.cancelQueries();
     qc.clear();
     const { supabase } = await import("@/integrations/supabase/client");
-    await supabase.auth.signOut();
+    // Sai da área privada antes de encerrar: assim o retorno é a Home pública,
+    // e não a tela de entrada disparada pela proteção da rota.
     await navigate({ to: "/", replace: true });
+    await supabase.auth.signOut();
   }
   const workspace = useQuery({
     queryKey: ["my-workspace"],
