@@ -79,9 +79,19 @@ export function AuthenticatedShell({ children }: { children: React.ReactNode }) 
                 ) : null}
               </div>
             ) : null}
-            <Link to={dashboardPath} className="hidden text-sm font-semibold text-primary sm:block">
-              Meu dashboard
+            <Link to="/" className="hidden text-sm font-semibold text-muted-foreground sm:block">
+              Início
             </Link>
+            <Link to={dashboardPath} className="hidden text-sm font-semibold text-primary sm:block">
+              Meu painel
+            </Link>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-foreground"
+            >
+              Sair
+            </button>
           </div>
         </div>
       </header>
