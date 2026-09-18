@@ -221,6 +221,20 @@ export const inviteMember = createServerFn({ method: "POST" })
     const { assertCapability } = await import("./core/entitlement.server");
     const entitled = await assertCapability(context.supabase, context.userId, "CAN_CREATE_STAFF");
 
+    // Escalonamento de privilégio: ninguém pode conceder função acima da sua.
+    const actor = await currentMerchant(context.supabase, context.userId);
+    if (!actor || actor.merchant.id !== entitled.merchantId) throw new Error("Acesso negado.");
+    if (!roleAtMost(actor.role, data.role)) {
+      logEvent("SECURITY_EVENT", {
+        kind: "invite_role_escalation_denied",
+        merchantId: entitled.merchantId,
+        actorRole: actor.role,
+        requestedRole: data.role,
+      });
+      throw new Error("Você não pode conceder uma função superior à sua.");
+    }
+
+
     if (data.locationId) {
       const { data: loc } = await context.supabase
         .from("locations")
