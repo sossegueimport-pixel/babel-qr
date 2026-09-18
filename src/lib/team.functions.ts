@@ -37,6 +37,16 @@ function assertManager(role: MerchantRole) {
   }
 }
 
+/** Hierarquia de funções: convidar só até o próprio nível (nunca acima). */
+const ROLE_RANK: Record<MerchantRole, number> = { owner: 4, admin: 3, manager: 2, attendant: 1 };
+function roleAtMost(actorRole: MerchantRole, targetRole: MerchantRole) {
+  const actor = ROLE_RANK[actorRole] ?? 0;
+  const target = ROLE_RANK[targetRole] ?? 0;
+  if (!actor || !target) return false;
+  // Gerente nunca cria admin; owner/admin podem criar até admin.
+  return target <= actor && target < ROLE_RANK.owner;
+}
+
 /** Código curto legível do convite (TT-XXXXXX), sem caracteres ambíguos. */
 function newInviteCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
