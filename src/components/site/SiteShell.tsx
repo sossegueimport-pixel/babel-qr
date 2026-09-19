@@ -145,6 +145,17 @@ export function SiteFooter() {
             <li><Link to="/demo">{t("demo.title")}</Link></li>
             <li><Link to="/auth">Criar meu QR</Link></li>
             <li><Link to="/for-travelers">Para viajantes</Link></li>
+            <li><Link to="/comunicar">Como se comunicar em viagem</Link></li>
+            <li>
+              <Link to="/communicate" hrefLang="en">
+                How to communicate abroad (EN)
+              </Link>
+            </li>
+            <li>
+              <Link to="/comunicarse" hrefLang="es">
+                Cómo comunicarse de viaje (ES)
+              </Link>
+            </li>
           </ul>
         </div>
 
