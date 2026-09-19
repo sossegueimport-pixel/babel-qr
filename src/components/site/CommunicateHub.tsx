@@ -23,10 +23,10 @@ export function hubHead(locale: ContentLocale) {
     ],
     links: [
       { rel: "canonical", href: url },
-      { rel: "alternate", hrefLang: "en", href: `${SITE_ORIGIN}${HUB_PATHS.en}` },
-      { rel: "alternate", hrefLang: "pt-BR", href: `${SITE_ORIGIN}${HUB_PATHS["pt-br"]}` },
-      { rel: "alternate", hrefLang: "es", href: `${SITE_ORIGIN}${HUB_PATHS.es}` },
-      { rel: "alternate", hrefLang: "x-default", href: `${SITE_ORIGIN}${HUB_PATHS.en}` },
+      { rel: "alternate", hreflang: "en", href: `${SITE_ORIGIN}${HUB_PATHS.en}` },
+      { rel: "alternate", hreflang: "pt-BR", href: `${SITE_ORIGIN}${HUB_PATHS["pt-br"]}` },
+      { rel: "alternate", hreflang: "es", href: `${SITE_ORIGIN}${HUB_PATHS.es}` },
+      { rel: "alternate", hreflang: "x-default", href: `${SITE_ORIGIN}${HUB_PATHS.en}` },
     ],
     scripts: [
       {
