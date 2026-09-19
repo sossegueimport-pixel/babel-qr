@@ -14,6 +14,9 @@ import { Route as R5d49242b9e72a573a38759d48fdab1e6DottxtRouteImport } from './r
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CommunicateRouteImport } from './routes/communicate'
+import { Route as ComunicarRouteImport } from './routes/comunicar'
+import { Route as ComunicarseRouteImport } from './routes/comunicarse'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EventosRouteImport } from './routes/eventos'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
@@ -79,6 +82,21 @@ const AboutRoute = AboutRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunicateRoute = CommunicateRouteImport.update({
+  id: '/communicate',
+  path: '/communicate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComunicarRoute = ComunicarRouteImport.update({
+  id: '/comunicar',
+  path: '/comunicar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComunicarseRoute = ComunicarseRouteImport.update({
+  id: '/comunicarse',
+  path: '/comunicarse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -295,6 +313,9 @@ export interface FileRoutesByFullPath {
   '/5d49242b9e72a573a38759d48fdab1e6.txt': typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/communicate': typeof CommunicateRoute
+  '/comunicar': typeof ComunicarRoute
+  '/comunicarse': typeof ComunicarseRoute
   '/contact': typeof ContactRoute
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
@@ -342,6 +363,9 @@ export interface FileRoutesByTo {
   '/5d49242b9e72a573a38759d48fdab1e6.txt': typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/communicate': typeof CommunicateRoute
+  '/comunicar': typeof ComunicarRoute
+  '/comunicarse': typeof ComunicarseRoute
   '/contact': typeof ContactRoute
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
@@ -390,6 +414,9 @@ export interface FileRoutesById {
   '/5d49242b9e72a573a38759d48fdab1e6.txt': typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/communicate': typeof CommunicateRoute
+  '/comunicar': typeof ComunicarRoute
+  '/comunicarse': typeof ComunicarseRoute
   '/contact': typeof ContactRoute
   '/eventos': typeof EventosRoute
   '/for-business': typeof ForBusinessRoute
@@ -439,6 +466,9 @@ export interface FileRouteTypes {
     | '/5d49242b9e72a573a38759d48fdab1e6.txt'
     | '/about'
     | '/auth'
+    | '/communicate'
+    | '/comunicar'
+    | '/comunicarse'
     | '/contact'
     | '/eventos'
     | '/for-business'
@@ -486,6 +516,9 @@ export interface FileRouteTypes {
     | '/5d49242b9e72a573a38759d48fdab1e6.txt'
     | '/about'
     | '/auth'
+    | '/communicate'
+    | '/comunicar'
+    | '/comunicarse'
     | '/contact'
     | '/eventos'
     | '/for-business'
@@ -533,6 +566,9 @@ export interface FileRouteTypes {
     | '/5d49242b9e72a573a38759d48fdab1e6.txt'
     | '/about'
     | '/auth'
+    | '/communicate'
+    | '/comunicar'
+    | '/comunicarse'
     | '/contact'
     | '/eventos'
     | '/for-business'
@@ -582,6 +618,9 @@ export interface RootRouteChildren {
   R5d49242b9e72a573a38759d48fdab1e6DottxtRoute: typeof R5d49242b9e72a573a38759d48fdab1e6DottxtRoute
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  CommunicateRoute: typeof CommunicateRoute
+  ComunicarRoute: typeof ComunicarRoute
+  ComunicarseRoute: typeof ComunicarseRoute
   ContactRoute: typeof ContactRoute
   EventosRoute: typeof EventosRoute
   ForBusinessRoute: typeof ForBusinessRoute
@@ -653,6 +692,27 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/communicate': {
+      id: '/communicate'
+      path: '/communicate'
+      fullPath: '/communicate'
+      preLoaderRoute: typeof CommunicateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comunicar': {
+      id: '/comunicar'
+      path: '/comunicar'
+      fullPath: '/comunicar'
+      preLoaderRoute: typeof ComunicarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comunicarse': {
+      id: '/comunicarse'
+      path: '/comunicarse'
+      fullPath: '/comunicarse'
+      preLoaderRoute: typeof ComunicarseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -993,6 +1053,9 @@ const rootRouteChildren: RootRouteChildren = {
     R5d49242b9e72a573a38759d48fdab1e6DottxtRoute,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  CommunicateRoute: CommunicateRoute,
+  ComunicarRoute: ComunicarRoute,
+  ComunicarseRoute: ComunicarseRoute,
   ContactRoute: ContactRoute,
   EventosRoute: EventosRoute,
   ForBusinessRoute: ForBusinessRoute,
