@@ -147,3 +147,19 @@
 - [ ] Imagens próprias por destino/situação + og:image absoluto
 - [ ] Core Web Vitals medidos em produção
 - [ ] FASE B — biblioteca "How to communicate…" (turista e comerciante), só com conteúdo próprio por página
+
+## SEO/GEO — FASE 01 (auditoria de indexação: Google, Bing, IA)
+
+Regra: auditar antes de alterar; evoluir o que existe, sem segunda implementação de SEO.
+
+- [ ] Arquitetura existente mapeada (SSR/SSG, rotas públicas, sitemap, robots, canonical, hreflang, JSON-LD, metatags, domínio)
+- [ ] DNS/HTTPS/redirects: http→https, www→canônico, sem loops, home 200 direta
+- [ ] robots.txt + sitemap.xml + llms.txt validados no domínio ao vivo (sem URLs privadas, sem duplicatas)
+- [ ] Google Search Console: sitemap processado + URL Inspection da home e das principais páginas
+- [ ] Bing Webmaster Tools: verificação + sitemap + IndexNow
+- [ ] noindex/meta robots, canonical, title/description, H1/headings, alt de imagens, links internos auditados
+- [ ] HTML público vs. DOM pós-JS: conteúdo essencial disponível ao crawler
+- [ ] Identidade semântica do TouristTalk (Organization/WebSite/SoftwareApplication) sem schema artificial
+- [ ] Core Web Vitals medidos, sem refatorar o aplicativo
+- [ ] Testes automatizados (robots/sitemap/metadata/rotas) + teste manual desktop/mobile/anônimo
+- [ ] Relatório `docs/AUDITORIA-INDEXACAO-SEO-FASE-01.md` (20 seções, problema→evidência→causa→correção→teste)
