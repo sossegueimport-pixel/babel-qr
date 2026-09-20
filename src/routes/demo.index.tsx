@@ -9,13 +9,13 @@ import { createDemoRoom } from "@/lib/demo.functions";
 export const Route = createFileRoute("/demo/")({
   head: () => ({
     meta: [
-      { title: "Demonstração com dois dispositivos — Talk Global" },
+      { title: "Demonstração com dois dispositivos — TouristTalk" },
       {
         name: "description",
         content:
           "Simule uma conversa real: um QR Code para o turista, outro para o comerciante. Tradução de voz em tempo real, com limites de uso da demonstração.",
       },
-      { property: "og:title", content: "Demonstração com dois dispositivos — Talk Global" },
+      { property: "og:title", content: "Demonstração com dois dispositivos — TouristTalk" },
       {
         property: "og:description",
         content: "Dois papéis, dois dispositivos: comerciante fala português, turista ouve no seu idioma.",

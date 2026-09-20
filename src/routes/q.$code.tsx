@@ -11,6 +11,7 @@ import { InstallButton } from "@/components/pwa/InstallPwa";
 export const Route = createFileRoute("/q/$code")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Atendimento em seu idioma — TouristTalk" },
       {
         name: "description",

@@ -5,14 +5,14 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacidade — Talk Global QR Translator" },
+      { title: "Privacidade — TouristTalk" },
       {
         name: "description",
         content:
-          "Como a Talk Global trata dados: nenhum áudio, vídeo ou transcrição é armazenado; apenas metadados mínimos de uso.",
+          "Como o TouristTalk trata dados: nenhum áudio, vídeo ou transcrição é armazenado; apenas metadados mínimos de uso.",
       },
-      { property: "og:title", content: "Privacidade — Talk Global" },
-      { property: "og:description", content: "Política de privacidade e retenção de dados da Talk Global." },
+      { property: "og:title", content: "Privacidade — TouristTalk" },
+      { property: "og:description", content: "Política de privacidade e retenção de dados do TouristTalk." },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/privacy" }],
   }),

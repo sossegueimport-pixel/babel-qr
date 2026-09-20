@@ -6,6 +6,7 @@ import { getMyAccess } from "@/lib/access.functions";
 export const Route = createFileRoute("/_authenticated/inicio")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Entrando no seu painel — TouristTalk" },
       {
         name: "description",

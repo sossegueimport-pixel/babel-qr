@@ -5,13 +5,13 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contato — Talk Global QR Translator" },
+      { title: "Contato — TouristTalk" },
       {
         name: "description",
-        content: "Fale com a equipe da Talk Global sobre planos, implantação e suporte para o seu estabelecimento.",
+        content: "Fale com a equipe do TouristTalk sobre planos, implantação e suporte para o seu estabelecimento.",
       },
-      { property: "og:title", content: "Contato — Talk Global" },
-      { property: "og:description", content: "Suporte e comercial da plataforma Talk Global." },
+      { property: "og:title", content: "Contato — TouristTalk" },
+      { property: "og:description", content: "Suporte e comercial da plataforma TouristTalk." },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/contact" }],
   }),

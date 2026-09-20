@@ -4,6 +4,7 @@ import { AuthenticatedShell } from "@/components/AuthenticatedShell";
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Meu dashboard — TouristTalk" },
       {
         name: "description",

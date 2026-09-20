@@ -85,7 +85,7 @@ const pt: Dict = {
 
   "page.about.title": "Sobre",
   "page.about.body":
-    "Talk Global é a plataforma de tradução em tempo real da PagCar. Nossa missão é remover a barreira do idioma do atendimento presencial — sem complexidade para o comerciante e sem nenhum atrito para o turista.",
+    "TouristTalk é a plataforma de tradução em tempo real da PagCar. Nossa missão é remover a barreira do idioma do atendimento presencial — sem complexidade para o comerciante e sem nenhum atrito para o turista.",
   "page.contact.title": "Contato",
   "page.contact.body": "Fale com a nossa equipe. Respondemos em até 1 dia útil.",
   "page.privacy.title": "Privacidade",
@@ -164,7 +164,7 @@ const en: Dict = {
 
   "page.about.title": "About",
   "page.about.body":
-    "Talk Global is PagCar's real-time translation platform. Our mission is to remove the language barrier from in-person service — with no complexity for the merchant and zero friction for the traveler.",
+    "TouristTalk is PagCar's real-time translation platform. Our mission is to remove the language barrier from in-person service — with no complexity for the merchant and zero friction for the traveler.",
   "page.contact.title": "Contact",
   "page.contact.body": "Talk to our team. We reply within one business day.",
   "page.privacy.title": "Privacy",

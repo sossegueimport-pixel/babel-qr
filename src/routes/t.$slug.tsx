@@ -9,12 +9,13 @@ import { ENABLED_LANGUAGES } from "@/lib/languages";
 export const Route = createFileRoute("/t/$slug")({
   head: () => ({
     meta: [
-      { title: "Bem-vindo — escolha seu idioma | Falaí" },
+      { name: "robots", content: "noindex, nofollow" },
+      { title: "Bem-vindo — escolha seu idioma | TouristTalk" },
       {
         name: "description",
         content: "Escolha o idioma que deseja ouvir e converse em tempo real com o estabelecimento.",
       },
-      { property: "og:title", content: "Escolha seu idioma — Falaí" },
+      { property: "og:title", content: "Escolha seu idioma — TouristTalk" },
       {
         property: "og:description",
         content: "Tradução de voz em tempo real. Sem instalar aplicativo.",

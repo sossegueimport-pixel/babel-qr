@@ -5,13 +5,13 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
-      { title: "Como funciona — Talk Global QR Translator" },
+      { title: "Como funciona — TouristTalk" },
       {
         name: "description",
         content:
           "Crie um QR Code, coloque no seu balcão e atenda turistas em qualquer idioma com tradução de voz em tempo real.",
       },
-      { property: "og:title", content: "Como funciona — Talk Global" },
+      { property: "og:title", content: "Como funciona — TouristTalk" },
       {
         property: "og:description",
         content: "Do QR Code à conversa traduzida em tempo real, em seis passos simples.",

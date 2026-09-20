@@ -152,14 +152,23 @@
 
 Regra: auditar antes de alterar; evoluir o que existe, sem segunda implementação de SEO.
 
-- [ ] Arquitetura existente mapeada (SSR/SSG, rotas públicas, sitemap, robots, canonical, hreflang, JSON-LD, metatags, domínio)
-- [ ] DNS/HTTPS/redirects: http→https, www→canônico, sem loops, home 200 direta
-- [ ] robots.txt + sitemap.xml + llms.txt validados no domínio ao vivo (sem URLs privadas, sem duplicatas)
-- [ ] Google Search Console: sitemap processado + URL Inspection da home e das principais páginas
-- [ ] Bing Webmaster Tools: verificação + sitemap + IndexNow
-- [ ] noindex/meta robots, canonical, title/description, H1/headings, alt de imagens, links internos auditados
-- [ ] HTML público vs. DOM pós-JS: conteúdo essencial disponível ao crawler
-- [ ] Identidade semântica do TouristTalk (Organization/WebSite/SoftwareApplication) sem schema artificial
+- [x] Arquitetura existente mapeada (SSR/SSG, rotas públicas, sitemap, robots, canonical, hreflang, JSON-LD, metatags, domínio)
+- [x] DNS/HTTPS/redirects: http→https (301), home 200 direta, sem loops — `www` ainda sem DNS
+- [x] robots.txt + sitemap.xml + llms.txt validados no domínio ao vivo (45 URLs, 0 privadas, 0 duplicatas)
+- [x] Google Search Console: sitemap processado (0 erros) + URL Inspection da home e de páginas-chave
+- [ ] Bing Webmaster Tools: verificação + sitemap + IndexNow — **bloqueio: nenhuma conta conectada** (IndexNow já ativo)
+- [x] noindex/meta robots, canonical, title/description, H1/headings, links internos auditados
+- [x] HTML público vs. DOM pós-JS: conteúdo essencial disponível ao crawler (SSR confirmado)
+- [x] Identidade semântica do TouristTalk (Organization/WebSite/SoftwareApplication) sem schema artificial
 - [ ] Core Web Vitals medidos, sem refatorar o aplicativo
-- [ ] Testes automatizados (robots/sitemap/metadata/rotas) + teste manual desktop/mobile/anônimo
-- [ ] Relatório `docs/AUDITORIA-INDEXACAO-SEO-FASE-01.md` (20 seções, problema→evidência→causa→correção→teste)
+- [x] Testes automatizados (robots/sitemap/metadata/rotas) + auditoria anônima por crawler no domínio
+- [ ] Teste manual mobile/anônimo na versão publicada (após republicar as correções)
+- [x] Relatório `docs/AUDITORIA-INDEXACAO-SEO-FASE-01.md` (20 seções, problema→evidência→causa→correção→teste)
+
+Resultado: home "Submitted and indexed"; sitemap aceito (42 enviadas, 0 erros); nenhuma
+consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrigido: marca
+"TouristTalk" em 15 arquivos, `lang` do documento por idioma, `/para-*` agora 301,
+`noindex` em 10 rotas privadas/tokenizadas. Typecheck limpo, 154 testes / 531 expectativas.
+
+- [ ] **Republicar** para que as correções (marca, lang, 301, noindex) cheguem ao domínio público
+- [ ] Vincular a conta do Search Console a este projeto (existe verificada como dona, só não vinculada)

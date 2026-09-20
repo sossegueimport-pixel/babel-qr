@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -80,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Falaí — Tradução de voz por QR Code" },
+      { title: "TouristTalk — Tradução de voz por QR Code" },
       {
         name: "description",
         content: "Tradução de voz em tempo real para turismo. Escaneie, escolha o idioma e converse.",
@@ -114,9 +115,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/**
+ * Idioma real do documento. As páginas em inglês e espanhol precisam declarar
+ * o próprio idioma — um lang fixo faria o Google tratar /communicate como pt-BR.
+ */
+function documentLang(pathname: string): string {
+  const inLocale = (code: string) =>
+    pathname === `/${code}` || pathname.startsWith(`/${code}/`);
+  if (pathname === "/communicate" || inLocale("en")) return "en";
+  if (pathname === "/comunicarse" || inLocale("es")) return "es";
+  return "pt-BR";
+}
+
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <html lang="pt-BR">
+    <html lang={documentLang(pathname)}>
       <head>
         <HeadContent />
       </head>
