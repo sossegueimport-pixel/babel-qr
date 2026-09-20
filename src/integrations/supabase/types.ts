@@ -1609,6 +1609,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      actor_merchant_rank: { Args: { _merchant_id: string }; Returns: number }
       has_merchant_role: {
         Args: {
           _merchant_id: string
@@ -1622,6 +1623,10 @@ export type Database = {
         Returns: boolean
       }
       is_platform_admin: { Args: { _user_id: string }; Returns: boolean }
+      merchant_role_weight: {
+        Args: { _role: Database["public"]["Enums"]["merchant_role"] }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "merchant"
