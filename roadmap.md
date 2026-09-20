@@ -135,7 +135,8 @@
 - [x] Canonical em todas as páginas públicas (estáticas + conteúdo localizado)
 - [x] hreflang + x-default nas páginas de conteúdo
 - [x] Sitemap XML com `lastmod` (`src/lib/seo/urls.ts` como inventário único)
-- [x] robots.txt: buscadores, previews sociais e crawlers de IA liberados; áreas privadas bloqueadas
+- [x] robots.txt: política única `User-agent: *` (grupos por robô foram removidos porque
+  `Allow: /` isolado anulava os bloqueios); conteúdo público liberado, privado bloqueado
 - [x] Entidade TouristTalk (`src/lib/seo/entity.ts`): Organization + WebSite + SoftwareApplication com `@id` estável
 - [x] Breadcrumbs + WebPage + FAQPage nas páginas de conteúdo
 - [x] Open Graph / Twitter card em todas as rotas públicas
@@ -168,7 +169,13 @@ Regra: auditar antes de alterar; evoluir o que existe, sem segunda implementaç�
 Resultado: home "Submitted and indexed"; sitemap aceito (42 enviadas, 0 erros); nenhuma
 consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrigido: marca
 "TouristTalk" em 15 arquivos, `lang` do documento por idioma, `/para-*` agora 301,
-`noindex` em 10 rotas privadas/tokenizadas. Typecheck limpo, 154 testes / 531 expectativas.
+`noindex` em 10 rotas privadas/tokenizadas, `robots.txt` colapsado em um único
+`User-agent: *` (grupos por robô neutralizavam os bloqueios privados). Typecheck limpo,
+154 testes / 531 expectativas.
 
-- [ ] **Republicar** para que as correções (marca, lang, 301, noindex) cheguem ao domínio público
+- [x] **Republicar** — feito em `https://touristtalk.com.br/`, verificado no domínio
+  canônico: robots 200 com política única, sitemap 45 URLs / 96 alternativas, `llms.txt`
+  200, chave IndexNow 200, `/para-hoteis` 301, `lang` correto em 7 caminhos, `noindex`
+  em `/q/*`, `/demo/*`, `/convite`, `/auth`, `/reset-password`, `/app`, `/painel`
+- [x] `robots.txt` real de produção conferido ao vivo após publicar
 - [ ] Vincular a conta do Search Console a este projeto (existe verificada como dona, só não vinculada)
