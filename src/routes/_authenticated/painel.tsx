@@ -25,12 +25,13 @@ import { getMyAccess } from "@/lib/access.functions";
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
     meta: [
-      { title: "Painel do estabelecimento — Talk Global" },
+      { name: "robots", content: "noindex, nofollow" },
+      { title: "Painel do estabelecimento — TouristTalk" },
       {
         name: "description",
         content: "Gerencie seu QR Code permanente, atendimento, uso e plano de assinatura.",
       },
-      { property: "og:title", content: "Painel do estabelecimento — Talk Global" },
+      { property: "og:title", content: "Painel do estabelecimento — TouristTalk" },
       {
         property: "og:description",
         content: "QR Code, atendimento, consumo e cobrança do seu ponto de tradução.",

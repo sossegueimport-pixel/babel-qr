@@ -12,12 +12,13 @@ export const Route = createFileRoute("/demo/$code")({
   }),
   head: () => ({
     meta: [
-      { title: "Sala de demonstração — Talk Global" },
+      { name: "robots", content: "noindex, nofollow" },
+      { title: "Sala de demonstração — TouristTalk" },
       {
         name: "description",
         content: "Entre na sala de demonstração como comerciante ou turista e converse com tradução em tempo real.",
       },
-      { property: "og:title", content: "Sala de demonstração — Talk Global" },
+      { property: "og:title", content: "Sala de demonstração — TouristTalk" },
       { property: "og:description", content: "Conversa demonstrativa com tradução de voz em tempo real." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -5,14 +5,14 @@ import { useI18n } from "@/lib/i18n";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Termos de uso — Talk Global QR Translator" },
+      { title: "Termos de uso — TouristTalk" },
       {
         name: "description",
         content:
-          "Termos de uso da plataforma Talk Global: assinatura do comerciante, limites de uso por plano e uso gratuito pelo turista.",
+          "Termos de uso da plataforma TouristTalk: assinatura do comerciante, limites de uso por plano e uso gratuito pelo turista.",
       },
-      { property: "og:title", content: "Termos de uso — Talk Global" },
-      { property: "og:description", content: "Condições de uso e assinatura da plataforma Talk Global." },
+      { property: "og:title", content: "Termos de uso — TouristTalk" },
+      { property: "og:description", content: "Condições de uso e assinatura da plataforma TouristTalk." },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/terms" }],
   }),

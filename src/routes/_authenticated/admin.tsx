@@ -350,12 +350,13 @@ function FeatureFlagsCard({ enabled }: { enabled: boolean }) {
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Administração — Falaí" },
+      { name: "robots", content: "noindex, nofollow" },
+      { title: "Administração — TouristTalk" },
       {
         name: "description",
         content: "Visão geral de estabelecimentos, sessões, minutos e saúde do serviço de voz.",
       },
-      { property: "og:title", content: "Administração — Falaí" },
+      { property: "og:title", content: "Administração — TouristTalk" },
       { property: "og:description", content: "Painel administrativo da plataforma de tradução." },
     ],
   }),

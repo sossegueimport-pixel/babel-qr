@@ -17,6 +17,7 @@ import { getLanguage } from "@/lib/languages";
 export const Route = createFileRoute("/_authenticated/atendimento")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Central de atendimento — TouristTalk" },
       {
         name: "description",

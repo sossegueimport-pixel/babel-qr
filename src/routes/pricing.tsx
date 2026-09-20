@@ -9,13 +9,13 @@ import { listPlansForCountry } from "@/lib/billing.functions";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Planos e preços — Talk Global QR Translator" },
+      { title: "Planos e preços — TouristTalk" },
       {
         name: "description",
         content:
           "Planos mensais por país e moeda para estabelecimentos. O comerciante paga; o turista nunca paga nada.",
       },
-      { property: "og:title", content: "Planos e preços — Talk Global" },
+      { property: "og:title", content: "Planos e preços — TouristTalk" },
       {
         property: "og:description",
         content: "Escolha o plano do seu estabelecimento em Pix (Brasil) ou cartão (internacional).",

@@ -9,6 +9,7 @@ export const Route = createFileRoute("/convite/$token")({
   ssr: false,
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow" },
       { title: "Aceitar convite de atendimento — TouristTalk" },
       {
         name: "description",

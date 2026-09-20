@@ -80,7 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Falaí — Tradução de voz por QR Code" },
+      { title: "TouristTalk — Tradução de voz por QR Code" },
       {
         name: "description",
         content: "Tradução de voz em tempo real para turismo. Escaneie, escolha o idioma e converse.",
