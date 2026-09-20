@@ -108,6 +108,7 @@ sem comportamento de *doorway*. Versão `en` × `pt-BR` da mesma entidade: 0,29.
 | P2 | `lang` fixo `pt-BR` | `/communicate` servia `lang="pt-BR"` | Atributo hardcoded no shell raiz; `HTML_LANG` nunca usado | `documentLang(pathname)` no shell, derivado do caminho | `src/routes/__root.tsx` | `check_local.py` por caminho | `/communicate`→`en`, `/comunicarse`→`es`, `/es/…`→`es`, demais→`pt-BR` |
 | P3 | 307 em `/para-*` | `307 → /hoteis` | `redirect()` do router usa 307 por padrão | `redirect({ statusCode: 301, … })` | `src/routes/para-*.tsx` (5 arquivos) | Requisição sem seguir redirecionamento | 301 permanente em `/para-hoteis`, `/para-guias`, `/para-motoristas`, `/para-quiosques`, `/para-viajantes` |
 | P4 | Privadas sem `noindex` | `/q/ABC` 200, `robots_meta: -` | `noindex` existia só em `/auth` e `/reset-password` | `robots: noindex, nofollow` nas rotas privadas/tokenizadas | `src/routes/q.$code.tsx`, `demo.$code.tsx`, `t.$slug.tsx`, `convite.*`, `_authenticated.app.tsx`, `_authenticated/{painel,atendimento,inicio,admin}.tsx` | Leitura do `<meta name="robots">` em cada rota | 10 rotas com `noindex, nofollow` confirmado |
+| P12 | `robots.txt` declarava grupos próprios por robô | blocos `User-agent: Googlebot`, `Bingbot`, `GPTBot`, `ClaudeBot` e outros continham apenas `Allow: /` | quando o robô tem grupo próprio, a regra geral deixa de valer para ele e os bloqueios privados são neutralizados | colapsar tudo em um único `User-agent: *` com `Allow: /` e os `Disallow:` privados | `public/robots.txt` | `curl` do `robots.txt` publicado + leitura do `meta robots` em cada rota | HTTP 200 com política única; `noindex, nofollow` confirmado em `/q/*`, `/demo/*`, `/convite`, `/auth`, `/reset-password`, `/app`, `/painel` |
 
 Correções **não** aplicadas (exigem decisão ou ação externa): P5 (tempo de indexação +
 reenvio), P6 (consequência de P5), P7 (DNS), P8 (vincular a conta), P9/P10 (conteúdo/imagens).
@@ -135,6 +136,12 @@ Nenhuma migration, nenhuma tabela, nenhuma mudança em autenticação ou pagamen
   `noindex, nofollow`.
 - `check_sitemap.py` / `check_alt.py` / `check_live.py` (domínio público) → 45 URLs 200,
   0 duplicatas, 96 alternativas 200, `robots.txt` e `llms.txt` corretos.
+- Verificação no domínio canônico **após publicar** → `robots.txt` HTTP 200 com a política
+  única; `sitemap.xml` 45 `<loc>` e 96 alternativas; `llms.txt` HTTP 200 (7.909 bytes);
+  chave IndexNow HTTP 200; `/para-hoteis` → 301 `/hoteis`; `lang` correto em 7 caminhos
+  (`/communicate`→en, `/comunicarse`→es, `/en/*`→en, `/es/*`→es, demais→pt-BR);
+  `noindex, nofollow` em `/q/*`, `/demo/*`, `/convite`, `/auth`, `/reset-password`,
+  `/app`, `/painel`.
 
 ---
 
@@ -167,12 +174,22 @@ apenas para os três idiomas reais. Pendência P10: incluir as páginas-hub nas 
 
 ## 11. robots.txt
 
-`Sitemap:` aponta para o sitemap canônico. Blocos `Allow: /` explícitos para Googlebot,
-Bingbot, DuckDuckBot, YandexBot e bots de pré-visualização; `User-agent: *` permite o
-conteúdo público e bloqueia `/auth`, `/app`, `/admin`, `/painel`, `/inicio`, `/atendimento`,
-`/convite`, `/q/`, `/demo/`, `/api/`. Nenhum `Disallow: /` acidental. Bots de IA
-(Google-Extended, GPTBot, OAI-SearchBot, ChatGPT-User, PerplexityBot/-User, ClaudeBot,
-Applebot, Amazonbot, CCBot, meta-externalagent, MistralAI-User) permitidos.
+`Sitemap:` aponta para o sitemap canônico. A política é um **único bloco** `User-agent: *`
+com `Allow: /` seguido dos `Disallow:` das áreas privadas (`/auth`, `/app`, `/admin`,
+`/painel`, `/inicio`, `/atendimento`, `/convite`, `/q/`, `/demo/`, `/api/`). Nenhum
+`Disallow: /` acidental.
+
+Os grupos por robô (`User-agent: Googlebot`, `Bingbot`, `DuckDuckBot`, `YandexBot`,
+`GPTBot`, `ClaudeBot`, `Applebot`, `Amazonbot`, `CCBot`, `meta-externalagent`,
+`MistralAI-User` e outros, cada um apenas com `Allow: /`) foram **removidos de propósito**:
+quando um robô tem grupo próprio, a regra geral deixa de se aplicar a ele e os bloqueios
+privados são neutralizados exatamente para esse robô. Com um único bloco, a mesma política
+vale para todos, inclusive os bots de IA, que continuam permitidos no conteúdo público.
+
+Permitir o rastreamento no `robots.txt` **não** garante indexação nem citação por IA: isso
+depende de acesso HTTP real, HTML público, canonical, sitemap, qualidade e relevância do
+conteúdo, links internos/externos, Search Console/Bing Webmaster e das políticas de cada
+sistema — o robots.txt apenas retira o bloqueio.
 
 ## 12. Canonical
 
@@ -228,9 +245,10 @@ navegador e anotar a contagem como linha de base da Fase 02.
 
 ## 19. Recomendações (ordem sugerida)
 
-1. **Republicar** para que P1–P4 cheguem ao domínio público (as correções valem só no preview).
-2. **Vincular a conta do Search Console ao projeto** (P8) e reenviar o sitemap uma única vez
-   após a publicação; depois usar IndexNow para páginas novas/alteradas.
+1. ~~**Republicar**~~ — **feito**: P1–P4 e P12 publicados em `https://touristtalk.com.br/`
+   e verificados no domínio canônico (evidências na seção 7).
+2. **Vincular a conta do Search Console ao projeto** (P8) e reenviar o sitemap uma única
+   vez; depois usar IndexNow para páginas novas/alteradas.
 3. **Conectar o Bing Webmaster Tools** e verificar o domínio (P9 da fase anterior).
 4. **Imagens próprias + `og:image` dedicado** por página (1200×630) — hoje é a captura do
    hosting, idêntica em todo o site.
