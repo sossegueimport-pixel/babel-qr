@@ -1,0 +1,168 @@
+# AUDITORIA TYPESAFE + MONETIZAÇÃO — FASE 00
+
+Data: 2026-09-21 (UTC) · Escopo: ETAPA 1 (auditoria) e ETAPA 2 (documento).
+Nenhum código foi alterado antes deste registro. Nenhum pagamento real ativado.
+
+---
+
+## 1. Estado anterior
+
+O TouristTalk já possui uma raiz CORE consolidada (`src/lib/core/*`, `src/lib/billing/*`,
+`src/lib/sessions.*`) com autenticação, RBAC, entitlements, feature flags, conversa tipada,
+sessões, uso e uma carteira de minutos (`credit_grants` + `credit_usage`). A cobrança existe
+por provedor (Efí Pix e Stripe) atrás de uma interface única, mas o **modelo comercial atual é
+de planos/assinatura por estabelecimento**, não de pacotes vitalícios pré-pagos por usuário.
+Não existe nenhuma estrutura de indicação (referral) — nem tabela, nem código, nem rota.
+
+## 2. Arquitetura encontrada (mapa por conceito)
+
+| Conceito | Implementação atual | Arquivo / tabela | Responsável canônico | Duplicidades | Lacunas | Ação |
+| --- | --- | --- | --- | --- | --- | --- |
+| User / Auth | Supabase Auth + middleware | `integrations/supabase/auth-middleware.ts` | Supabase Auth | — | — | OK |
+| Establishment | `merchants` + ownership | `merchants.functions.ts` | `merchants` | — | — | OK |
+| Point | `locations` + QR | `qrcodes.functions.ts`, `locations` | `locations` | — | — | OK |
+| Presence | `point_presence` | `core/conversation/presence.server.ts` | `point_presence` | — | — | OK |
+| Availability | `attendant_profiles.status` | `attendant.server.ts` | `attendant_profiles` | — | — | OK |
+| Conversation | máquina tipada + `conversation_rooms` | `core/conversation/machine.ts` | `conversation_rooms` | — | — | OK |
+| Session | `translation_sessions` | `sessions.server.ts` | `translation_sessions` | — | — | OK |
+| Usage | `usage_events`, `usage_ledger`, `usage_daily` | `sessions.server.ts`, `core/usage.ts` | `usage_ledger` | 3 tabelas de uso com papéis diferentes (evento, ledger, agregado diário) — **não é duplicidade lógica, mas o custo estimado está hardcoded em dois lugares** | custo/minuto duplicado (`core/usage.ts` e `sessions.server.ts:261`) | CONSOLIDAR |
+| CreditWallet | `credit_grants` + `summarizeWallet` | `core/credits/wallet.ts`, `credits.server.ts` | `credit_grants` | — | saldo é derivado de grants, não de ledger completo | REUTILIZAR / ESTENDER |
+| Credit ledger | `credit_usage` (só débito) | `credit_usage` | — | — | **não existe lançamento tipado de crédito** (PURCHASE/BONUS/REFUND/ADJUSTMENT/REVERSAL) | AUSENTE |
+| Order | `orders` (PENDING/PAID/…) | `core/orders/orders.server.ts` | `orders` | — | `plan_code` amarrado a `plans` de assinatura | REUTILIZAR |
+| Payment | `payments`, `payment_events` | `billing/billing.server.ts` | `BillingService` | — | — | OK |
+| PaymentProvider | interface única Efí/Stripe | `billing/providers/types.ts` | `PaymentProvider` | — | — | OK |
+| PaymentStatus | enum fechado tipado | `billing/payment-status.ts` | `PaymentState` | estados persistidos em texto livre na coluna `payments.status` | sem constraint no banco | CORRIGIR (baixo risco) |
+| Packages | inexistente; hoje `plans` + `plan_prices` (assinatura mensal e passe) | `plans`, `plan_prices` | `plans` | — | sem `price_per_minute`, custo estimado, margem, destaque; `minutes` vem de `monthly_minutes`/`daily_minutes` | AUSENTE (estender `plans`, **não** criar tabela nova) |
+| Entitlement | `resolveEntitlementState` | `core/entitlement.server.ts` | EntitlementService | — | ainda modelado como assinatura/passe do merchant | CONSOLIDAR |
+| Efí | Pix + credenciais + webhook | `billing/providers/efi.server.ts` | efiProvider | — | produção não ativada (correto nesta fase) | OK |
+| Stripe | checkout | `billing/providers/stripe.server.ts` | stripeProvider | — | — | OK |
+| Webhook | validação + `webhook_events` único | `billing/webhooks.server.ts` | handleProviderWebhook | — | — | OK |
+| Feature flags | enum fechado + `admin_settings` | `core/flags.ts` | FeatureFlagState | — | faltam `PAYMENTS_ENABLED`, `REFERRALS_ENABLED` | AUSENTE (estender enum existente) |
+| Referral | **não existe** | — | — | — | tudo | AUSENTE |
+| Admin monetização | overview, Efí, flags, demo | `admin.functions.ts` | — | — | sem pacotes, carteiras, pedidos, indicações | AUSENTE |
+| Concorrência | `assertWithinPlan` (sessões ACTIVE com relógio faturável) | `sessions.server.ts:104` | ConcurrencyPolicy implícita | — | regra correta, mas acoplada a `plans` | CONSOLIDAR |
+
+## 3. Duplicidades encontradas
+
+1. **Custo estimado por minuto** definido em `core/usage.ts` (`costPerMinuteCents`, env) e novamente
+   hardcoded como `* 2` em `sessions.server.ts:261`. Uma responsabilidade, duas fontes. → CONSOLIDAR.
+2. **Duração/validade de crédito** calculada em `billing.server.ts:376` (assinatura 30 dias / passe)
+   e novamente em `orders.server.ts` via `validity_hours` do pedido. Risco de divergência. → CONSOLIDAR.
+3. **Limites de plano** (`sessions.server.ts:planLimitsFor`) e **carteira de minutos**
+   (`credit_grants`) respondem, hoje, a perguntas parecidas por caminhos diferentes: um bloqueia por
+   cota do plano, o outro por saldo. Não são carteiras paralelas, mas precisam de fronteira explícita:
+   carteira = minutos; plano = concorrência e limites operacionais. → CONSOLIDAR (documental + tipos).
+
+Nenhuma segunda carteira, nenhum segundo serviço de pagamento, nenhum segundo motor de tradução
+foi encontrado. Não há "Hydra" instalada — há lacunas.
+
+## 4. Correções realizadas
+
+Nenhuma nesta etapa, por determinação da própria instrução (auditar antes de alterar).
+
+## 5. Arquitetura canônica final (alvo)
+
+```text
+User → Establishment → Point → Presence → Availability → Conversation → Session → Usage → CreditWallet
+                                                                   ↑
+Package → Order → PaymentService → (Efí | Stripe) → Payment → Webhook → EntitlementService → CreditTransaction
+Referral → Qualification → Reward ────────────────────────────────────────────────────────→ CreditTransaction
+```
+
+Autoridade única por conceito: `credit_grants`+ledger (saldo), `usage_ledger` (consumo),
+`payments`/`BillingService` (pagamento), `orders` (pedido), `plans` estendida (pacote),
+nova `referrals` (indicação). Nenhuma tabela nova para conceito já existente.
+
+## 6. CreditWallet
+
+Existe e é única: `credit_grants` (concessões com validade) + `summarizeWallet` (matemática pura).
+Débito server-side por sessão, idempotente pelo índice único `credit_usage_session_unique`.
+Concessão idempotente pelo índice único `credit_grants_order_id_key`.
+**Lacuna:** o saldo deriva de grants, e os movimentos de crédito não-compra (bônus, estorno,
+ajuste manual) não têm lançamento tipado. Ação recomendada: ledger unificado
+`credit_transactions` alimentado por PURCHASE / REFERRAL_BONUS / PROMOTION_BONUS / MANUAL_GRANT /
+REFUND / ADJUSTMENT / USAGE / REVERSAL, com `credit_grants` permanecendo como a unidade de validade.
+
+## 7. Packages
+
+Não existem como conceito comercial vitalício. `plans` hoje modela assinatura mensal e passe por
+duração. Recomendação: estender `plans` com `minutes`, `price_per_minute` (derivado),
+`estimated_provider_cost_cents`, `featured`, mantendo `plan_prices` como fonte de preço por país e
+`sort_order`/`active` já existentes. Preço nunca vem do navegador: o cliente envia `package_id`.
+
+## 8. PaymentService
+
+Já é único (`BillingService`) com `PaymentProvider` como contrato. Webhook é a única fonte de
+confirmação; `confirmPayment` é o único caminho até `markOrderPaid` → `grantCredits`. Frontend não
+confirma pagamento. Reaproveitamento de tentativa aberta em janela de 30 min evita cobrança dupla.
+
+## 9. Efí
+
+Pix implementado com credenciais server-side, HMAC na URL de notificação, allowlist de IP,
+`webhook_events` único por `(provider, external_event_id)` e conferência de valor pago
+(`amount_mismatch` rejeita crédito). Produção permanece desativada.
+
+## 10. Referral
+
+Ausente por completo. Nada a reutilizar. Precisa de `referrals` (referrer, referred, code, status,
+timestamps) + política de qualificação configurável em `admin_settings` + reward via ledger.
+
+## 11. Rewards
+
+Ausente. Regra obrigatória: reward nunca cria carteira nova; entra como `CreditTransaction` do tipo
+`REFERRAL_BONUS`, idempotente por `(referral_id, beneficiary)`.
+
+## 12. TypeSafe / Jev readiness
+
+Já tipados e fechados: `PaymentState`, `FeatureFlag`, `ConversationState`, `Capability`, `OrgRole`,
+`attendant_status`, `support_request_status`, `merchant_role`, `app_role`.
+Não tipados: `orders.status` e `payments.status` no banco (texto livre), tipos de transação de
+crédito (inexistentes), estados de referral (inexistentes).
+Jev/TypeSafe só poderá ser sinal auxiliar (risco de abuso em indicação), nunca fonte de verdade para
+auth, saldo, pagamento ou concessão.
+
+## 13. Segurança
+
+Verificado nesta auditoria: preço e minutos são sempre resolvidos no servidor a partir de
+`plan_code`; o cliente não envia valor. Crédito só nasce de `markOrderPaid`. Débito é server-side.
+Webhook valida origem e é idempotente. RLS nega INSERT/UPDATE/DELETE em `credit_grants`,
+`credit_usage`, `orders`, `payments` (service-only).
+Pendência conhecida e **não tratada nesta fase**: alerta `member_invites_role_escalation`.
+
+## 14. Testes
+
+Existem 16 suítes em `tests/core` + 1 em `tests/security` (154 testes / 531 expectativas).
+Cobrem billing, entitlements, capabilities, RBAC, autorização, conversa, offline, QR, SEO.
+Faltam: ledger de crédito, idempotência de webhook ponta a ponta, referral, antiabuso,
+transições inválidas de pagamento (`PENDING_PAYMENT → crédito` deve falhar).
+
+## 15. Migrations
+
+Nenhuma nesta etapa.
+
+## 16. Arquivos alterados
+
+Nenhum.
+
+## 17. Arquivos criados
+
+`docs/AUDITORIA-TYPESAFE-MONETIZACAO-FASE-00.md` (este documento).
+
+## 18. Riscos pendentes
+
+- Custo/minuto duplicado pode gerar relatório financeiro divergente.
+- `orders.status` e `payments.status` sem restrição no banco permitem valor fora da máquina.
+- Modelo comercial atual é por estabelecimento; pacotes pré-pagos por usuário exigem decidir se a
+  carteira do turista é pessoal (`credit_grants.user_id`, já suportado) — e isso muda o painel.
+- Sem referral, qualquer implementação apressada tende a virar campo solto `referred_by`.
+
+## 19. O que NÃO foi implementado
+
+Tudo das ETAPAS 3 a 15: contratos, ledger, pacotes, PaymentService estendido, Efí em modo
+controlado, referral, rewards, antiabuso, interfaces Jev, testes novos e auditoria de segurança
+final. Nenhum pagamento real, nenhuma publicação.
+
+## 20. Próxima fase recomendada
+
+ETAPA 3 → ETAPA 5 em um bloco (contratos tipados + ledger `credit_transactions` + consolidação do
+custo/minuto), com testes, antes de tocar em pacotes, Efí e indicação.
