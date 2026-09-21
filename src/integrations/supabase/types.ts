@@ -320,6 +320,66 @@ export type Database = {
           },
         ]
       }
+      credit_transactions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          grant_id: string | null
+          id: string
+          idempotency_key: string
+          merchant_id: string | null
+          metadata: Json
+          reference_id: string | null
+          reference_type: string | null
+          seconds: number
+          type: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          grant_id?: string | null
+          id?: string
+          idempotency_key: string
+          merchant_id?: string | null
+          metadata?: Json
+          reference_id?: string | null
+          reference_type?: string | null
+          seconds: number
+          type: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          grant_id?: string | null
+          id?: string
+          idempotency_key?: string
+          merchant_id?: string | null
+          metadata?: Json
+          reference_id?: string | null
+          reference_type?: string | null
+          seconds?: number
+          type?: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_transactions_grant_id_fkey"
+            columns: ["grant_id"]
+            isOneToOne: false
+            referencedRelation: "credit_grants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_transactions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_usage: {
         Row: {
           correlation_id: string | null
@@ -1631,6 +1691,15 @@ export type Database = {
     Enums: {
       app_role: "admin" | "merchant"
       attendant_status: "ONLINE_AVAILABLE" | "PAUSED" | "BUSY" | "OFFLINE"
+      credit_transaction_type:
+        | "PURCHASE"
+        | "REFERRAL_BONUS"
+        | "PROMOTION_BONUS"
+        | "MANUAL_GRANT"
+        | "REFUND"
+        | "ADJUSTMENT"
+        | "USAGE"
+        | "REVERSAL"
       merchant_role: "owner" | "admin" | "manager" | "attendant"
       support_request_status:
         | "WAITING"
@@ -1772,6 +1841,16 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "merchant"],
       attendant_status: ["ONLINE_AVAILABLE", "PAUSED", "BUSY", "OFFLINE"],
+      credit_transaction_type: [
+        "PURCHASE",
+        "REFERRAL_BONUS",
+        "PROMOTION_BONUS",
+        "MANUAL_GRANT",
+        "REFUND",
+        "ADJUSTMENT",
+        "USAGE",
+        "REVERSAL",
+      ],
       merchant_role: ["owner", "admin", "manager", "attendant"],
       support_request_status: [
         "WAITING",
