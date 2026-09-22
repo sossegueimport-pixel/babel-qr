@@ -258,7 +258,16 @@ export async function closeSession(
     started_at: billableStart,
     ended_at: endedAt.toISOString(),
     duration_seconds: billableSeconds,
-    estimated_cost_cents: Math.ceil(billableSeconds / 60) * 2,
+    // Custo estimado tem uma única fonte: core/usage.ts.
+    estimated_cost_cents: buildUsageRecord({
+      organizationId: session.merchant_id ?? null,
+      sessionId: session.id,
+      startedAt: new Date(billableStart),
+      endedAt,
+      sourceLanguage: session.source_language,
+      targetLanguage: session.target_language,
+      provider: "azure",
+    }).estimatedCostCents,
     source_language: session.source_language,
     target_language: session.target_language,
     provider: "azure",
