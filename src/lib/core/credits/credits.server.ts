@@ -156,7 +156,28 @@ export async function grantCredits(db: AnyClient, input: GrantInput) {
 
   // Corrida entre dois webhooks do mesmo pedido: o índice único resolve.
   if (error) return { granted: false, reason: "already_granted" as const };
-  return { granted: true, grantId: data?.id as string };
+
+  const grantId = data?.id as string;
+  const type = input.transactionType ?? transactionTypeForGrantSource(input.source ?? "purchase");
+  const reference = input.reference ??
+    (input.orderId
+      ? ({ referenceType: "order", referenceId: input.orderId } as const)
+      : ({ referenceType: "admin", referenceId: grantId } as const));
+
+  // Entrada de minutos sempre deixa rastro tipado e auditável.
+  await recordCreditTransaction(db, {
+    userId: input.userId,
+    merchantId: input.merchantId,
+    grantId,
+    type,
+    seconds: input.minutes * 60,
+    referenceType: reference.referenceType,
+    referenceId: reference.referenceId,
+    createdBy: input.createdBy ?? null,
+    metadata: { minutes: input.minutes, validityHours: input.validityHours },
+  });
+
+  return { granted: true, grantId };
 }
 
 export interface ConsumeInput extends WalletScope {
