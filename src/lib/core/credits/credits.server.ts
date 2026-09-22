@@ -32,6 +32,38 @@ function mapGrant(row: any): CreditGrant {
   };
 }
 
+/**
+ * Livro-caixa: registra o movimento com sinal determinístico e chave
+ * idempotente. Reprocessar o mesmo movimento não duplica o lançamento —
+ * o índice único da chave resolve a corrida.
+ */
+export async function recordCreditTransaction(db: AnyClient, input: CreditTransactionInput) {
+  const seconds = signedSeconds(input.type, input.seconds);
+  if (seconds === 0) return { recorded: false as const, reason: "no_seconds" as const };
+
+  const idempotencyKey = creditIdempotencyKey(
+    input.type,
+    { referenceType: input.referenceType, referenceId: input.referenceId },
+    input.grantId ?? undefined,
+  );
+
+  const { error } = await db.from("credit_transactions").insert({
+    user_id: input.userId,
+    merchant_id: input.merchantId,
+    grant_id: input.grantId ?? null,
+    type: input.type,
+    seconds,
+    reference_type: input.referenceType,
+    reference_id: input.referenceId,
+    idempotency_key: idempotencyKey,
+    created_by: input.createdBy ?? null,
+    metadata: input.metadata ?? {},
+  });
+
+  if (error) return { recorded: false as const, reason: "already_recorded" as const };
+  return { recorded: true as const, idempotencyKey, seconds };
+}
+
 /** Créditos que valem para este escopo: os da conta e os do estabelecimento. */
 export async function listGrants(db: AnyClient, scope: WalletScope): Promise<CreditGrant[]> {
   const grants: CreditGrant[] = [];
