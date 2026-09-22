@@ -6,6 +6,12 @@
  */
 import { debitPlan, summarizeWallet, EMPTY_WALLET } from "./wallet";
 import type { CreditGrant, WalletState } from "./wallet";
+import {
+  creditIdempotencyKey,
+  signedSeconds,
+  transactionTypeForGrantSource,
+} from "./ledger";
+import type { CreditTransactionInput, CreditTransactionType } from "./ledger";
 
 type AnyClient = { from: (t: string) => any };
 
