@@ -1,6 +1,7 @@
 import { getRequestIP } from "@tanstack/react-start/server";
 import { logEvent } from "./logging";
 import { DEFAULT_MAX_SESSION_MINUTES } from "./languages";
+import { buildUsageRecord } from "./core/usage";
 
 export function maxSessionMinutes(): number {
   const raw = process.env["MAX_SESSION_MINUTES"];
