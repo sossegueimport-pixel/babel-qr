@@ -115,6 +115,11 @@ export interface GrantInput {
   validityHours: number;
   offlineAllowed: boolean;
   source?: string;
+  /** Tipo do lançamento no ledger; derivado de `source` quando ausente. */
+  transactionType?: CreditTransactionType;
+  /** Origem auditável quando não há pedido (bônus, promoção, ajuste admin). */
+  reference?: { referenceType: CreditTransactionInput["referenceType"]; referenceId: string };
+  createdBy?: string | null;
 }
 
 /**
