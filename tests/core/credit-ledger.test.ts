@@ -25,6 +25,11 @@ function fakeDb() {
       order: () => api,
       is: (c: string, v: unknown) => (filters.push([c, v]), api),
       eq: (c: string, v: unknown) => (filters.push([c, v]), api),
+      // Consultas em lista são aguardadas diretamente (sem maybeSingle).
+      then: (resolve: (v: any) => void) => {
+        const rows = tables[table]!.filter((r) => filters.every(([c, v]) => r[c] === v));
+        resolve({ data: rows, error: null });
+      },
       maybeSingle: async () => {
         const row = tables[table]!.find((r) => filters.every(([c, v]) => r[c] === v));
         return { data: row ?? null, error: null };
