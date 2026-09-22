@@ -229,6 +229,21 @@ export async function consumeSeconds(db: AnyClient, input: ConsumeInput) {
     correlation_id: input.correlationId ?? null,
   });
 
+  // Saída de minutos no mesmo livro-caixa das entradas.
+  const debited = plan.reduce((a, s) => a + s.seconds, 0);
+  if (debited > 0) {
+    await recordCreditTransaction(db, {
+      userId: input.userId,
+      merchantId: input.merchantId,
+      grantId: plan[0]?.grantId ?? null,
+      type: "USAGE",
+      seconds: debited,
+      referenceType: "session",
+      referenceId: input.sessionId ?? input.correlationId ?? crypto.randomUUID(),
+      metadata: { offline: Boolean(input.offline) },
+    });
+  }
+
   const wallet = summarizeWallet(grants);
   return { debited: plan.reduce((a, s) => a + s.seconds, 0), remainingSeconds: wallet.remainingSeconds };
 }
