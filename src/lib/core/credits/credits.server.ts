@@ -245,5 +245,5 @@ export async function consumeSeconds(db: AnyClient, input: ConsumeInput) {
   }
 
   const wallet = summarizeWallet(grants);
-  return { debited: plan.reduce((a, s) => a + s.seconds, 0), remainingSeconds: wallet.remainingSeconds };
+  return { debited, remainingSeconds: wallet.remainingSeconds };
 }
