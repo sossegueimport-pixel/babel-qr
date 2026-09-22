@@ -1124,6 +1124,8 @@ export type Database = {
           created_at: string
           daily_minutes: number
           duration_hours: number | null
+          estimated_provider_cost_cents: number | null
+          featured: boolean
           id: string
           kind: string
           max_concurrent_sessions: number
@@ -1139,6 +1141,8 @@ export type Database = {
           created_at?: string
           daily_minutes?: number
           duration_hours?: number | null
+          estimated_provider_cost_cents?: number | null
+          featured?: boolean
           id?: string
           kind?: string
           max_concurrent_sessions?: number
@@ -1154,6 +1158,8 @@ export type Database = {
           created_at?: string
           daily_minutes?: number
           duration_hours?: number | null
+          estimated_provider_cost_cents?: number | null
+          featured?: boolean
           id?: string
           kind?: string
           max_concurrent_sessions?: number
