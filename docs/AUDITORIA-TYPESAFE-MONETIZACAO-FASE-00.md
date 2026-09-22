@@ -56,9 +56,20 @@ Não existe nenhuma estrutura de indicação (referral) — nem tabela, nem cód
 Nenhuma segunda carteira, nenhum segundo serviço de pagamento, nenhum segundo motor de tradução
 foi encontrado. Não há "Hydra" instalada — há lacunas.
 
-## 4. Correções realizadas
+## 4. Correções realizadas (ETAPAS 3, 4 e 5 — aprovadas após a auditoria)
 
-Nenhuma nesta etapa, por determinação da própria instrução (auditar antes de alterar).
+1. **Contratos tipados do crédito** (`src/lib/core/credits/ledger.ts`): conjunto fechado
+   `CreditTransactionType` (PURCHASE, REFERRAL_BONUS, PROMOTION_BONUS, MANUAL_GRANT, REFUND,
+   ADJUSTMENT, USAGE, REVERSAL), sinal derivado do tipo (`signedSeconds`) e chave idempotente
+   determinística (`creditIdempotencyKey`). O cliente nunca informa sinal nem valor de saldo.
+2. **Ledger único** (`credit_transactions`): toda entrada e saída de minutos passa a ter
+   lançamento com origem (`order`, `session`, `referral`, `promotion`, `admin`, `payment`) e
+   chave única. `grantCredits` registra a entrada; `consumeSeconds` registra a saída.
+   Nenhuma carteira nova: `credit_grants` continua a autoridade de saldo e validade.
+3. **Custo por minuto consolidado**: `sessions.server.ts` deixou de multiplicar por `2` e passou a
+   usar `buildUsageRecord` (`core/usage.ts`) — uma responsabilidade, uma fonte.
+
+Carteiras de pessoa e de estabelecimento usam o mesmo ledger, conforme decidido nesta fase.
 
 ## 5. Arquitetura canônica final (alvo)
 
@@ -138,15 +149,22 @@ transições inválidas de pagamento (`PENDING_PAYMENT → crédito` deve falhar
 
 ## 15. Migrations
 
-Nenhuma nesta etapa.
+1 migration: tipo `credit_transaction_type` e tabela `credit_transactions` (índice único de
+idempotência, índices por pessoa/estabelecimento/origem, GRANT para `authenticated`/`service_role`,
+RLS ativa — leitura apenas do próprio dono, membro do estabelecimento ou administrador; escrita
+somente pelo servidor).
 
 ## 16. Arquivos alterados
 
-Nenhum.
+- `src/lib/core/credits/credits.server.ts` (ledger na concessão e no consumo)
+- `src/lib/sessions.server.ts` (custo estimado com fonte única)
 
 ## 17. Arquivos criados
 
-`docs/AUDITORIA-TYPESAFE-MONETIZACAO-FASE-00.md` (este documento).
+- `docs/AUDITORIA-TYPESAFE-MONETIZACAO-FASE-00.md` (este documento)
+- `src/lib/core/credits/ledger.ts`
+- `tests/core/credit-ledger.test.ts` (10 testes: tipos fechados, sinal, idempotência, compra,
+  consumo, débito duplicado, carteira pessoal e de estabelecimento)
 
 ## 18. Riscos pendentes
 
@@ -158,11 +176,17 @@ Nenhum.
 
 ## 19. O que NÃO foi implementado
 
-Tudo das ETAPAS 3 a 15: contratos, ledger, pacotes, PaymentService estendido, Efí em modo
+ETAPAS 6 a 15: contratos, ledger, pacotes, PaymentService estendido, Efí em modo
 controlado, referral, rewards, antiabuso, interfaces Jev, testes novos e auditoria de segurança
 final. Nenhum pagamento real, nenhuma publicação.
 
 ## 20. Próxima fase recomendada
 
-ETAPA 3 → ETAPA 5 em um bloco (contratos tipados + ledger `credit_transactions` + consolidação do
-custo/minuto), com testes, antes de tocar em pacotes, Efí e indicação.
+ETAPA 6 (pacotes vitalícios estendendo `plans`/`plan_prices`, preço sempre resolvido no servidor) e
+ETAPA 7 (PaymentService recebendo `package_id`), antes de Efí em modo controlado e da indicação.
+
+### Validação final desta entrega
+
+Typecheck: PASS · Unit tests: PASS (164 testes / 561 expectativas / 0 falhas) ·
+CreditWallet: PASS · TypeSafe contracts: PASS · Payment architecture: inalterada ·
+Referral: não implementado · Segurança: sem novo acesso de escrita; pagamento real desativado.

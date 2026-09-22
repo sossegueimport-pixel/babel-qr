@@ -6,6 +6,12 @@
  */
 import { debitPlan, summarizeWallet, EMPTY_WALLET } from "./wallet";
 import type { CreditGrant, WalletState } from "./wallet";
+import {
+  creditIdempotencyKey,
+  signedSeconds,
+  transactionTypeForGrantSource,
+} from "./ledger";
+import type { CreditTransactionInput, CreditTransactionType } from "./ledger";
 
 type AnyClient = { from: (t: string) => any };
 
@@ -24,6 +30,38 @@ function mapGrant(row: any): CreditGrant {
     offlineAllowed: Boolean(row.offline_allowed),
     source: (row.source as string) ?? "purchase",
   };
+}
+
+/**
+ * Livro-caixa: registra o movimento com sinal determinístico e chave
+ * idempotente. Reprocessar o mesmo movimento não duplica o lançamento —
+ * o índice único da chave resolve a corrida.
+ */
+export async function recordCreditTransaction(db: AnyClient, input: CreditTransactionInput) {
+  const seconds = signedSeconds(input.type, input.seconds);
+  if (seconds === 0) return { recorded: false as const, reason: "no_seconds" as const };
+
+  const idempotencyKey = creditIdempotencyKey(
+    input.type,
+    { referenceType: input.referenceType, referenceId: input.referenceId },
+    input.grantId ?? undefined,
+  );
+
+  const { error } = await db.from("credit_transactions").insert({
+    user_id: input.userId,
+    merchant_id: input.merchantId,
+    grant_id: input.grantId ?? null,
+    type: input.type,
+    seconds,
+    reference_type: input.referenceType,
+    reference_id: input.referenceId,
+    idempotency_key: idempotencyKey,
+    created_by: input.createdBy ?? null,
+    metadata: input.metadata ?? {},
+  });
+
+  if (error) return { recorded: false as const, reason: "already_recorded" as const };
+  return { recorded: true as const, idempotencyKey, seconds };
 }
 
 /** Créditos que valem para este escopo: os da conta e os do estabelecimento. */
@@ -77,6 +115,11 @@ export interface GrantInput {
   validityHours: number;
   offlineAllowed: boolean;
   source?: string;
+  /** Tipo do lançamento no ledger; derivado de `source` quando ausente. */
+  transactionType?: CreditTransactionType;
+  /** Origem auditável quando não há pedido (bônus, promoção, ajuste admin). */
+  reference?: { referenceType: CreditTransactionInput["referenceType"]; referenceId: string };
+  createdBy?: string | null;
 }
 
 /**
@@ -113,7 +156,28 @@ export async function grantCredits(db: AnyClient, input: GrantInput) {
 
   // Corrida entre dois webhooks do mesmo pedido: o índice único resolve.
   if (error) return { granted: false, reason: "already_granted" as const };
-  return { granted: true, grantId: data?.id as string };
+
+  const grantId = data?.id as string;
+  const type = input.transactionType ?? transactionTypeForGrantSource(input.source ?? "purchase");
+  const reference = input.reference ??
+    (input.orderId
+      ? ({ referenceType: "order", referenceId: input.orderId } as const)
+      : ({ referenceType: "admin", referenceId: grantId } as const));
+
+  // Entrada de minutos sempre deixa rastro tipado e auditável.
+  await recordCreditTransaction(db, {
+    userId: input.userId,
+    merchantId: input.merchantId,
+    grantId,
+    type,
+    seconds: input.minutes * 60,
+    referenceType: reference.referenceType,
+    referenceId: reference.referenceId,
+    createdBy: input.createdBy ?? null,
+    metadata: { minutes: input.minutes, validityHours: input.validityHours },
+  });
+
+  return { granted: true, grantId };
 }
 
 export interface ConsumeInput extends WalletScope {
@@ -165,6 +229,21 @@ export async function consumeSeconds(db: AnyClient, input: ConsumeInput) {
     correlation_id: input.correlationId ?? null,
   });
 
+  // Saída de minutos no mesmo livro-caixa das entradas.
+  const debited = plan.reduce((a, s) => a + s.seconds, 0);
+  if (debited > 0) {
+    await recordCreditTransaction(db, {
+      userId: input.userId,
+      merchantId: input.merchantId,
+      grantId: plan[0]?.grantId ?? null,
+      type: "USAGE",
+      seconds: debited,
+      referenceType: "session",
+      referenceId: input.sessionId ?? input.correlationId ?? crypto.randomUUID(),
+      metadata: { offline: Boolean(input.offline) },
+    });
+  }
+
   const wallet = summarizeWallet(grants);
-  return { debited: plan.reduce((a, s) => a + s.seconds, 0), remainingSeconds: wallet.remainingSeconds };
+  return { debited, remainingSeconds: wallet.remainingSeconds };
 }
