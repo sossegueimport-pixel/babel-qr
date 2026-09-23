@@ -76,6 +76,180 @@ export const BillingService = {
     });
   },
 
+  /**
+   * Compra de pacote pré-pago de minutos (passe). Mesmo PaymentService,
+   * mesmo provider resolver, mesmo pedido: o provedor é só o meio de
+   * pagamento. O navegador envia apenas o código do pacote — preço, minutos
+   * e validade são decididos aqui.
+   *
+   * A carteira serve pessoa e estabelecimento: `merchantId` opcional define
+   * se o crédito é da conta pessoal ou do estabelecimento.
+   */
+  async startPackageCheckout(
+    db: AnyClient,
+    args: {
+      buyer: { id: string; name: string; email?: string | null };
+      merchantId?: string | null;
+      packageCode: string;
+      country: string;
+      currency?: string | null;
+      returnUrl: string;
+    },
+  ) {
+    const resolved = resolvePaymentProvider({
+      merchantCountry: args.country,
+      merchantCurrency: args.currency ?? undefined,
+      planCode: args.packageCode,
+    });
+
+    const { resolveMinutePackage } = await import("../core/packages/packages.server");
+    const pkg = await resolveMinutePackage(db, {
+      code: args.packageCode,
+      priceRegion: resolved.priceRegion,
+      currency: resolved.currency,
+    });
+    if (!pkg) throw new Error("package_not_found");
+
+    const provider = PROVIDERS[resolved.provider]!;
+    const merchantId = args.merchantId ?? null;
+
+    // Pedido primeiro: é a raiz comercial e já garante idempotência de 30 min.
+    const order = await openOrder(db, {
+      userId: args.buyer.id,
+      merchantId,
+      mode: merchantId ? "merchant" : "tourist",
+      planId: pkg.id,
+      planCode: pkg.code,
+      provider: provider.id,
+      country: args.country.toUpperCase(),
+      currency: pkg.currency,
+      amountCents: pkg.amountCents,
+      minutes: pkg.minutes,
+      validityHours: pkg.validityHours,
+      offlineAllowed: false,
+      correlationId: newCorrelationId(),
+    });
+
+    // Tentativa aberta do mesmo pedido: devolve a cobrança existente em vez
+    // de criar outra no provedor.
+    let existing: any = null;
+    if (order.payment_id) {
+      const { data } = await db
+        .from("payments")
+        .select("id, status, external_payment_id, checkout_url, pix_payload, pix_qr_code_image")
+        .eq("id", order.payment_id)
+        .maybeSingle();
+      existing = data ?? null;
+    }
+
+    logEvent("PAYMENT_ATTEMPT_STARTED", {
+      paymentAttemptId: order.correlation_id,
+      correlationId: order.correlation_id,
+      provider: provider.id,
+      environment: provider.environment?.() ?? "production",
+      planCode: pkg.code,
+      amountCents: pkg.amountCents,
+      currency: pkg.currency,
+      merchantId,
+      chargeId: existing?.external_payment_id ?? null,
+      operation: "checkout",
+      reused: Boolean(existing?.external_payment_id),
+      requestedAt: new Date().toISOString(),
+    });
+
+    const result = await provider.createCheckout({
+      merchantId: merchantId ?? args.buyer.id,
+      merchantName: args.buyer.name,
+      merchantEmail: args.buyer.email ?? null,
+      planCode: pkg.code,
+      planName: pkg.name,
+      planKind: "pass",
+      currency: pkg.currency,
+      amountCents: pkg.amountCents,
+      externalPriceId: pkg.externalPriceId,
+      correlationId: order.correlation_id,
+      returnUrl: args.returnUrl,
+      existingExternalId: existing?.external_payment_id ?? null,
+    });
+
+    const dbStatus =
+      result.status === "requires_configuration"
+        ? toDbStatus("UNAVAILABLE")
+        : result.details?.["pixCopiaECola"] || result.checkoutUrl
+          ? toDbStatus("PIX_AVAILABLE")
+          : toDbStatus("PENDING_PAYMENT");
+
+    const pixFields = {
+      pix_payload: result.details?.["pixCopiaECola"] ?? null,
+      pix_qr_code_image: result.details?.["pixQrCodeImage"] ?? null,
+      pix_expires_at: result.details?.["pixExpiresAt"] ?? null,
+    };
+
+    let paymentId: string | null = existing?.id ?? null;
+    if (paymentId) {
+      await db
+        .from("payments")
+        .update({
+          status: dbStatus,
+          external_payment_id: result.externalId,
+          checkout_url: result.checkoutUrl,
+          ...pixFields,
+        })
+        .eq("id", paymentId);
+    } else {
+      const { data: inserted } = await db
+        .from("payments")
+        .insert({
+          merchant_id: merchantId,
+          provider: provider.id,
+          kind: "one_time",
+          currency: pkg.currency,
+          amount_cents: pkg.amountCents,
+          status: dbStatus,
+          external_payment_id: result.externalId,
+          checkout_url: result.checkoutUrl,
+          correlation_id: order.correlation_id,
+          order_id: order.id,
+          ...pixFields,
+        })
+        .select("id")
+        .single();
+      paymentId = inserted?.id ?? null;
+      await attachPayment(db, order.id, paymentId);
+    }
+
+    logEvent("PAYMENT_ATTEMPT_RESULT", {
+      paymentAttemptId: order.correlation_id,
+      correlationId: order.correlation_id,
+      provider: provider.id,
+      chargeId: result.externalId,
+      state: dbStatus,
+      respondedAt: new Date().toISOString(),
+    });
+
+    return {
+      provider: provider.id,
+      packageCode: pkg.code,
+      packageName: pkg.name,
+      minutes: pkg.minutes,
+      validityHours: pkg.validityHours,
+      currency: pkg.currency,
+      amountCents: pkg.amountCents,
+      checkoutUrl: result.checkoutUrl,
+      pixCode: result.details?.["pixCopiaECola"] ?? null,
+      pixQrCodeImage: result.details?.["pixQrCodeImage"] ?? null,
+      status: result.status,
+      message: result.message ?? null,
+      correlationId: order.correlation_id,
+      orderId: order.id,
+      paymentId,
+      chargeId: result.externalId,
+      state: fromDbStatus(dbStatus),
+    };
+  },
+
+
+
   async startCheckout(
     db: AnyClient,
     args: {
