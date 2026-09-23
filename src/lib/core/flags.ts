@@ -5,19 +5,31 @@
  * A decisão real de acesso continua sendo AUTH + OWNERSHIP + ENTITLEMENT +
  * CAPABILITY + FLAG + RATE LIMIT (ver core/authorization.server.ts).
  */
-export type FeatureFlag = "TRANSLATION_ENABLED" | "DEMO_ENABLED" | "OFFLINE_ENABLED";
+export type FeatureFlag =
+  | "TRANSLATION_ENABLED"
+  | "DEMO_ENABLED"
+  | "OFFLINE_ENABLED"
+  | "PAYMENTS_ENABLED"
+  | "REFERRALS_ENABLED";
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   "TRANSLATION_ENABLED",
   "DEMO_ENABLED",
   "OFFLINE_ENABLED",
+  "PAYMENTS_ENABLED",
+  "REFERRALS_ENABLED",
 ] as const;
 
-/** Estado inicial obrigatório: tradução desligada (nenhum custo Azure). */
+/**
+ * Estado inicial obrigatório: tradução desligada (nenhum custo Azure) e
+ * pagamento real desligado (nenhuma cobrança em produção).
+ */
 export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlag, boolean> = {
   TRANSLATION_ENABLED: false,
   DEMO_ENABLED: true,
   OFFLINE_ENABLED: false,
+  PAYMENTS_ENABLED: false,
+  REFERRALS_ENABLED: false,
 };
 
 export type FeatureFlagState = Record<FeatureFlag, boolean>;

@@ -986,7 +986,7 @@ export type Database = {
           external_payment_id: string | null
           id: string
           kind: string
-          merchant_id: string
+          merchant_id: string | null
           order_id: string | null
           paid_at: string | null
           payment_token_hash: string | null
@@ -1008,7 +1008,7 @@ export type Database = {
           external_payment_id?: string | null
           id?: string
           kind?: string
-          merchant_id: string
+          merchant_id?: string | null
           order_id?: string | null
           paid_at?: string | null
           payment_token_hash?: string | null
@@ -1030,7 +1030,7 @@ export type Database = {
           external_payment_id?: string | null
           id?: string
           kind?: string
-          merchant_id?: string
+          merchant_id?: string | null
           order_id?: string | null
           paid_at?: string | null
           payment_token_hash?: string | null
