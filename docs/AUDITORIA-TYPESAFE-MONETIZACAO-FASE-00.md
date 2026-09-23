@@ -158,11 +158,14 @@ somente pelo servidor).
 
 - `src/lib/core/credits/credits.server.ts` (ledger na concessão e no consumo)
 - `src/lib/sessions.server.ts` (custo estimado com fonte única)
+- `public.plans` (colunas `featured` e `estimated_provider_cost_cents`, ETAPA 6)
 
 ## 17. Arquivos criados
 
 - `docs/AUDITORIA-TYPESAFE-MONETIZACAO-FASE-00.md` (este documento)
 - `src/lib/core/credits/ledger.ts`
+- `src/lib/core/packages/packages.ts` e `packages.server.ts` (ETAPA 6 — pacotes de minutos)
+- `tests/core/packages.test.ts` (5 testes: preço/minuto, margem, vitrine, autoridade de preço, leitura)
 - `tests/core/credit-ledger.test.ts` (10 testes: tipos fechados, sinal, idempotência, compra,
   consumo, débito duplicado, carteira pessoal e de estabelecimento)
 
@@ -176,7 +179,7 @@ somente pelo servidor).
 
 ## 19. O que NÃO foi implementado
 
-ETAPAS 6 a 15: contratos, ledger, pacotes, PaymentService estendido, Efí em modo
+ETAPAS 7 a 15: contratos, ledger, pacotes, PaymentService estendido, Efí em modo
 controlado, referral, rewards, antiabuso, interfaces Jev, testes novos e auditoria de segurança
 final. Nenhum pagamento real, nenhuma publicação.
 
@@ -190,3 +193,17 @@ ETAPA 7 (PaymentService recebendo `package_id`), antes de Efí em modo controlad
 Typecheck: PASS · Unit tests: PASS (164 testes / 561 expectativas / 0 falhas) ·
 CreditWallet: PASS · TypeSafe contracts: PASS · Payment architecture: inalterada ·
 Referral: não implementado · Segurança: sem novo acesso de escrita; pagamento real desativado.
+
+
+## 21. ETAPA 6 — Pacotes de minutos (concluída)
+
+PROBLEMA: não existia conceito de pacote pré-pago; só planos mensais por estabelecimento.
+EVIDÊNCIA: `plans` já possuía `kind = 'pass'` e `duration_hours`, usados apenas pelo Passe Diário.
+CAUSA: modelo comercial nasceu como assinatura.
+CORREÇÃO: pacote = plano do tipo passe (minutos + validade) com preço em `plan_prices`. Nenhuma
+tabela nova. `plans` ganhou `featured` e `estimated_provider_cost_cents` para o administrador.
+Regras puras (preço por minuto, margem estimada, vitrine ordenada, resolução por código) em
+`src/lib/core/packages/packages.ts`; leitura canônica em `packages.server.ts`. O navegador envia
+apenas o código do pacote — preço e minutos são sempre resolvidos no servidor.
+TESTE: `tests/core/packages.test.ts`.
+RESULTADO: Typecheck PASS · 169 testes / 574 expectativas / 0 falhas. Nenhum pagamento ativado.
