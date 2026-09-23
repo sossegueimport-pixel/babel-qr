@@ -156,3 +156,106 @@ export const getPaymentState = createServerFn({ method: "POST" })
     const { BillingService } = await import("./billing/billing.server");
     return BillingService.refreshPaymentState(supabaseAdmin, { paymentId: data.paymentId });
   });
+
+/**
+ * Vitrine pública dos pacotes de minutos. Preço e minutos sempre vêm do
+ * servidor; o navegador nunca envia valores.
+ */
+export const listMinutePackagesForCountry = createServerFn({ method: "GET" })
+  .inputValidator((data: { country?: string }) => ({
+    country: String(data?.country ?? "BR")
+      .toUpperCase()
+      .slice(0, 2),
+  }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { listMinutePackages } = await import("./core/packages/packages.server");
+    const { getCountry } = await import("./billing/countries");
+    const country = getCountry(data.country);
+    const packages = await listMinutePackages(
+      supabaseAdmin,
+      country.priceRegion,
+      country.currency,
+    );
+    return { country: country.code, currency: country.currency, packages };
+  });
+
+/**
+ * Compra de pacote: o cliente manda só o código. Sem PAYMENTS_ENABLED
+ * nenhuma cobrança é aberta no provedor.
+ */
+export const startPackagePurchase = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { packageCode: string; scope?: "personal" | "merchant"; returnUrl?: string }) => {
+    const packageCode = String(data?.packageCode ?? "").slice(0, 40);
+    if (!packageCode) throw new Error("Pacote inválido.");
+    const scope = data?.scope === "merchant" ? ("merchant" as const) : ("personal" as const);
+    let returnUrl = String(data?.returnUrl ?? "");
+    if (!/^https?:\/\//.test(returnUrl)) returnUrl = "";
+    return { packageCode, scope, returnUrl };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { readFeatureFlags } = await import("./core/flags.server");
+    const flags = await readFeatureFlags(supabaseAdmin);
+    if (!flags.PAYMENTS_ENABLED) {
+      return {
+        success: false as const,
+        code: "payments_disabled",
+        userMessage: "A compra de minutos ainda não está liberada.",
+      };
+    }
+
+    // Conta pessoal por padrão; o estabelecimento só entra quando o usuário
+    // é dono dele (ownership resolvido no servidor, nunca enviado pelo cliente).
+    let merchantId: string | null = null;
+    let country = "BR";
+    let currency: string | null = null;
+    const { data: merchant } = await context.supabase
+      .from("merchants")
+      .select("id, country, currency")
+      .eq("owner_user_id", context.userId)
+      .maybeSingle();
+    if (merchant) {
+      country = merchant.country as string;
+      currency = (merchant.currency as string) ?? null;
+      if (data.scope === "merchant") merchantId = merchant.id as string;
+    }
+
+    const claims = context.claims as { email?: string } | null;
+    const { BillingService } = await import("./billing/billing.server");
+    const { ProviderApiError } = await import("./billing/providers/efi-errors");
+
+    try {
+      const result = await BillingService.startPackageCheckout(supabaseAdmin, {
+        buyer: {
+          id: context.userId,
+          name: claims?.email?.split("@")[0] ?? "TouristTalk",
+          email: claims?.email ?? null,
+        },
+        merchantId,
+        packageCode: data.packageCode,
+        country,
+        currency,
+        returnUrl: data.returnUrl || "https://touristtalk.com.br/app",
+      });
+      return { success: true as const, ...result };
+    } catch (error) {
+      if (error instanceof ProviderApiError) {
+        return {
+          success: false as const,
+          code: error.payload.code,
+          userMessage: "Não foi possível iniciar o pagamento agora. Tente novamente.",
+        };
+      }
+      const reason = error instanceof Error ? error.message : "";
+      return {
+        success: false as const,
+        code: reason.split(":")[0] || "internal_error",
+        userMessage:
+          reason === "package_not_found"
+            ? "Este pacote não está disponível para o seu país."
+            : "Não foi possível iniciar o pagamento agora. Tente novamente.",
+      };
+    }
+  });
