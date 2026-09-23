@@ -98,7 +98,7 @@ export const BillingService = {
   ) {
     const resolved = resolvePaymentProvider({
       merchantCountry: args.country,
-      merchantCurrency: args.currency ?? undefined,
+      ...(args.currency ? { merchantCurrency: args.currency } : {}),
       planCode: args.packageCode,
     });
 
