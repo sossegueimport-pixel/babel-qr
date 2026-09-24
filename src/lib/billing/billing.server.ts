@@ -94,6 +94,8 @@ export const BillingService = {
       country: string;
       currency?: string | null;
       returnUrl: string;
+      paymentsEnabled?: boolean;
+      realPaymentsEnabled?: boolean;
     },
   ) {
     const resolved = resolvePaymentProvider({
@@ -111,6 +113,16 @@ export const BillingService = {
     if (!pkg) throw new Error("package_not_found");
 
     const provider = PROVIDERS[resolved.provider]!;
+
+    // Modo controlado: produção só com autorização explícita.
+    const { decidePaymentMode } = await import("./payment-mode");
+    const mode = decidePaymentMode({
+      paymentsEnabled: args.paymentsEnabled ?? false,
+      realPaymentsEnabled: args.realPaymentsEnabled ?? false,
+      environment: ((await provider.environment?.()) ?? "production") as "production" | "homologation",
+    });
+    if (!mode.allowed) throw new Error(mode.reason);
+
     const merchantId = args.merchantId ?? null;
 
     // Pedido primeiro: é a raiz comercial e já garante idempotência de 30 min.

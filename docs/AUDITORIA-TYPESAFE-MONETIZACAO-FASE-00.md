@@ -225,3 +225,8 @@ RESULTADO: Typecheck PASS · 169 testes / 574 expectativas / 0 falhas. Nenhum pa
 **ESCOPO DA CARTEIRA**: `scope = personal | merchant`; o vínculo com o estabelecimento é resolvido no servidor por ownership, nunca enviado pelo navegador.
 
 **TESTE / RESULTADO**: `bunx tsgo --noEmit` limpo; `bun test` 171 testes / 579 expectativas / 0 falhas. Nenhum pagamento real ativado.
+
+## Adendo — Etapa 8 (Efí em modo controlado)
+- `src/lib/billing/payment-mode.ts`: `decidePaymentMode` tipada (payments_disabled | real_payments_not_authorized | allowed+environment).
+- Nova flag `REAL_PAYMENTS_ENABLED` (padrão false) no sistema de flags existente. Com `PAYMENTS_ENABLED` ligado, a Efí só abre cobrança em homologação; produção exige autorização explícita.
+- Aplicada em `BillingService.startPackageCheckout` antes de abrir o pedido. Sem migration. Testes: `tests/core/payment-mode.test.ts`. 175/584/0.
