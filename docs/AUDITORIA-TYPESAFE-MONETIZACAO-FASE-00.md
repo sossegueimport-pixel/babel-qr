@@ -207,3 +207,21 @@ Regras puras (preço por minuto, margem estimada, vitrine ordenada, resolução 
 apenas o código do pacote — preço e minutos são sempre resolvidos no servidor.
 TESTE: `tests/core/packages.test.ts`.
 RESULTADO: Typecheck PASS · 169 testes / 574 expectativas / 0 falhas. Nenhum pagamento ativado.
+
+---
+
+## ETAPA 7 — PaymentService recebendo o pacote (registro)
+
+**PROBLEMA**: a compra só existia para assinatura de estabelecimento; não havia caminho para comprar um pacote de minutos com preço decidido pelo servidor.
+
+**CORREÇÃO**: `BillingService.startPackageCheckout` — mesmo PaymentService, mesmo `resolvePaymentProvider`, mesmo `openOrder` idempotente (30 min). O cliente envia apenas `packageCode`; preço, minutos e validade vêm de `resolveMinutePackage`. Efí e Stripe seguem apenas meios de pagamento: o crédito continua nascendo de `markOrderPaid` → `grantCredits` → `credit_transactions`.
+
+**ARQUIVOS**: `src/lib/billing/billing.server.ts`, `src/lib/billing.functions.ts` (`listMinutePackagesForCountry`, `startPackagePurchase`), `src/lib/core/flags.ts`, `tests/core/payments-flags.test.ts`, `tests/core/feature-flags-admin.test.ts`.
+
+**FLAGS**: `PAYMENTS_ENABLED` e `REFERRALS_ENABLED` criadas na mesma estrutura existente, ambas `false` por padrão. Sem `PAYMENTS_ENABLED` nenhuma cobrança é aberta no provedor.
+
+**MIGRATIONS**: `payments.merchant_id` deixa de ser obrigatório (compra pessoal do turista); política de leitura de `payments` passa a incluir o dono do pedido, mantendo dono do estabelecimento e administrador.
+
+**ESCOPO DA CARTEIRA**: `scope = personal | merchant`; o vínculo com o estabelecimento é resolvido no servidor por ownership, nunca enviado pelo navegador.
+
+**TESTE / RESULTADO**: `bunx tsgo --noEmit` limpo; `bun test` 171 testes / 579 expectativas / 0 falhas. Nenhum pagamento real ativado.
