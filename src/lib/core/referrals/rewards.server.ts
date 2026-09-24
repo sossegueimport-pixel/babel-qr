@@ -1,5 +1,13 @@
 import { grantCredits } from "../credits/credits.server";
 import { decideReward, eventQualifies, parseReferralRules } from "./rewards";
+import { assessReferralRisk, type AbuseFacts } from "./abuse";
+import {
+  combineWithAuxiliary,
+  decisionAuditMetadata,
+  noAuxiliaryProvider,
+  parseAuxiliaryRisk,
+  type AuxiliaryRiskProvider,
+} from "../decisions/decision";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = any;
@@ -46,10 +54,43 @@ export async function evaluateReferral(db: AnyClient, referredUserId: string) {
   return rewardReferral(db, ref.id as string);
 }
 
+/** Fatos oficiais mínimos para o antiabuso (sem dados pessoais). */
+async function loadAbuseFacts(
+  db: AnyClient,
+  ref: { referrer_user_id: string; referred_user_id: string; created_at?: string; qualified_at?: string | null },
+): Promise<AbuseFacts> {
+  const hashes = async (userId: string) => {
+    const { data } = await db.from("translation_sessions").select("client_hash").eq("user_id", userId);
+    return new Set(((data ?? []) as { client_hash: string | null }[]).map((r) => r.client_hash).filter(Boolean));
+  };
+  const [a, b] = await Promise.all([hashes(ref.referrer_user_id), hashes(ref.referred_user_id)]);
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const { count: recent } = await db
+    .from("referrals").select("id", { count: "exact", head: true })
+    .eq("referrer_user_id", ref.referrer_user_id).gte("created_at", since);
+  const { data: all } = await db.from("referrals").select("status").eq("referrer_user_id", ref.referrer_user_id);
+  const rows = (all ?? []) as { status: string }[];
+  const created = ref.created_at ? new Date(ref.created_at).getTime() : 0;
+  const qualified = ref.qualified_at ? new Date(ref.qualified_at).getTime() : Date.now();
+  return {
+    sharedClientHash: [...a].some((h) => b.has(h)),
+    referrerReferralsLast24h: recent ?? 0,
+    minutesFromAttributionToQualification: created ? (qualified - created) / 60_000 : Infinity,
+    referrerRejected: rows.filter((r) => r.status === "REJECTED").length,
+    referrerTotal: rows.length,
+  };
+}
+
 /** Idempotente: a troca QUALIFIED → REWARDED é o trinco; só quem vence concede. */
-export async function rewardReferral(db: AnyClient, referralId: string) {
+export async function rewardReferral(
+  db: AnyClient,
+  referralId: string,
+  auxiliary: AuxiliaryRiskProvider = noAuxiliaryProvider,
+) {
   const { data: ref } = await db
-    .from("referrals").select("id, status, referrer_user_id, referred_user_id").eq("id", referralId).maybeSingle();
+    .from("referrals")
+    .select("id, status, referrer_user_id, referred_user_id, created_at, qualified_at")
+    .eq("id", referralId).maybeSingle();
   if (!ref) return { outcome: "no_referral" as const };
   const rules = await loadReferralRules(db);
   const { count } = await db
@@ -57,6 +98,20 @@ export async function rewardReferral(db: AnyClient, referralId: string) {
     .eq("referrer_user_id", ref.referrer_user_id).eq("status", "REWARDED");
   const decision = decideReward({ status: ref.status, rules, referrerRewardedCount: count ?? 0 });
   if (decision.decision !== "GRANT") return { outcome: decision.decision, reason: decision.reason };
+
+  // Etapa 11/12: antiabuso determinístico + sinal auxiliar que só pode escalar.
+  const risk = assessReferralRisk(referralId, await loadAbuseFacts(db, ref));
+  let aux = null;
+  try {
+    aux = parseAuxiliaryRisk(await auxiliary.assess({ inputReference: referralId, signals: risk.signals }));
+  } catch { aux = null; }
+  const gate = combineWithAuxiliary(risk.gate, aux);
+  await audit(db, "REFERRAL_RISK_ASSESSED", {
+    ...decisionAuditMetadata(risk.record),
+    gate,
+    auxiliary_model: aux?.modelVersion ?? "none",
+  });
+  if (gate !== "GRANT") return { outcome: "REVIEW" as const, reason: risk.record.reasonCode };
 
   const { data: claimed } = await db
     .from("referrals").update({ status: "REWARDED", rewarded_at: new Date().toISOString() })
