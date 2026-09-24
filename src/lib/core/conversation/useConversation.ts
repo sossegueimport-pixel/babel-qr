@@ -11,11 +11,13 @@
  * - Timers de ring/ack/inatividade derivam dos timestamps do servidor.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { contiguousWatermark, type ServerUtteranceStatus } from "./utterance-machine";
 import { connectPeer, type PeerChannel, type PeerMessage, type PeerRole } from "@/lib/peer";
 import {
   signalConversation,
   getConversationState,
   sendUtterance as sendUtteranceFn,
+  completeUtteranceTranslation as completeUtteranceFn,
   pullUtterances,
   type PointStatus,
 } from "@/lib/conversation.functions";
@@ -73,6 +75,9 @@ export interface ConfirmedUtterance {
   toLanguage: string;
   original: string;
   translated: string;
+  /** Estado autoritativo do servidor. Só chegam falas resolvidas. */
+  status: ServerUtteranceStatus;
+  audioMs: number;
 }
 
 export interface ConversationApi {
@@ -109,15 +114,20 @@ export interface ConversationApi {
    * Registra a fala no servidor e avisa a outra ponta. Resolve somente após a
    * confirmação: nada é apresentado como enviado antes disso.
    */
-  sendUtterance: (line: {
+  sendUtterance: (msg: {
     utteranceId: string;
-    original: string;
-    translated: string;
+    audioMs: number;
     fromLanguage: string;
     toLanguage: string;
-  }) => Promise<{ utteranceId: string; seq: number }>;
+  }) => Promise<{ utteranceId: string; seq: number; status: ServerUtteranceStatus }>;
+  /** Conclui a tradução de uma fala já confirmada (único ponto de consumo). */
+  completeUtterance: (
+    msg: { utteranceId: string } & ({ ok: true; original: string; translated: string } | { ok: false }),
+  ) => Promise<{ utteranceId: string; seq: number; status: ServerUtteranceStatus }>;
   /** Informa que a reprodução de uma fala recebida começou neste aparelho. */
   markPlaybackStarted: (utteranceId: string) => void;
+  /** Informa que a reprodução terminou de fato neste aparelho. */
+  markPlaybackCompleted: (utteranceId: string) => void;
   resync: () => Promise<void>;
 }
 
@@ -165,6 +175,7 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
   const lastSeqRef = useRef(0);
   const seenUtterancesRef = useRef<Set<string>>(new Set());
   const playbackQueueRef = useRef<string[]>([]);
+  const playbackDoneRef = useRef<string[]>([]);
   const pullingRef = useRef(false);
   const pullRef = useRef<() => Promise<void>>(async () => undefined);
   const onUtteranceRef = useRef(opts.onUtterance);
@@ -464,15 +475,21 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     pullingRef.current = true;
     try {
       const playbackStarted = playbackQueueRef.current.splice(0, 20);
+      const playbackCompleted = playbackDoneRef.current.splice(0, 20);
       const r = await pullUtterances({
-        data: { ...signalPayload(), afterSeq: lastSeqRef.current, playbackStarted },
+        data: { ...signalPayload(), afterSeq: lastSeqRef.current, playbackStarted, playbackCompleted },
       });
+      // Ordem de envio = ordem de entrega: a marca só avança por falas
+      // resolvidas; uma fala ainda traduzindo segura as seguintes.
+      const mark = contiguousWatermark(lastSeqRef.current, r.utterances);
       for (const u of r.utterances) {
-        if (u.seq > lastSeqRef.current) lastSeqRef.current = u.seq;
+        if (u.seq > mark) break;
+        if (u.status === "SENT") continue;
         if (seenUtterancesRef.current.has(u.utteranceId)) continue;
         seenUtterancesRef.current.add(u.utteranceId);
         onUtteranceRef.current?.(u);
       }
+      lastSeqRef.current = mark;
     } catch {
       /* sem autorização/sala ainda: a próxima tentativa recupera */
     } finally {
@@ -495,23 +512,30 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
    * confirma; o broadcast apenas avisa que há novidade.
    */
   const sendUtterance = useCallback(
-    async (line: {
-      utteranceId: string;
-      original: string;
-      translated: string;
-      fromLanguage: string;
-      toLanguage: string;
-    }) => {
-      const r = await sendUtteranceFn({ data: { ...signalPayload(), ...line } });
-      // A minha própria fala já está confirmada: não preciso relê-la.
+    async (msg: { utteranceId: string; audioMs: number; fromLanguage: string; toLanguage: string }) => {
+      const r = await sendUtteranceFn({ data: { ...signalPayload(), ...msg } });
+      // A minha própria fala é acompanhada localmente: não a reapresento.
       seenUtterancesRef.current.add(r.utteranceId);
-      if (r.seq > lastSeqRef.current) lastSeqRef.current = r.seq;
-      channelRef.current?.send({ type: "utterance", utteranceId: r.utteranceId, seq: r.seq });
       notifyActivity();
       return r;
     },
     [notifyActivity, signalPayload],
   );
+
+  const completeUtterance = useCallback(
+    async (
+      msg: { utteranceId: string } & ({ ok: true; original: string; translated: string } | { ok: false }),
+    ) => {
+      const r = await completeUtteranceFn({ data: { ...signalPayload(), ...msg } });
+      channelRef.current?.send({ type: "utterance", utteranceId: r.utteranceId, seq: r.seq });
+      return r;
+    },
+    [signalPayload],
+  );
+
+  const markPlaybackCompleted = useCallback((utteranceId: string) => {
+    playbackDoneRef.current.push(utteranceId);
+  }, []);
 
   /** Marca (na próxima leitura) que a reprodução começou neste aparelho. */
   const markPlaybackStarted = useCallback((utteranceId: string) => {
@@ -544,7 +568,9 @@ export function useConversation(opts: UseConversationOptions): ConversationApi {
     notifyActivity,
     sendTurn,
     sendUtterance,
+    completeUtterance,
     markPlaybackStarted,
+    markPlaybackCompleted,
     resync,
   };
 }

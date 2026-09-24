@@ -19,6 +19,8 @@
  * chegada no websocket e ordem de processamento do navegador nunca ordenam.
  */
 
+import { isServerStatus, type ServerUtteranceStatus } from "./utterance-machine";
+
 type AnyClient = { from: (table: string) => any };
 
 /** Uma fala nunca é um documento: texto curto de conversa falada. */
@@ -35,6 +37,9 @@ export interface UtteranceInput {
   toLanguage: string;
   original: string;
   translated: string;
+  /** Fase 1 (envio) registra SENT sem texto; o legado registra TRANSLATED. */
+  status?: ServerUtteranceStatus;
+  audioMs?: number;
 }
 
 export interface UtteranceRow {
@@ -49,10 +54,12 @@ export interface UtteranceRow {
   confirmedAt: string;
   deliveredAt: string | null;
   playbackStartedAt: string | null;
+  status: ServerUtteranceStatus;
+  audioMs: number;
 }
 
 const COLUMNS =
-  "utterance_id, seq, sender_identity, sender_party, from_language, to_language, original, translated, confirmed_at, delivered_at, playback_started_at";
+  "utterance_id, seq, sender_identity, sender_party, from_language, to_language, original, translated, confirmed_at, delivered_at, playback_started_at, status, audio_ms";
 
 function mapRow(row: any): UtteranceRow {
   return {
@@ -67,6 +74,8 @@ function mapRow(row: any): UtteranceRow {
     confirmedAt: String(row.confirmed_at),
     deliveredAt: row.delivered_at ?? null,
     playbackStartedAt: row.playback_started_at ?? null,
+    status: isServerStatus(row.status) ? row.status : "TRANSLATED",
+    audioMs: Number(row.audio_ms ?? 0),
   };
 }
 
@@ -114,6 +123,9 @@ export async function recordUtterance(db: AnyClient, input: UtteranceInput): Pro
     original: input.original.slice(0, MAX_UTTERANCE_CHARS),
     translated: input.translated.slice(0, MAX_UTTERANCE_CHARS),
     confirmed_at: new Date().toISOString(),
+    status: input.status ?? "TRANSLATED",
+    audio_ms: Math.max(0, Math.min(120_000, Math.floor(input.audioMs ?? 0))),
+    translated_at: (input.status ?? "TRANSLATED") === "TRANSLATED" ? new Date().toISOString() : null,
   };
 
   // Corrida entre dois envios simultâneos: o índice único (room_key, seq) e
@@ -131,6 +143,60 @@ export async function recordUtterance(db: AnyClient, input: UtteranceInput): Pro
   }
 
   throw new Error("utterance_not_persisted");
+}
+
+/**
+ * Fase 2: o REMETENTE conclui a tradução de uma fala já confirmada (SENT).
+ * Idempotente: só a primeira conclusão transiciona (`transitioned=true`), o
+ * que garante um único consumo por fala. Ninguém conclui fala alheia.
+ */
+export async function completeUtterance(
+  db: AnyClient,
+  input: {
+    roomKey: string;
+    senderIdentity: string;
+    utteranceId: string;
+    result: { ok: true; original: string; translated: string } | { ok: false };
+  },
+): Promise<{ row: UtteranceRow | null; transitioned: boolean }> {
+  const patch = input.result.ok
+    ? {
+        status: "TRANSLATED",
+        original: input.result.original.slice(0, MAX_UTTERANCE_CHARS),
+        translated: input.result.translated.slice(0, MAX_UTTERANCE_CHARS),
+        translated_at: new Date().toISOString(),
+      }
+    : { status: "TRANSLATION_FAILED" };
+  const { data } = await db
+    .from("conversation_utterances")
+    .update(patch)
+    .eq("room_key", input.roomKey)
+    .eq("utterance_id", input.utteranceId)
+    .eq("sender_identity", input.senderIdentity)
+    .eq("status", "SENT")
+    .select(COLUMNS)
+    .maybeSingle();
+  if (data) return { row: mapRow(data), transitioned: true };
+  const existing = await findByUtteranceId(db, input.roomKey, input.utteranceId);
+  if (existing && existing.senderIdentity !== input.senderIdentity) return { row: null, transitioned: false };
+  return { row: existing, transitioned: false };
+}
+
+/** O destinatário informa que a reprodução terminou (fato técnico do aparelho). */
+export async function markPlaybackCompleted(
+  db: AnyClient,
+  roomKey: string,
+  recipientIdentity: string,
+  utteranceIds: string[],
+): Promise<void> {
+  if (utteranceIds.length === 0) return;
+  await db
+    .from("conversation_utterances")
+    .update({ playback_completed_at: new Date().toISOString() })
+    .eq("room_key", roomKey)
+    .neq("sender_identity", recipientIdentity)
+    .is("playback_completed_at", null)
+    .in("utterance_id", utteranceIds.slice(0, 50));
 }
 
 /** Falas posteriores a `afterSeq`, sempre na ordem do servidor. */

@@ -185,6 +185,8 @@ export interface ConsumeInput extends WalletScope {
   sessionId?: string | null;
   offline?: boolean;
   correlationId?: string | null;
+  /** Consumo por mensagem de voz traduzida: idempotente por fala. */
+  utteranceId?: string | null;
 }
 
 /**
@@ -195,7 +197,17 @@ export async function consumeSeconds(db: AnyClient, input: ConsumeInput) {
   const seconds = Math.max(0, Math.floor(input.seconds));
   if (seconds === 0) return { debited: 0, remainingSeconds: null as number | null };
 
-  if (input.sessionId) {
+  if (input.utteranceId) {
+    const { data: already } = await db
+      .from("credit_usage")
+      .select("id")
+      .eq("correlation_id", `utt:${input.utteranceId}`)
+      .maybeSingle();
+    if (already) {
+      const wallet = await getWallet(db, input);
+      return { debited: 0, remainingSeconds: wallet.remainingSeconds };
+    }
+  } else if (input.sessionId) {
     const { data: already } = await db
       .from("credit_usage")
       .select("id")
@@ -223,10 +235,11 @@ export async function consumeSeconds(db: AnyClient, input: ConsumeInput) {
     grant_id: plan[0]?.grantId ?? null,
     user_id: input.userId,
     merchant_id: input.merchantId,
-    session_id: input.sessionId ?? null,
+    // Por fala, a idempotência é a própria fala (não a sessão inteira).
+    session_id: input.utteranceId ? null : (input.sessionId ?? null),
     seconds,
     offline: Boolean(input.offline),
-    correlation_id: input.correlationId ?? null,
+    correlation_id: input.utteranceId ? `utt:${input.utteranceId}` : (input.correlationId ?? null),
   });
 
   // Saída de minutos no mesmo livro-caixa das entradas.
@@ -238,9 +251,9 @@ export async function consumeSeconds(db: AnyClient, input: ConsumeInput) {
       grantId: plan[0]?.grantId ?? null,
       type: "USAGE",
       seconds: debited,
-      referenceType: "session",
-      referenceId: input.sessionId ?? input.correlationId ?? crypto.randomUUID(),
-      metadata: { offline: Boolean(input.offline) },
+      referenceType: input.utteranceId ? "utterance" : "session",
+      referenceId: input.utteranceId ?? input.sessionId ?? input.correlationId ?? crypto.randomUUID(),
+      metadata: { offline: Boolean(input.offline), sessionId: input.sessionId ?? "" },
     });
   }
 

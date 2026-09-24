@@ -172,6 +172,27 @@ describe("livro-caixa em operação", () => {
     expect(db.tables["credit_transactions"]!.filter((t) => t.type === "USAGE")).toHaveLength(1);
   });
 
+  it("cobra por mensagem traduzida: um USAGE por áudio, nunca duplicado", async () => {
+    const db = fakeDb();
+    await grantCredits(db, {
+      userId: "u1",
+      merchantId: null,
+      orderId: "order-1",
+      minutes: 10,
+      validityHours: 24,
+      offlineAllowed: false,
+    });
+    const base = { userId: "u1", merchantId: null, sessionId: "s1" };
+    await consumeSeconds(db, { ...base, seconds: 8, utteranceId: "a1" });
+    await consumeSeconds(db, { ...base, seconds: 5, utteranceId: "a2" });
+    const dup = await consumeSeconds(db, { ...base, seconds: 8, utteranceId: "a1" });
+    expect(dup.debited).toBe(0);
+    const usages = db.tables["credit_transactions"]!.filter((t) => t.type === "USAGE");
+    expect(usages).toHaveLength(2);
+    expect(usages.every((u) => u.reference_type === "utterance")).toBe(true);
+    expect(usages.reduce((a, u) => a + u.seconds, 0)).toBe(-13);
+  });
+
   it("carteira da pessoa e do estabelecimento usam o mesmo livro-caixa", async () => {
     const db = fakeDb();
     await grantCredits(db, {

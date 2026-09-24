@@ -2,11 +2,15 @@
  * TranslationSession — única tela de conversa do produto (demo, turista QR,
  * atendente). Toda a coordenação de chamada/turno/estado vem de
  * useConversation (máquina pura + servidor autoritativo + espelho realtime).
- * Este componente só orquestra mídia (mic + interpretador Azure) e renderiza.
+ * Este componente só orquestra mídia (gravação local + motor de voz) e renderiza.
  *
- * Regras de UX (critérios de aceite):
- * - um botão, uma ação por estado (FALAR → PARAR → TRADUZINDO → REPRODUZINDO → AGUARDE);
- * - "SUA VEZ" é inequívoco;
+ * O atendimento é uma conversa por MENSAGENS DE VOZ traduzidas, não uma
+ * ligação contínua:
+ *   Gravar → Parar → Ouvir/Apagar → ENVIAR → ACK do servidor → Traduzir →
+ *   entrega → fila do receptor → reprodução de UM áudio por vez.
+ * - vários áudios seguidos são permitidos (sem alternância rígida);
+ * - gravação/revisão são locais: não chamam o Azure e não consomem minutos;
+ * - a fila de reprodução é única por aparelho (PlaybackQueue) e serializada;
  * - encerramento nunca é ambíguo (quem encerrou é sempre nomeado);
  * - toda tela explica o próximo passo;
  * - reconnect recupera a conversa, não só a conexão.
@@ -16,8 +20,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { getLanguage } from "@/lib/languages";
 import { createSession, endSession, heartbeatSession } from "@/lib/sessions.functions";
 import { getAzureToken, getDemoAzureToken } from "@/lib/azure.functions";
-import type { TranscriptLine } from "@/types/translation";
-import type { InterpreterSession } from "@/lib/interpreter";
+import { startRecording, type VoiceEngine, type Recorder, type RecordedClip, type Credential } from "@/lib/interpreter";
+import { PlaybackQueue, type UtteranceState } from "@/lib/core/conversation/utterance-machine";
 import type { PeerRole } from "@/lib/peer";
 import { useConversation } from "@/lib/core/conversation/useConversation";
 import { TERMINAL_STATES, type MicState } from "@/lib/core/conversation/machine";
@@ -29,11 +33,24 @@ function fmt(seconds: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-/**
- * Uma fala na tela. `status` é só linguagem de interface sobre marcos
- * técnicos honestos (confirmado no servidor); nunca afirma que a pessoa ouviu.
- */
-type Line = TranscriptLine & { mine: boolean; status?: "sending" | "sent" | undefined };
+/** Uma mensagem de voz na tela (estado por utteranceId, subordinado à conversa). */
+type Msg = {
+  id: string;
+  n: number;
+  mine: boolean;
+  state: UtteranceState;
+  fromLanguage: string;
+  toLanguage: string;
+  original: string;
+  translated: string;
+  durationMs: number;
+  /** Só existe no remetente enquanto a mensagem ainda pode precisar de reenvio. */
+  clip?: RecordedClip | undefined;
+};
+
+type Draft =
+  | { state: "RECORDING"; startedAt: number }
+  | { state: "RECORDED"; id: string; clip: RecordedClip };
 
 function peerNameOf(
   s: ConversationStrings,
@@ -87,16 +104,63 @@ export function TranslationSession({
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [finalSeconds, setFinalSeconds] = useState<number | null>(null);
-  const [listening, setListening] = useState(false);
-  const [partial, setPartial] = useState("");
-  const [lines, setLines] = useState<Line[]>([]);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [recTick, setRecTick] = useState(0);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [mediaStarting, setMediaStarting] = useState(false);
   // Som bloqueado pelo navegador: é um aviso, nunca um estado da conversa.
   const [soundBlocked, setSoundBlocked] = useState(false);
 
-  const interpreterRef = useRef<InterpreterSession | null>(null);
+  const engineRef = useRef<VoiceEngine | null>(null);
+  const recorderRef = useRef<Recorder | null>(null);
+  const reviewRef = useRef<HTMLAudioElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdRef = useRef({ recording: false, reviewing: false });
+
+  const patch = useCallback((id: string, p: Partial<Msg>) => {
+    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, ...p } : m)));
+  }, []);
+
+  // Fila única de reprodução por aparelho: nunca dois áudios ao mesmo tempo.
+  const queueRef = useRef<PlaybackQueue<Msg> | null>(null);
+  if (!queueRef.current) {
+    queueRef.current = new PlaybackQueue<Msg>((item) => void playItem(item));
+    queueRef.current.hold(true); // até o motor de voz estar pronto
+  }
+  const refreshHold = () => {
+    const h = holdRef.current;
+    queueRef.current?.hold(!engineRef.current || h.recording || h.reviewing);
+  };
+
+  async function playItem(item: Msg) {
+    const engine = engineRef.current;
+    const queue = queueRef.current!;
+    if (!engine) {
+      queue.requeueFront(item.id);
+      return;
+    }
+    setPlayingId(item.id);
+    patch(item.id, { state: "PLAYING" });
+    convRef.current?.sendTurn("PLAYING", role);
+    convRef.current?.markPlaybackStarted(item.id);
+    const r = await engine.play(item.toLanguage, item.translated);
+    setPlayingId(null);
+    convRef.current?.sendTurn("NONE", role);
+    if (r === "played") {
+      patch(item.id, { state: "PLAYED" });
+      convRef.current?.markPlaybackCompleted(item.id);
+      queue.finished(item.id);
+    } else if (r === "blocked") {
+      // Autoplay bloqueado: a fila fica intacta aguardando "Ativar som".
+      patch(item.id, { state: "QUEUED" });
+      setSoundBlocked(true);
+      queue.requeueFront(item.id);
+    } else {
+      patch(item.id, { state: "PLAYBACK_FAILED" });
+      queue.finished(item.id);
+    }
+  }
 
   const conv = useConversation({
     roomKey: roomKey ?? demoCode ?? sessionId,
@@ -107,30 +171,24 @@ export function TranslationSession({
     // Só chega aqui o que o servidor já confirmou, na ordem dele e uma
     // única vez — venha pelo tempo real ou pela recuperação.
     onUtterance: (u) => {
-      setLines((prev) => {
-        const known = prev.find((l) => l.id === u.utteranceId);
-        if (known) {
-          return prev.map((l) => (l.id === u.utteranceId ? { ...l, status: "sent" as const } : l));
-        }
-        return [
-          ...prev.slice(-20),
-          {
-            id: u.utteranceId,
-            fromLanguage: u.fromLanguage,
-            toLanguage: u.toLanguage,
-            original: u.original,
-            translated: u.translated,
-            mine: u.mine,
-            status: u.mine ? ("sent" as const) : undefined,
-          },
-        ];
+      setMsgs((prev) => {
+        if (prev.some((m) => m.id === u.utteranceId)) return prev;
+        const n = prev.filter((m) => m.mine === u.mine).length + 1;
+        const failed = u.status === "TRANSLATION_FAILED";
+        const msg: Msg = {
+          id: u.utteranceId,
+          n,
+          mine: u.mine,
+          state: failed ? "TRANSLATION_FAILED" : u.mine ? "TRANSLATED" : "QUEUED",
+          fromLanguage: u.fromLanguage,
+          toLanguage: u.toLanguage,
+          original: u.original,
+          translated: u.translated,
+          durationMs: u.audioMs,
+        };
+        if (!u.mine && !failed) queueMicrotask(() => queueRef.current?.enqueue(msg));
+        return [...prev.slice(-40), msg];
       });
-      if (!u.mine) {
-        // A outra pessoa já pode responder assim que a fala foi entregue:
-        // um problema de som nunca trava a conversa.
-        interpreterRef.current?.speak(u.toLanguage, u.translated, u.utteranceId);
-        convRef.current?.sendTurn("NONE", role === "host" ? "guest" : "host");
-      }
       convRef.current?.notifyActivity();
     },
   });
@@ -143,17 +201,13 @@ export function TranslationSession({
   // ---------- Mídia (mic + interpretador) ----------
 
   const stopMedia = useCallback(async () => {
-    if (flushTimerRef.current) {
-      clearTimeout(flushTimerRef.current);
-      flushTimerRef.current = null;
-    }
-    setListening(false);
-    try {
-      await interpreterRef.current?.stop();
-    } catch {
-      /* ignora */
-    }
-    interpreterRef.current = null;
+    recorderRef.current?.cancel();
+    recorderRef.current = null;
+    setDraft(null);
+    reviewRef.current?.pause();
+    engineRef.current?.close();
+    engineRef.current = null;
+    refreshHold();
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setMediaReady(false);
@@ -174,7 +228,7 @@ export function TranslationSession({
   stopMediaRef.current = stopMedia;
 
   const startMedia = useCallback(async (): Promise<boolean> => {
-    if (interpreterRef.current || mediaStarting) return true;
+    if (engineRef.current || mediaStarting) return true;
     setMediaStarting(true);
     setError(null);
     try {
@@ -194,53 +248,27 @@ export function TranslationSession({
       sessionIdRef.current = sid;
       setSessionId(sid);
 
+      // Fora da gravação o microfone não captura nada (proteção contra eco).
+      streamRef.current.getAudioTracks().forEach((t) => (t.enabled = false));
+
       // Demonstração pública não tem conta: token pelo caminho de demo,
-      // que prova posse pelo par código+token da sala.
-      const auth =
+      // que prova posse pelo par código+token da sala. O token só autoriza;
+      // nenhuma chamada de tradução acontece aqui.
+      const fetchCred = async (): Promise<Credential> =>
         demoCode && demoToken
           ? await demoTokenFn({ data: { sessionId: sid, demoCode, demoToken } })
           : await token({ data: { sessionId: sid } });
-
-      const { startInterpreter } = await import("@/lib/interpreter");
-      const interpreter = await startInterpreter({
-        token: auth.token,
-        region: auth.region,
-        myLanguage: sourceLanguage,
-        peerLanguage: targetLanguage,
-        // Um único microfone por conversa: reaproveita a permissão já dada.
-        stream: streamRef.current,
-        onStatus: (s) => {
-          if (s === "error") setError(S.translating);
-        },
-        onPartial: setPartial,
-        onSpeakingChange: (speakingNow) => {
-          // Este aparelho está REPRODUZINDO a fala do outro: o turno passa a
-          // ser meu ao final da reprodução.
-          if (speakingNow) convRef.current?.sendTurn("PLAYING", role);
-          else convRef.current?.sendTurn("NONE", role);
-        },
-        onPlaybackBlocked: setSoundBlocked,
-        onPlaybackStarted: (id) => convRef.current?.markPlaybackStarted(id),
-        onLine: (line) => {
-          // Aparece como "Enviando…" e só vira "Enviada" quando o servidor
-          // confirma. A outra ponta nunca vê nada antes disso.
-          const utteranceId = crypto.randomUUID();
-          setLines((prev) => [
-            ...prev.slice(-20),
-            { id: utteranceId, ...line, mine: true, status: "sending" as const },
-          ]);
-          void convRef.current
-            ?.sendUtterance({ utteranceId, ...line })
-            .then(() =>
-              setLines((prev) =>
-                prev.map((l) => (l.id === utteranceId ? { ...l, status: "sent" as const } : l)),
-              ),
-            )
-            .catch(() => setError(S.translating));
-        },
-        onError: (msg) => setError(msg),
+      let first: Credential | null = await fetchCred();
+      const { createVoiceEngine } = await import("@/lib/interpreter");
+      engineRef.current = await createVoiceEngine(async () => {
+        if (first) {
+          const c = first;
+          first = null;
+          return c;
+        }
+        return fetchCred();
       });
-      interpreterRef.current = interpreter;
+      refreshHold();
       setMediaReady(true);
       convRef.current?.notifyActivity();
       return true;
@@ -328,7 +356,7 @@ export function TranslationSession({
   async function onStartCall() {
     setError(null);
     setFinalSeconds(null);
-    setLines([]);
+    setMsgs([]);
     setElapsed(0);
     try {
       // Garante a sessão antes de sinalizar (a sala por sessão exige ownership).
@@ -360,23 +388,137 @@ export function TranslationSession({
     }
   }
 
-  function onSpeakStart() {
-    if (!mediaReady) return;
-    setListening(true);
-    // Um toque do usuário é a melhor hora para liberar o som do aparelho.
-    void interpreterRef.current?.unlockAudio();
-    interpreterRef.current?.startTurn();
+  useEffect(() => {
+    if (draft?.state !== "RECORDING") return;
+    const id = setInterval(() => setRecTick((t) => t + 1), 500);
+    return () => clearInterval(id);
+  }, [draft?.state]);
+
+  // ---------- Mensagens de voz ----------
+
+  function onRecord() {
+    const stream = streamRef.current;
+    if (!mediaReady || !stream || conv.state !== "ACTIVE") return;
+    // Proteção contra eco: não gravar por cima de um áudio recebido tocando.
+    if (queueRef.current?.current) return;
+    setError(null);
+    void engineRef.current?.unlockAudio();
+    try {
+      recorderRef.current = startRecording(stream);
+    } catch {
+      setError(S.micUnavailable);
+      return;
+    }
+    holdRef.current.recording = true;
+    refreshHold();
+    setDraft({ state: "RECORDING", startedAt: Date.now() });
     conv.sendTurn("USER_SPEAKING", role);
   }
 
-  function onSpeakStop() {
-    setListening(false);
-    conv.sendTurn("PROCESSING", role);
-    // Sem espera fixa: aguardamos o reconhecimento final REAL da frase.
-    void interpreterRef.current?.finishTurn().then(() => {
-      // Se nada foi reconhecido, o turno continua meu.
-      convRef.current?.sendTurn("NONE", role);
-    });
+  function onStopRecording() {
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    holdRef.current.recording = false;
+    refreshHold();
+    conv.sendTurn("NONE", role);
+    if (!rec) return;
+    const clip = rec.stop();
+    if (clip.durationMs < 400) {
+      setDraft(null);
+      return;
+    }
+    setDraft({ state: "RECORDED", id: crypto.randomUUID(), clip });
+  }
+
+  function onListen() {
+    if (draft?.state !== "RECORDED" || queueRef.current?.current) return;
+    reviewRef.current?.pause();
+    const url = URL.createObjectURL(draft.clip.wav);
+    const el = new Audio(url);
+    reviewRef.current = el;
+    holdRef.current.reviewing = true;
+    refreshHold();
+    const done = () => {
+      URL.revokeObjectURL(url);
+      holdRef.current.reviewing = false;
+      refreshHold();
+    };
+    el.onended = done;
+    el.onerror = done;
+    void el.play().catch(done);
+  }
+
+  function onDiscard() {
+    reviewRef.current?.pause();
+    holdRef.current.reviewing = false;
+    refreshHold();
+    setDraft(null);
+  }
+
+  /** ENVIAR: único gatilho que transforma a gravação em mensagem. */
+  function onSend() {
+    if (draft?.state !== "RECORDED") return;
+    reviewRef.current?.pause();
+    holdRef.current.reviewing = false;
+    refreshHold();
+    const { id, clip } = draft;
+    setDraft(null); // já pode gravar o próximo — sem esperar resposta
+    setMsgs((prev) => [
+      ...prev.slice(-40),
+      {
+        id,
+        n: prev.filter((m) => m.mine).length + 1,
+        mine: true,
+        state: "SENDING",
+        fromLanguage: sourceLanguage,
+        toLanguage: targetLanguage,
+        original: "",
+        translated: "",
+        durationMs: clip.durationMs,
+        clip,
+      },
+    ]);
+    void deliver(id, clip);
+  }
+
+  async function deliver(id: string, clip: RecordedClip) {
+    const c = convRef.current;
+    if (!c) return;
+    patch(id, { state: "SENDING" });
+    try {
+      // Idempotente: o mesmo id reenviado devolve a mesma mensagem.
+      await c.sendUtterance({
+        utteranceId: id,
+        audioMs: clip.durationMs,
+        fromLanguage: sourceLanguage,
+        toLanguage: targetLanguage,
+      });
+    } catch {
+      patch(id, { state: "SEND_FAILED" });
+      return;
+    }
+    // Só depois do ACK do servidor o provedor de tradução é chamado.
+    patch(id, { state: "PROCESSING" });
+    let result: { original: string; translated: string } | null = null;
+    try {
+      result = await engineRef.current!.translateClip(clip.pcm, sourceLanguage, targetLanguage);
+      if (!result.original || !result.translated) result = null;
+    } catch {
+      result = null;
+    }
+    try {
+      const r = await c.completeUtterance(
+        result ? { utteranceId: id, ok: true, ...result } : { utteranceId: id, ok: false },
+      );
+      patch(id, {
+        state: r.status === "TRANSLATED" ? "TRANSLATED" : "TRANSLATION_FAILED",
+        original: result?.original ?? "",
+        translated: result?.translated ?? "",
+        clip: undefined,
+      });
+    } catch {
+      patch(id, { state: "TRANSLATION_FAILED", clip: undefined });
+    }
   }
 
   async function onEnd() {
@@ -393,12 +535,12 @@ export function TranslationSession({
   const dst = getLanguage(targetLanguage);
   const state = conv.state;
   const terminal = TERMINAL_STATES.includes(state);
-  const isMyTurn = state === "ACTIVE" && conv.turn.phase === "NONE" && conv.turn.holderRole === role;
-  const peerSpeaking =
-    state === "ACTIVE" &&
-    (conv.turn.phase === "USER_SPEAKING" || conv.turn.phase === "PROCESSING") &&
-    conv.turn.holderRole !== role;
-  const peerPlaying = state === "ACTIVE" && conv.turn.phase === "PLAYING" && conv.turn.holderRole !== role;
+  const peerRecording =
+    state === "ACTIVE" && conv.turn.phase === "USER_SPEAKING" && conv.turn.holderRole !== role;
+  const received = msgs.filter((m) => !m.mine);
+  const mine = msgs.filter((m) => m.mine);
+  const recSeconds = draft?.state === "RECORDING" ? Math.floor((Date.now() - draft.startedAt) / 1000) : 0;
+  void recTick;
 
   function endedText(): string {
     switch (conv.endReason) {
@@ -556,56 +698,138 @@ export function TranslationSession({
         {/* Conversa ativa */}
         {state === "ACTIVE" || state === "ACCEPTED" ? (
           <div className="mt-5 grid gap-3">
-            {/* Faixa de estado: sempre diz o que está acontecendo */}
-            <div
-              className={`rounded-2xl p-3 text-center text-base font-bold ${
-                isMyTurn ? "bg-success/15 text-foreground" : "bg-secondary text-foreground"
-              }`}
-              role="status"
-            >
+            {/* Faixa de estado: conversa por mensagens de voz, não ligação */}
+            <div className="rounded-2xl bg-secondary p-3 text-center text-base font-bold" role="status">
               {state === "ACCEPTED"
                 ? `⏳ ${S.conversationStarted(peerName)}`
-                : isMyTurn
-                  ? `🎤 ${S.yourTurn}`
-                  : peerSpeaking
-                    ? `👂 ${S.waitPeer(peerName)}`
-                    : peerPlaying
-                      ? `🔊 ${S.playing}`
-                      : listening
-                        ? `🎙️ ${S.recording}`
-                        : `⏳ ${S.waitPeer(peerName)}`}
+                : draft?.state === "RECORDING"
+                  ? `🔴 ${S.recording}`
+                  : playingId
+                    ? `🔊 ${S.voice.playingNow}`
+                    : peerRecording
+                      ? `🎙️ ${peerName}…`
+                      : `🎤 ${S.yourTurn}`}
             </div>
 
-            {/* Um botão, uma ação por estado */}
             {!mediaReady ? (
               <button type="button" disabled className="btn-base btn-primary w-full text-lg opacity-70">
-                ⏳ {isMyTurn ? S.enableMic : S.waitButton}
+                ⏳ {S.enableMic}
               </button>
-            ) : listening ? (
-              <button type="button" onClick={onSpeakStop} className="btn-base btn-danger w-full py-6 text-2xl">
-                ⏹ {S.stopButton}
-              </button>
-            ) : isMyTurn ? (
-              <button type="button" onClick={onSpeakStart} className="btn-base btn-primary w-full py-6 text-2xl">
-                🎤 {S.speakButton}
-              </button>
+            ) : draft?.state === "RECORDING" ? (
+              <div className="grid gap-3 rounded-2xl border border-destructive p-4 text-center">
+                <p className="text-lg font-bold">🔴 {S.recording} · {fmt(recSeconds)}</p>
+                <button type="button" onClick={onStopRecording} className="btn-base btn-danger w-full py-5 text-xl">
+                  ⏹ {S.voice.stop}
+                </button>
+              </div>
+            ) : draft?.state === "RECORDED" ? (
+              <div className="grid gap-3 rounded-2xl border border-primary p-4">
+                <p className="text-center font-semibold">
+                  {S.voice.recorded} — {fmt(Math.round(draft.clip.durationMs / 1000))}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={onListen} disabled={Boolean(playingId)} className="btn-base btn-secondary">
+                    ▶ {S.voice.listen}
+                  </button>
+                  <button type="button" onClick={onDiscard} className="btn-base btn-secondary">
+                    🗑 {S.voice.discard}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={onSend}
+                  disabled={state !== "ACTIVE"}
+                  className="btn-base btn-primary w-full py-5 text-xl"
+                >
+                  ➤ {S.voice.send}
+                </button>
+              </div>
             ) : (
-              <button type="button" disabled className="btn-base w-full py-6 text-2xl bg-secondary text-muted-foreground">
-                {peerSpeaking ? `⏳ ${S.translatingButton}` : peerPlaying ? `🔊 ${S.playingButton}` : `⏳ ${S.waitButton}`}
+              <button
+                type="button"
+                onClick={onRecord}
+                disabled={state !== "ACTIVE" || Boolean(playingId)}
+                className="btn-base btn-primary w-full py-6 text-2xl disabled:opacity-60"
+              >
+                🎙 {S.voice.record}
               </button>
             )}
             <p className="text-center text-sm text-muted-foreground">
-              {listening ? S.tapToStop : isMyTurn ? S.tapToSpeak : S.waitPeer(peerName)}
+              {playingId && !draft ? S.voice.waitPlayback : S.voice.hint}
             </p>
 
-            {partial ? <p className="italic text-muted-foreground">{partial}…</p> : null}
+            {/* Meus áudios enviados */}
+            {mine.length ? (
+              <ul className="grid gap-2">
+                {mine.slice(-6).map((m) => (
+                  <li key={m.id} className="rounded-2xl bg-secondary p-3 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        🎙 {S.voice.audio(m.n)} · {fmt(Math.round(m.durationMs / 1000))}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {m.state === "SENDING"
+                          ? S.sending
+                          : m.state === "SENT"
+                            ? `${S.sent} ✓`
+                            : m.state === "PROCESSING"
+                              ? `${S.sent} ✓ · ${S.translating}`
+                              : m.state === "TRANSLATED"
+                                ? S.voice.translatedOk
+                                : m.state === "SEND_FAILED"
+                                  ? S.voice.sendFailed
+                                  : S.voice.translationFailed}
+                      </span>
+                    </div>
+                    {m.translated ? <p className="mt-1 text-muted-foreground">{m.original} → {m.translated}</p> : null}
+                    {m.state === "SEND_FAILED" && m.clip ? (
+                      <button type="button" className="btn-base btn-secondary mt-2 w-full" onClick={() => void deliver(m.id, m.clip!)}>
+                        {S.retry}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
+            {/* Fila do receptor: um áudio por vez */}
+            {received.length ? (
+              <div className="rounded-2xl bg-primary/10 p-3">
+                <p className="mb-2 text-sm font-bold">{S.voice.received}</p>
+                <ul className="grid gap-2">
+                  {received.slice(-8).map((m) => (
+                    <li key={m.id} className="text-sm">
+                      <span className="font-semibold">
+                        {m.state === "PLAYING" ? "▶" : m.state === "PLAYED" ? "✓" : m.state === "QUEUED" ? "○" : "⚠"}{" "}
+                        {S.voice.audio(m.n)}
+                      </span>{" "}
+                      <span className="text-muted-foreground">
+                        {m.state === "PLAYING"
+                          ? S.voice.playingNow
+                          : m.state === "PLAYED"
+                            ? S.voice.played
+                            : m.state === "QUEUED"
+                              ? S.voice.queued
+                              : S.voice.translationFailed}
+                      </span>
+                      {m.translated ? <p className="text-base font-semibold">{m.translated}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             {/* Som bloqueado pelo navegador: um toque resolve e a conversa
                 segue normalmente enquanto isso. */}
             {soundBlocked ? (
               <button
                 type="button"
-                onClick={() => void interpreterRef.current?.unlockAudio()}
+                onClick={() =>
+                  void engineRef.current?.unlockAudio().then(() => {
+                    setSoundBlocked(false);
+                    queueRef.current?.resume();
+                  })
+                }
                 className="btn-base btn-primary w-full"
               >
                 🔈 {S.enableSound}
@@ -679,41 +903,6 @@ export function TranslationSession({
         </p>
       </div>
 
-      {/* Histórico visual da conversa */}
-      {lines.length ? (
-        <div className="card-soft p-5">
-          <h2 className="mb-3 text-base font-semibold text-muted-foreground">Conversa</h2>
-          <ul className="grid gap-3">
-            {lines
-              .slice()
-              .reverse()
-              .map((l) => (
-                <li
-                  key={l.id}
-                  className={`rounded-2xl p-3 ${l.mine ? "bg-secondary" : "bg-primary/10"}`}
-                >
-                  <p className="text-xs font-bold uppercase text-muted-foreground">
-                    {l.mine ? S.you : peerName}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {getLanguage(l.fromLanguage).flag} {l.original}
-                  </p>
-                  <p className="text-lg font-semibold">
-                    {getLanguage(l.toLanguage).flag} {l.translated}
-                  </p>
-                  {l.mine && l.status ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {l.status === "sending" ? `⏳ ${S.sending}` : `✓ ${S.sent}`}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-          </ul>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Nada é gravado: áudio e transcrições não são armazenados.
-          </p>
-        </div>
-      ) : null}
     </section>
   );
 }
