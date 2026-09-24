@@ -230,3 +230,9 @@ RESULTADO: Typecheck PASS · 169 testes / 574 expectativas / 0 falhas. Nenhum pa
 - `src/lib/billing/payment-mode.ts`: `decidePaymentMode` tipada (payments_disabled | real_payments_not_authorized | allowed+environment).
 - Nova flag `REAL_PAYMENTS_ENABLED` (padrão false) no sistema de flags existente. Com `PAYMENTS_ENABLED` ligado, a Efí só abre cobrança em homologação; produção exige autorização explícita.
 - Aplicada em `BillingService.startPackageCheckout` antes de abrir o pedido. Sem migration. Testes: `tests/core/payment-mode.test.ts`. 175/584/0.
+
+## Adendo — Etapa 9 (Referral)
+- Migration: enum `referral_status` (PENDING, QUALIFIED, REWARDED, REJECTED); `referral_codes` (um código público por pessoa, sem ID interno) e `referrals` (referred_user_id único, CHECK contra autoindicação). Leitura só por participantes/admin; gravação só servidor.
+- `src/lib/core/referrals/referrals.ts`: estados/transições fechados (PENDING→REWARDED proibido), QualifyingEvent, geração/normalização de código, `decideAttribution` (código inválido, autoindicação, já indicado, conta com mais de 7 dias).
+- `referrals.server.ts` + `src/lib/referrals.functions.ts` (`getMyReferrals`, `claimReferral`), ambos atrás de `REFERRALS_ENABLED` (false). Atribuição auditada como REFERRAL_CREATED; nenhum bônus concedido.
+- Linter sem avisos novos. Testes 179/645/0.
