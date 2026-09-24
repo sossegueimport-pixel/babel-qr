@@ -137,7 +137,7 @@ export async function rewardReferral(
       },
     }));
   } catch { aux = null; }
-  const gate = combineWithAuxiliary(risk.gate, aux, { required: auxiliary.required });
+  const gate = combineWithAuxiliary(risk.gate, aux, { required: auxiliary.required === true });
   await audit(db, "REFERRAL_RISK_ASSESSED", {
     ...decisionAuditMetadata(risk.record),
     gate,
