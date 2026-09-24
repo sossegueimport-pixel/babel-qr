@@ -148,6 +148,18 @@ export async function markOrderPaid(
     metadata: { orderId: order.id, minutes: order.minutes, granted: result.granted },
   });
 
+  // Indicação: fatos oficiais (pedido PAID) podem qualificar e recompensar.
+  // Nunca bloqueia a confirmação do pagamento.
+  try {
+    const { readFeatureFlags } = await import("../flags.server");
+    if ((await readFeatureFlags(db)).REFERRALS_ENABLED) {
+      const { evaluateReferral } = await import("../referrals/rewards.server");
+      await evaluateReferral(db, order.user_id);
+    }
+  } catch {
+    /* auditoria da indicação é independente do pagamento */
+  }
+
   return { credited: result.granted, orderId: order.id };
 }
 

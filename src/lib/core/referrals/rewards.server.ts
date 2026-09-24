@@ -27,7 +27,7 @@ export async function evaluateReferral(db: AnyClient, referredUserId: string) {
 
   if (ref.status === "PENDING") {
     const { data: orders } = await db
-      .from("orders").select("amount_cents").eq("user_id", referredUserId).eq("status", "paid");
+      .from("orders").select("amount_cents").eq("user_id", referredUserId).eq("status", "PAID");
     const { count } = await db
       .from("translation_sessions").select("id", { count: "exact", head: true })
       .eq("user_id", referredUserId).not("billable_started_at", "is", null);
