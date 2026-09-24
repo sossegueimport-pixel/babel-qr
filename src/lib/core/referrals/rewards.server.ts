@@ -9,6 +9,18 @@ import {
   type AuxiliaryRiskProvider,
 } from "../decisions/decision";
 
+/** Jev só entra com JEV_REFERRAL_RISK_ENABLED (flag canônica); padrão: nenhum. */
+async function resolveAuxiliaryProvider(db: AnyClient): Promise<AuxiliaryRiskProvider> {
+  try {
+    const { readFeatureFlags } = await import("../flags.server");
+    if (!(await readFeatureFlags(db)).JEV_REFERRAL_RISK_ENABLED) return noAuxiliaryProvider;
+    const { jevReferralRiskProvider } = await import("../decisions/jev.server");
+    return jevReferralRiskProvider;
+  } catch {
+    return noAuxiliaryProvider;
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = any;
 
@@ -85,8 +97,9 @@ async function loadAbuseFacts(
 export async function rewardReferral(
   db: AnyClient,
   referralId: string,
-  auxiliary: AuxiliaryRiskProvider = noAuxiliaryProvider,
+  auxiliaryOverride?: AuxiliaryRiskProvider,
 ) {
+  let auxiliary: AuxiliaryRiskProvider = auxiliaryOverride ?? noAuxiliaryProvider;
   const { data: ref } = await db
     .from("referrals")
     .select("id, status, referrer_user_id, referred_user_id, created_at, qualified_at")
@@ -100,16 +113,38 @@ export async function rewardReferral(
   if (decision.decision !== "GRANT") return { outcome: decision.decision, reason: decision.reason };
 
   // Etapa 11/12: antiabuso determinístico + sinal auxiliar que só pode escalar.
-  const risk = assessReferralRisk(referralId, await loadAbuseFacts(db, ref));
+  // Idempotência: evento repetido não reexecuta análise (nem chama Jev de novo).
+  const { data: prior } = await db
+    .from("audit_logs").select("id").eq("action", "REFERRAL_RISK_ASSESSED")
+    .eq("metadata->>input_reference", referralId).limit(1);
+  if (prior?.length) return { outcome: "REVIEW" as const, reason: "already_assessed" as const };
+
+  const facts = await loadAbuseFacts(db, ref);
+  const risk = assessReferralRisk(referralId, facts);
+  if (!auxiliaryOverride) auxiliary = await resolveAuxiliaryProvider(db);
   let aux = null;
   try {
-    aux = parseAuxiliaryRisk(await auxiliary.assess({ inputReference: referralId, signals: risk.signals }));
+    aux = parseAuxiliaryRisk(await auxiliary.assess({
+      inputReference: referralId,
+      signals: risk.signals,
+      facts: {
+        shared_device: facts.sharedClientHash,
+        referrer_referrals_last_24h: facts.referrerReferralsLast24h,
+        minutes_to_qualification: Number.isFinite(facts.minutesFromAttributionToQualification)
+          ? Math.round(facts.minutesFromAttributionToQualification) : -1,
+        referrer_rejected: facts.referrerRejected,
+        referrer_total: facts.referrerTotal,
+      },
+    }));
   } catch { aux = null; }
-  const gate = combineWithAuxiliary(risk.gate, aux);
+  const gate = combineWithAuxiliary(risk.gate, aux, { required: auxiliary.required === true });
   await audit(db, "REFERRAL_RISK_ASSESSED", {
     ...decisionAuditMetadata(risk.record),
     gate,
-    auxiliary_model: aux?.modelVersion ?? "none",
+    policy_version: "referral-risk-policy-v1",
+    auxiliary_model: aux?.modelVersion ?? (auxiliary.required ? `${auxiliary.modelVersion}:unavailable` : "none"),
+    auxiliary_decision: aux?.decision ?? null,
+    auxiliary_confidence: aux?.confidence ?? null,
   });
   if (gate !== "GRANT") return { outcome: "REVIEW" as const, reason: risk.record.reasonCode };
 

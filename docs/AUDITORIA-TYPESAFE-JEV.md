@@ -86,3 +86,36 @@ Fluxo: INPUT → VALIDATION → sinais determinísticos → (Jev, opcional) → 
 
 ## 13. Conclusão
 Jev está disponível de verdade neste projeto (`typesafe/jev-latest`, retenção zero, chave já configurada). O projeto já tem o encaixe tipado certo. **Nenhum código foi alterado**; a integração só deve ser implementada após aprovação desta arquitetura.
+
+---
+
+## Integração realizada (aprovada) — REFERRAL_ABUSE_RISK
+
+**Escopo:** somente análise auxiliar de risco de abuso em indicações. Roteamento, tradução, cobrança, CreditWallet/Ledger, pagamentos, auth, RBAC, RLS, consumo, atendente e sessão permanecem 100% determinísticos e intocados.
+
+**Modelo:** `typesafe/jev-latest` via `POST https://ai.gateway.lovable.dev/v1/systemone` (server-only, `LOVABLE_API_KEY`, fetch nativo, timeout 8 s).
+
+**Ponto de entrada:** `rewardReferral` (`src/lib/core/referrals/rewards.server.ts`), chamado apenas quando o pedido vira PAID e `REFERRALS_ENABLED` está ligado, e somente depois de `decideReward` = GRANT (indicação QUALIFIED). Nenhuma chamada em login, heartbeat, realtime, mensagens, áudio ou páginas.
+
+**Fluxo:** Referral → fatos agregados → antiabuso determinístico → Jev (choice LOW/MEDIUM/HIGH) → `mapJevResponse` + `parseAuxiliaryRisk` (schema/enum/faixa 0..1) → `combineWithAuxiliary` (política `referral-risk-policy-v1`) → GRANT ou REVIEW (HOLD) → só então o fluxo canônico `grantCredits`/`REFERRAL_BONUS`.
+
+**Política:** o Jev só pode escalar (HIGH com probabilidade ≥ 0,8 → REVIEW). Nunca rebaixa um REVIEW determinístico, nunca gera DENY, nunca cria crédito. Probabilidade é sinal, não verdade.
+
+**Fallback (fail closed):** com a flag ligada, indisponibilidade, erro HTTP, timeout, resposta inválida ou chave ausente → REVIEW (bônus retido, indicação continua QUALIFIED). Nunca `undefined = ALLOW`. Com a flag desligada, vale apenas a política determinística anterior.
+
+**Feature flag:** `JEV_REFERRAL_RISK_ENABLED` no mecanismo canônico (`admin_settings.feature_flags`), padrão **false**. Nenhuma tabela nova.
+
+**Idempotência/custo:** se já existe `REFERRAL_RISK_ASSESSED` para a indicação, o evento repetido retorna REVIEW sem nova análise nem nova chamada; o trinco QUALIFIED → REWARDED continua impedindo bônus duplicado.
+
+**Dados enviados:** somente sinais determinísticos (`shared_device`, `referrer_velocity`, `fast_qualification`, `high_rejection_ratio`) e contagens agregadas (indicações em 24 h, minutos até qualificar, rejeitadas/total, dispositivo compartilhado sim/não).
+**Não enviados:** IDs, e-mails, nomes, telefone, tokens, chaves, hashes de dispositivo, valores financeiros, áudio, conversas.
+
+**Auditoria:** `audit_logs` action `REFERRAL_RISK_ASSESSED` com decision_type, decision, confidence, reason_code, model_version, input_reference (ID opaco), gate, policy_version, auxiliary_model, auxiliary_decision, auxiliary_confidence, timestamp. Nenhum segredo registrado.
+
+**Arquivos criados:** `src/lib/core/decisions/jev.server.ts`, `tests/core/jev-referral-risk.test.ts`.
+**Reutilizados/estendidos:** `src/lib/core/decisions/decision.ts` (entrada mínima `AuxiliaryRiskInput`, `required`, fail closed), `src/lib/core/referrals/rewards.server.ts`, `src/lib/core/flags.ts`, `tests/core/feature-flags-admin.test.ts`.
+**Código removido:** nenhum (não havia duplicidade). Nenhum novo serviço, gateway, cliente de IA, tabela ou migration.
+
+**Extensibilidade:** novos tipos (ex.: ATTENDANT_ROUTING) entram como novo `DecisionType` + schema + política + flag + testes próprios, reutilizando `AuxiliaryRiskProvider`. Nada implementado além de REFERRAL_ABUSE_RISK.
+
+**Testes (evidência):** `bunx tsgo --noEmit` limpo; `bun test` 204 testes / 713 expectativas / 0 falhas. Cobertos: flag OFF → política determinística; ON + LOW → libera; HIGH → REVIEW sem bônus nem transação; indisponível, HTTP 503, resposta inválida, timeout e chave ausente → REVIEW; evento duplicado → uma única chamada; request sem ID/PII; resposta fora do enum/faixa rejeitada. Nenhuma chamada real ao Jev foi feita (flag desligada).

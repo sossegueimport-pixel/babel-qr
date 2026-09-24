@@ -11,7 +11,8 @@ export type FeatureFlag =
   | "OFFLINE_ENABLED"
   | "PAYMENTS_ENABLED"
   | "REAL_PAYMENTS_ENABLED"
-  | "REFERRALS_ENABLED";
+  | "REFERRALS_ENABLED"
+  | "JEV_REFERRAL_RISK_ENABLED";
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   "TRANSLATION_ENABLED",
@@ -20,6 +21,7 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   "PAYMENTS_ENABLED",
   "REAL_PAYMENTS_ENABLED",
   "REFERRALS_ENABLED",
+  "JEV_REFERRAL_RISK_ENABLED",
 ] as const;
 
 /**
@@ -33,6 +35,8 @@ export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlag, boolean> = {
   PAYMENTS_ENABLED: false,
   REAL_PAYMENTS_ENABLED: false,
   REFERRALS_ENABLED: false,
+  // Jev = sinal auxiliar de risco em indicações; nasce desligado.
+  JEV_REFERRAL_RISK_ENABLED: false,
 };
 
 export type FeatureFlagState = Record<FeatureFlag, boolean>;

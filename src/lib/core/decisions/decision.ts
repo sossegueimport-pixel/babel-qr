@@ -50,10 +50,19 @@ export function parseAuxiliaryRisk(raw: unknown): DecisionRecord<RiskDecision> |
   };
 }
 
+/** Entrada mínima: referência opaca + sinais/contagens agregadas. Sem PII. */
+export interface AuxiliaryRiskInput {
+  inputReference: string;
+  signals: readonly string[];
+  facts?: Readonly<Record<string, number | boolean>>;
+}
+
 /** Provedor auxiliar plugável. Recebe só dados estruturados mínimos (LGPD). */
 export interface AuxiliaryRiskProvider {
   readonly modelVersion: string;
-  assess(input: { inputReference: string; signals: readonly string[] }): Promise<unknown>;
+  /** true = provedor ligado: falha/resposta inválida → REVIEW (fail closed). */
+  readonly required?: boolean;
+  assess(input: AuxiliaryRiskInput): Promise<unknown>;
 }
 
 /** Padrão: nenhum modelo externo. */
@@ -68,8 +77,10 @@ const GATE_WEIGHT: Record<RewardGate, number> = { GRANT: 0, HOLD: 1, REVIEW: 2, 
 export function combineWithAuxiliary(
   deterministic: RewardGate,
   aux: DecisionRecord<RiskDecision> | null,
+  opts: { required?: boolean } = {},
 ): RewardGate {
-  if (!aux) return deterministic;
+  // Provedor ligado mas sem resposta válida: nunca assume ALLOW → retém.
+  if (!aux) return opts.required && GATE_WEIGHT.REVIEW > GATE_WEIGHT[deterministic] ? "REVIEW" : deterministic;
   const suggested: RewardGate = aux.decision === "HIGH" && aux.confidence >= 0.8 ? "REVIEW" : "GRANT";
   return GATE_WEIGHT[suggested] > GATE_WEIGHT[deterministic] ? suggested : deterministic;
 }
