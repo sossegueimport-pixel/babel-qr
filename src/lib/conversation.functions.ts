@@ -399,26 +399,32 @@ function parseSendInput(data: any) {
     utteranceId: String(data?.utteranceId ?? "").slice(0, 64),
     fromLanguage: String(data?.fromLanguage ?? "").slice(0, 16),
     toLanguage: String(data?.toLanguage ?? "").slice(0, 16),
-    original: String(data?.original ?? "").slice(0, 2000),
-    translated: String(data?.translated ?? "").slice(0, 2000),
+    audioMs: Number.isFinite(Number(data?.audioMs)) ? Math.floor(Number(data.audioMs)) : 0,
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * ENVIAR explícito (fase 1). O servidor persiste a mensagem de voz como SENT
+ * e devolve o ACK. Nada foi traduzido nem cobrado ainda. O mesmo
+ * utteranceId reenviado (duplo toque, retry, reconexão) devolve a MESMA
+ * mensagem — nunca duas.
+ */
 export const sendUtterance = createServerFn({ method: "POST" })
   .inputValidator(parseSendInput)
   .handler(async ({ data }) => {
-    if (!data.utteranceId) throw new AppError("invalid_input");
-    if (!data.original.trim() || !data.translated.trim()) throw new AppError("invalid_input");
+    if (!UUID_RE.test(data.utteranceId)) throw new AppError("invalid_input");
+    if (data.audioMs <= 0 || data.audioMs > 120_000) throw new AppError("invalid_input");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { recordUtterance } = await import("./core/conversation/utterances.server");
     const { getRoomState } = await import("./core/conversation/state.server");
 
     const participant = await authorizeParticipant(supabaseAdmin, data);
 
-    // Só se fala dentro de uma conversa já estabelecida. A fala não cria,
-    // não reabre e não promove conversa nenhuma.
+    // Só dentro de uma conversa ACTIVE. Session encerrada não aceita áudio.
     const room = await getRoomState(supabaseAdmin, participant.roomKey, participant.identity);
-    if (room.state !== "ACTIVE" && room.state !== "ACCEPTED") throw new AppError("forbidden");
+    if (room.state !== "ACTIVE") throw new AppError("forbidden");
 
     const utterance = await recordUtterance(supabaseAdmin, {
       roomKey: participant.roomKey,
@@ -428,11 +434,70 @@ export const sendUtterance = createServerFn({ method: "POST" })
       senderParty: participant.party,
       fromLanguage: data.fromLanguage,
       toLanguage: data.toLanguage,
-      original: data.original,
-      translated: data.translated,
+      original: "",
+      translated: "",
+      status: "SENT",
+      audioMs: data.audioMs,
     });
+    if (utterance.senderIdentity !== participant.identity) throw new AppError("forbidden");
 
-    return { utteranceId: utterance.utteranceId, seq: utterance.seq };
+    return { utteranceId: utterance.utteranceId, seq: utterance.seq, status: utterance.status };
+  });
+
+function parseCompleteInput(data: any) {
+  return {
+    sessionId: data?.sessionId ? String(data.sessionId).slice(0, 64) : null,
+    demoCode: data?.demoCode ? String(data.demoCode).slice(0, 16).toUpperCase() : null,
+    demoToken: data?.demoToken ? String(data.demoToken).slice(0, 64) : null,
+    utteranceId: String(data?.utteranceId ?? "").slice(0, 64),
+    ok: data?.ok === true,
+    original: String(data?.original ?? "").slice(0, 2000),
+    translated: String(data?.translated ?? "").slice(0, 2000),
+  };
+}
+
+/**
+ * Fase 2: o remetente conclui a tradução de uma mensagem JÁ confirmada.
+ * Só aqui existe consumo: um débito por mensagem traduzida, pelos segundos
+ * de áudio enviados ao provedor — idempotente por utteranceId.
+ */
+export const completeUtteranceTranslation = createServerFn({ method: "POST" })
+  .inputValidator(parseCompleteInput)
+  .handler(async ({ data }) => {
+    if (!UUID_RE.test(data.utteranceId)) throw new AppError("invalid_input");
+    if (data.ok && (!data.original.trim() || !data.translated.trim())) throw new AppError("invalid_input");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { completeUtterance } = await import("./core/conversation/utterances.server");
+    const { billableSecondsForAudio } = await import("./core/conversation/utterance-machine");
+
+    const participant = await authorizeParticipant(supabaseAdmin, data);
+    const { row, transitioned } = await completeUtterance(supabaseAdmin, {
+      roomKey: participant.roomKey,
+      senderIdentity: participant.identity,
+      utteranceId: data.utteranceId,
+      result: data.ok ? { ok: true, original: data.original, translated: data.translated } : { ok: false },
+    });
+    if (!row) throw new AppError("not_found");
+
+    if (transitioned && row.status === "TRANSLATED" && participant.sessionId) {
+      const { data: session } = await supabaseAdmin
+        .from("translation_sessions")
+        .select("id, user_id, merchant_id")
+        .eq("id", participant.sessionId)
+        .maybeSingle();
+      const seconds = billableSecondsForAudio(row.audioMs);
+      if (session && seconds > 0 && (session.user_id || session.merchant_id)) {
+        const { consumeSeconds } = await import("./core/credits/credits.server");
+        await consumeSeconds(supabaseAdmin, {
+          userId: session.user_id ?? null,
+          merchantId: session.merchant_id ?? null,
+          seconds,
+          sessionId: session.id,
+          utteranceId: row.utteranceId,
+        });
+      }
+    }
+    return { utteranceId: row.utteranceId, seq: row.seq, status: row.status };
   });
 
 function parsePullInput(data: any) {
@@ -443,6 +508,9 @@ function parsePullInput(data: any) {
     afterSeq: Number.isFinite(Number(data?.afterSeq)) ? Math.max(0, Number(data.afterSeq)) : 0,
     playbackStarted: Array.isArray(data?.playbackStarted)
       ? data.playbackStarted.slice(0, 50).map((v: unknown) => String(v).slice(0, 64))
+      : [],
+    playbackCompleted: Array.isArray(data?.playbackCompleted)
+      ? data.playbackCompleted.slice(0, 50).map((v: unknown) => String(v).slice(0, 64))
       : [],
   };
 }
@@ -455,7 +523,7 @@ export const pullUtterances = createServerFn({ method: "POST" })
   .inputValidator(parsePullInput)
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { listUtterancesSince, markDelivered, markPlaybackStarted } = await import(
+    const { listUtterancesSince, markDelivered, markPlaybackStarted, markPlaybackCompleted } = await import(
       "./core/conversation/utterances.server"
     );
 
@@ -470,10 +538,21 @@ export const pullUtterances = createServerFn({ method: "POST" })
       );
     }
 
+    if (data.playbackCompleted.length) {
+      await markPlaybackCompleted(
+        supabaseAdmin,
+        participant.roomKey,
+        participant.identity,
+        data.playbackCompleted,
+      );
+    }
+
     const rows = await listUtterancesSince(supabaseAdmin, participant.roomKey, data.afterSeq);
 
     // "Entregue" é fato do aparelho destinatário, nunca do remetente.
-    const incoming = rows.filter((r) => r.senderIdentity !== participant.identity);
+    const incoming = rows.filter(
+      (r) => r.senderIdentity !== participant.identity && r.status === "TRANSLATED",
+    );
     await markDelivered(
       supabaseAdmin,
       participant.roomKey,
@@ -490,6 +569,9 @@ export const pullUtterances = createServerFn({ method: "POST" })
         toLanguage: r.toLanguage,
         original: r.original,
         translated: r.translated,
+        status: r.status,
+        audioMs: r.audioMs,
+        confirmedAt: r.confirmedAt,
       })),
     };
   });

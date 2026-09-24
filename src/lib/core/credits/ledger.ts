@@ -42,7 +42,7 @@ export function isInflow(type: CreditTransactionType): boolean {
 
 /** Origem do movimento: nunca aceitar lançamento anônimo. */
 export interface CreditTransactionReference {
-  referenceType: "order" | "session" | "referral" | "promotion" | "admin" | "payment";
+  referenceType: "order" | "session" | "utterance" | "referral" | "promotion" | "admin" | "payment";
   referenceId: string;
 }
 

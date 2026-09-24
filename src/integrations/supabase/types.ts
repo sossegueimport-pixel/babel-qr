@@ -197,56 +197,68 @@ export type Database = {
       }
       conversation_utterances: {
         Row: {
+          audio_ms: number
           confirmed_at: string
           created_at: string
           delivered_at: string | null
           from_language: string
           id: string
           original: string
+          playback_completed_at: string | null
           playback_started_at: string | null
           room_key: string
           sender_identity: string
           sender_party: string
           seq: number
           session_id: string | null
+          status: string
           to_language: string
           translated: string
+          translated_at: string | null
           updated_at: string
           utterance_id: string
         }
         Insert: {
+          audio_ms?: number
           confirmed_at?: string
           created_at?: string
           delivered_at?: string | null
           from_language: string
           id?: string
-          original: string
+          original?: string
+          playback_completed_at?: string | null
           playback_started_at?: string | null
           room_key: string
           sender_identity: string
           sender_party: string
           seq: number
           session_id?: string | null
+          status?: string
           to_language: string
-          translated: string
+          translated?: string
+          translated_at?: string | null
           updated_at?: string
           utterance_id: string
         }
         Update: {
+          audio_ms?: number
           confirmed_at?: string
           created_at?: string
           delivered_at?: string | null
           from_language?: string
           id?: string
           original?: string
+          playback_completed_at?: string | null
           playback_started_at?: string | null
           room_key?: string
           sender_identity?: string
           sender_party?: string
           seq?: number
           session_id?: string | null
+          status?: string
           to_language?: string
           translated?: string
+          translated_at?: string | null
           updated_at?: string
           utterance_id?: string
         }

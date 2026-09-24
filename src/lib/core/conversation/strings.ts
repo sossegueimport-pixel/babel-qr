@@ -49,6 +49,12 @@ export interface ConversationStrings {
   soundBlocked: string;
   translating: string;
   playing: string;
+  voice: {
+    record: string; stop: string; listen: string; discard: string; send: string;
+    recorded: string; translatedOk: string; translationFailed: string; sendFailed: string;
+    received: string; queued: string; playingNow: string; played: string; blockedHint: string;
+    waitPlayback: string; hint: string; sessionClosed: string; audio: (n: number) => string;
+  };
   // Presença / reconexão
   connected: string;
   peerConnected: (peerName: string) => string;
@@ -118,6 +124,15 @@ const pt: ConversationStrings = {
   soundBlocked: "O som está desligado neste aparelho.",
   translating: "Traduzindo…",
   playing: "Reproduzindo…",
+  voice: {
+    record: "Gravar", stop: "Parar", listen: "Ouvir", discard: "Apagar", send: "ENVIAR",
+    recorded: "Áudio gravado", translatedOk: "Traduzido ✓", translationFailed: "Falha na tradução",
+    sendFailed: "Não enviado", received: "Áudios recebidos", queued: "Aguardando",
+    playingNow: "Reproduzindo…", played: "Reproduzido", blockedHint: "Toque em Ativar som para ouvir a fila",
+    waitPlayback: "Aguarde o áudio recebido terminar para gravar",
+    hint: "Grave, revise e toque em ENVIAR. Você pode enviar vários áudios seguidos.",
+    sessionClosed: "Conversa encerrada: não é possível enviar áudio.", audio: (n) => `Áudio ${n}`,
+  },
   connected: "Conectado",
   peerConnected: (p) => `${p} está conectado`,
   reconnecting: "Reconectando… sua conversa está sendo recuperada",
@@ -182,6 +197,15 @@ const en: ConversationStrings = {
   soundBlocked: "Sound is off on this device.",
   translating: "Translating…",
   playing: "Playing…",
+  voice: {
+    record: "Record", stop: "Stop", listen: "Listen", discard: "Delete", send: "SEND",
+    recorded: "Recorded audio", translatedOk: "Translated ✓", translationFailed: "Translation failed",
+    sendFailed: "Not sent", received: "Received audio", queued: "Waiting",
+    playingNow: "Playing…", played: "Played", blockedHint: "Tap Enable sound to hear the queue",
+    waitPlayback: "Wait for the received audio to finish before recording",
+    hint: "Record, review and tap SEND. You can send several messages in a row.",
+    sessionClosed: "Conversation ended: audio can't be sent.", audio: (n) => `Audio ${n}`,
+  },
   connected: "Connected",
   peerConnected: (p) => `${p} is connected`,
   reconnecting: "Reconnecting… your conversation is being restored",
@@ -246,6 +270,15 @@ const es: ConversationStrings = {
   soundBlocked: "El sonido está apagado en este dispositivo.",
   translating: "Traduciendo…",
   playing: "Reproduciendo…",
+  voice: {
+    record: "Grabar", stop: "Parar", listen: "Escuchar", discard: "Borrar", send: "ENVIAR",
+    recorded: "Audio grabado", translatedOk: "Traducido ✓", translationFailed: "Error de traducción",
+    sendFailed: "No enviado", received: "Audios recibidos", queued: "En espera",
+    playingNow: "Reproduciendo…", played: "Reproducido", blockedHint: "Toca Activar sonido para oír la cola",
+    waitPlayback: "Espera a que termine el audio recibido para grabar",
+    hint: "Graba, revisa y toca ENVIAR. Puedes enviar varios audios seguidos.",
+    sessionClosed: "Conversación finalizada: no se puede enviar audio.", audio: (n) => `Audio ${n}`,
+  },
   connected: "Conectado",
   peerConnected: (p) => `${p} está conectado`,
   reconnecting: "Reconectando… tu conversación se está recuperando",

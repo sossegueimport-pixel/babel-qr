@@ -196,15 +196,9 @@ export async function closeSession(
     })
     .eq("id", sessionId);
 
-  if (billableSeconds > 0 && (session.user_id || session.merchant_id)) {
-    const { consumeSeconds } = await import("./core/credits/credits.server");
-    await consumeSeconds(db, {
-      userId: session.user_id ?? null,
-      merchantId: session.merchant_id ?? null,
-      seconds: billableSeconds,
-      sessionId: session.id,
-    });
-  }
+  // CONSUMO = uso efetivo da tradução. O relógio da sessão NÃO desconta
+  // minutos: cada mensagem de voz traduzida é debitada individualmente em
+  // conversation.functions.ts → completeUtteranceTranslation (idempotente).
 
   // Retenção: o conteúdo da conversa não sobrevive à conversa.
   const { purgeUtterancesForSession } = await import("./core/conversation/utterances.server");
