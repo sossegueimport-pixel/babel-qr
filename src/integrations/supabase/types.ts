@@ -1276,6 +1276,63 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          qualified_at: string | null
+          referred_user_id: string
+          referrer_user_id: string
+          rejection_reason: string | null
+          rewarded_at: string | null
+          status: Database["public"]["Enums"]["referral_status"]
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          qualified_at?: string | null
+          referred_user_id: string
+          referrer_user_id: string
+          rejection_reason?: string | null
+          rewarded_at?: string | null
+          status?: Database["public"]["Enums"]["referral_status"]
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          qualified_at?: string | null
+          referred_user_id?: string
+          referrer_user_id?: string
+          rejection_reason?: string | null
+          rewarded_at?: string | null
+          status?: Database["public"]["Enums"]["referral_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       support_requests: {
         Row: {
           accepted_at: string | null
@@ -1707,6 +1764,7 @@ export type Database = {
         | "USAGE"
         | "REVERSAL"
       merchant_role: "owner" | "admin" | "manager" | "attendant"
+      referral_status: "PENDING" | "QUALIFIED" | "REWARDED" | "REJECTED"
       support_request_status:
         | "WAITING"
         | "OFFERED"
@@ -1858,6 +1916,7 @@ export const Constants = {
         "REVERSAL",
       ],
       merchant_role: ["owner", "admin", "manager", "attendant"],
+      referral_status: ["PENDING", "QUALIFIED", "REWARDED", "REJECTED"],
       support_request_status: [
         "WAITING",
         "OFFERED",
