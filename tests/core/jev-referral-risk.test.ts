@@ -1,12 +1,18 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { combineWithAuxiliary, parseAuxiliaryRisk } from "../../src/lib/core/decisions/decision";
 import {
   buildJevRequest,
   createJevReferralRiskProvider,
   mapJevResponse,
 } from "../../src/lib/core/decisions/jev.server";
-import { rewardReferral } from "../../src/lib/core/referrals/rewards.server";
 import { FEATURE_FLAG_DEFAULTS } from "../../src/lib/core/flags";
+
+// Ledger canônico observado (Jev nunca o chama; só a política após GRANT).
+const grants: unknown[] = [];
+mock.module("../../src/lib/core/credits/credits.server", () => ({
+  grantCredits: async (_db: unknown, g: unknown) => { grants.push(g); return { granted: true }; },
+}));
+const { rewardReferral } = await import("../../src/lib/core/referrals/rewards.server");
 
 // ---------- fake DB mínimo ----------
 type Row = Record<string, any>;
@@ -41,7 +47,7 @@ function fakeDb(seed: Record<string, Row[]>) {
   return { tables, from: q };
 }
 
-const rules = { qualifyingEvent: "FIRST_PURCHASE", referrerBonusMinutes: 0, referredBonusMinutes: 0, validityHours: 24, maxRewardsPerReferrer: 5 };
+const rules = { qualifyingEvent: "FIRST_PURCHASE", referrerBonusMinutes: 10, referredBonusMinutes: 5, validityHours: 24, maxRewardsPerReferrer: 5 };
 const old = new Date(Date.now() - 3_600_000).toISOString();
 function seed(flags: Partial<typeof FEATURE_FLAG_DEFAULTS> = {}) {
   return fakeDb({
@@ -88,7 +94,9 @@ describe("Jev — fluxo de indicação", () => {
   });
   test("Jev HIGH → retém para revisão, sem bônus nem transação", async () => {
     const db = seed();
+    grants.length = 0;
     expect((await rewardReferral(db, "r1", jev(answer("HIGH", 0.9)))).outcome).toBe("REVIEW");
+    expect(grants).toHaveLength(0);
     expect(db.tables["referrals"]![0]!.status).toBe("QUALIFIED");
     expect(db.tables["credit_transactions"]).toHaveLength(0);
   });
