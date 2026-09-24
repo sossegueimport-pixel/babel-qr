@@ -52,6 +52,8 @@ describe("Fase 02D — painel de feature flags", () => {
       TRANSLATION_ENABLED: false,
       DEMO_ENABLED: true,
       OFFLINE_ENABLED: false,
+      PAYMENTS_ENABLED: false,
+      REFERRALS_ENABLED: false,
     });
     expect(result.available).toContain("TRANSLATION_ENABLED");
   });
@@ -85,6 +87,8 @@ describe("Fase 02D — painel de feature flags", () => {
       TRANSLATION_ENABLED: false,
       DEMO_ENABLED: true,
       OFFLINE_ENABLED: true,
+      PAYMENTS_ENABLED: false,
+      REFERRALS_ENABLED: false,
     });
     expect(upserts[0].key).toBe("feature_flags");
     expect(await readFeatureFlags(db)).toMatchObject({ OFFLINE_ENABLED: true });
