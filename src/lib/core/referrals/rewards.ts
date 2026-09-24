@@ -18,13 +18,13 @@ export function parseReferralRules(raw: unknown): ReferralRules | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const int = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : null);
-  const ev = r.qualifyingEvent;
+  const ev = r["qualifyingEvent"];
   const rules = {
     qualifyingEvent: (QUALIFYING_EVENTS as readonly unknown[]).includes(ev) ? (ev as QualifyingEvent) : null,
-    referrerBonusMinutes: int(r.referrerBonusMinutes),
-    referredBonusMinutes: int(r.referredBonusMinutes),
-    validityHours: int(r.validityHours),
-    maxRewardsPerReferrer: int(r.maxRewardsPerReferrer),
+    referrerBonusMinutes: int(r["referrerBonusMinutes"]),
+    referredBonusMinutes: int(r["referredBonusMinutes"]),
+    validityHours: int(r["validityHours"]),
+    maxRewardsPerReferrer: int(r["maxRewardsPerReferrer"]),
   };
   if (Object.values(rules).some((v) => v === null) || rules.validityHours === 0) return null;
   return rules as ReferralRules;

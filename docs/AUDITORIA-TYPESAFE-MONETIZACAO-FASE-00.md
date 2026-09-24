@@ -236,3 +236,8 @@ RESULTADO: Typecheck PASS · 169 testes / 574 expectativas / 0 falhas. Nenhum pa
 - `src/lib/core/referrals/referrals.ts`: estados/transições fechados (PENDING→REWARDED proibido), QualifyingEvent, geração/normalização de código, `decideAttribution` (código inválido, autoindicação, já indicado, conta com mais de 7 dias).
 - `referrals.server.ts` + `src/lib/referrals.functions.ts` (`getMyReferrals`, `claimReferral`), ambos atrás de `REFERRALS_ENABLED` (false). Atribuição auditada como REFERRAL_CREATED; nenhum bônus concedido.
 - Linter sem avisos novos. Testes 179/645/0.
+
+## Adendo — Etapa 10 (Reward → CreditWallet)
+- `src/lib/core/referrals/rewards.ts`: `parseReferralRules` (admin_settings.referral_rules; sem regra válida nada é concedido), `decideReward` fechado (GRANT/HOLD/DENY), limite por indicador, `eventQualifies` para os 4 eventos.
+- `rewards.server.ts`: `evaluateReferral` usa só fatos oficiais (pedidos PAID, sessões com relógio faturável); PENDING→QUALIFIED e QUALIFIED→REWARDED por update condicional (trinco idempotente); bônus via `grantCredits` (REFERRAL_BONUS, referência referral) — mesma carteira, sem carteira paralela. Auditoria REFERRAL_QUALIFIED/REFERRAL_REWARDED.
+- Ligado em `markOrderPaid` atrás de `REFERRALS_ENABLED` (false), sem bloquear a confirmação. Sem migration. Testes 185/656/0.
