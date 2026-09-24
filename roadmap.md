@@ -179,3 +179,7 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
   em `/q/*`, `/demo/*`, `/convite`, `/auth`, `/reset-password`, `/app`, `/painel`
 - [x] `robots.txt` real de produção conferido ao vivo após publicar
 - [ ] Vincular a conta do Search Console a este projeto (existe verificada como dona, só não vinculada)
+
+## FASE 00 — Monetização
+- [x] Etapas 1–14 (auditoria, ledger, pacotes, PaymentService, Efí controlada, indicação, bônus, antiabuso, contratos Jev, testes, segurança)
+- [ ] Etapa 15 — ativar pagamento real (aguarda autorização explícita, credenciais de produção Efí e teste em homologação)

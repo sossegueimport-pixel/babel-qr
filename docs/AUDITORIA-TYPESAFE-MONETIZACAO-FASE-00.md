@@ -241,3 +241,28 @@ RESULTADO: Typecheck PASS · 169 testes / 574 expectativas / 0 falhas. Nenhum pa
 - `src/lib/core/referrals/rewards.ts`: `parseReferralRules` (admin_settings.referral_rules; sem regra válida nada é concedido), `decideReward` fechado (GRANT/HOLD/DENY), limite por indicador, `eventQualifies` para os 4 eventos.
 - `rewards.server.ts`: `evaluateReferral` usa só fatos oficiais (pedidos PAID, sessões com relógio faturável); PENDING→QUALIFIED e QUALIFIED→REWARDED por update condicional (trinco idempotente); bônus via `grantCredits` (REFERRAL_BONUS, referência referral) — mesma carteira, sem carteira paralela. Auditoria REFERRAL_QUALIFIED/REFERRAL_REWARDED.
 - Ligado em `markOrderPaid` atrás de `REFERRALS_ENABLED` (false), sem bloquear a confirmação. Sem migration. Testes 185/656/0.
+
+## Adendo — Etapa 11 (antiabuso determinístico)
+- `src/lib/core/referrals/abuse.ts`: sinais fechados `shared_device` (mesmo client_hash em sessões dos dois lados), `referrer_velocity` (>10 indicações/24h), `fast_qualification` (<5 min entre atribuição e qualificação), `high_rejection_ratio` (>50% com amostra ≥4). Risco LOW/MEDIUM/HIGH; LOW → GRANT, demais → REVIEW (bônus retido, indicação fica QUALIFIED). Nenhuma heurística isolada nega definitivamente.
+- Aplicado em `rewardReferral` antes do trinco QUALIFIED→REWARDED; decisão auditada como `REFERRAL_RISK_ASSESSED` (sem dados pessoais). Sem migration.
+
+## Adendo — Etapa 12 (interfaces TypeSafe/Jev)
+- `src/lib/core/decisions/decision.ts`: `RiskDecision`, `RewardGate` (GRANT/HOLD/REVIEW/DENY), `DecisionRecord` (decision, confidence, reason_code, model_version, input_reference, created_at), `parseAuxiliaryRisk` (descarta respostas fora do contrato), `AuxiliaryRiskProvider` (padrão `noAuxiliaryProvider`: nenhum modelo externo), `combineWithAuxiliary` — o sinal auxiliar só escala (GRANT→REVIEW com HIGH ≥0.8), nunca libera. Entrada ao provedor: apenas referência opaca e nomes de sinais (LGPD).
+
+## Adendo — Etapa 13 (testes)
+- `tests/core/typesafe-abuse.test.ts` (10 testes): antiabuso, contrato auxiliar, "só PAID gera crédito", transições de indicação. Total: **195 testes / 691 expectativas / 0 falhas**.
+
+## Adendo — Etapa 14 (auditoria de segurança)
+- Varredura de segurança: 0 achados. Linter do banco: 2 INFO (tabelas service-only por design) e 4 WARN SECURITY DEFINER preexistentes — nenhum novo.
+- Revalidado: preço/minutos resolvidos no servidor pelo código do pacote; `merchantId` resolvido por ownership; crédito só por `markOrderPaid`, `rewardReferral` ou concessão administrativa, todos com ledger idempotente; webhook validado e idempotente; RLS nega escrita do cliente em credit_*, orders, payments, referrals.
+
+## Etapa 15 — Preparação para pagamento real (NÃO ativado)
+Checklist obrigatório antes de ligar `PAYMENTS_ENABLED` e `REAL_PAYMENTS_ENABLED`:
+1. Autorização explícita do responsável.
+2. Credenciais Efí de produção + certificado via proxy mTLS configurados no backend.
+3. Webhook Efí de produção registrado com HMAC e allowlist validados.
+4. Compra de teste ponta a ponta em homologação (pedido → Pix → webhook → PAID → crédito → reenvio do webhook sem crédito duplicado).
+5. Preços dos pacotes definidos pelo administrador em `plan_prices`.
+6. Regras de indicação (`referral_rules`) definidas antes de ligar `REFERRALS_ENABLED`.
+7. Publicação somente após typecheck, testes e nova varredura de segurança.
+Estado atual: todas as flags de cobrança e indicação desligadas; nada publicado.
