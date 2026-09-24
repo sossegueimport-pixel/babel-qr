@@ -238,6 +238,8 @@ export const startPackagePurchase = createServerFn({ method: "POST" })
         country,
         currency,
         returnUrl: data.returnUrl || "https://touristtalk.com.br/app",
+        paymentsEnabled: flags.PAYMENTS_ENABLED,
+        realPaymentsEnabled: flags.REAL_PAYMENTS_ENABLED,
       });
       return { success: true as const, ...result };
     } catch (error) {

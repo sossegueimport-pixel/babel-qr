@@ -10,6 +10,7 @@ export type FeatureFlag =
   | "DEMO_ENABLED"
   | "OFFLINE_ENABLED"
   | "PAYMENTS_ENABLED"
+  | "REAL_PAYMENTS_ENABLED"
   | "REFERRALS_ENABLED";
 
 export const FEATURE_FLAGS: readonly FeatureFlag[] = [
@@ -17,6 +18,7 @@ export const FEATURE_FLAGS: readonly FeatureFlag[] = [
   "DEMO_ENABLED",
   "OFFLINE_ENABLED",
   "PAYMENTS_ENABLED",
+  "REAL_PAYMENTS_ENABLED",
   "REFERRALS_ENABLED",
 ] as const;
 
@@ -29,6 +31,7 @@ export const FEATURE_FLAG_DEFAULTS: Record<FeatureFlag, boolean> = {
   DEMO_ENABLED: true,
   OFFLINE_ENABLED: false,
   PAYMENTS_ENABLED: false,
+  REAL_PAYMENTS_ENABLED: false,
   REFERRALS_ENABLED: false,
 };
 
