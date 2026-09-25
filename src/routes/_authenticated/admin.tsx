@@ -27,10 +27,6 @@ const DEMO_FIELDS: Array<{ key: keyof Omit<DemoLimits, "enabled">; label: string
 
 type EfiForm = {
   environment: string;
-  productionClientId: string;
-  productionClientSecret: string;
-  homologationClientId: string;
-  homologationClientSecret: string;
   pixKey: string;
   webhookHmacSecret: string;
   appUrl: string;
@@ -38,16 +34,22 @@ type EfiForm = {
 };
 
 const EMPTY_EFI: EfiForm = {
-  environment: "production",
-  productionClientId: "",
-  productionClientSecret: "",
-  homologationClientId: "",
-  homologationClientSecret: "",
+  environment: "homologation",
   pixKey: "",
   webhookHmacSecret: "",
   appUrl: "",
   enforceIpAllowlist: false,
 };
+
+function StatusLine({ label, value }: { label: string; value: string }) {
+  const ok = value === "CONFIGURED";
+  return (
+    <p className="flex justify-between gap-2 font-mono text-xs">
+      <span>{label}</span>
+      <span className={ok ? "text-primary" : "text-muted-foreground"}>{value}</span>
+    </p>
+  );
+}
 
 function EfiSettingsCard({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();
@@ -71,19 +73,14 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
   const save = useMutation({
     mutationFn: (values: EfiForm) => updateEfiSettings({ data: values }),
     onSuccess: () => {
-      setForm((f) => ({
-        ...f,
-        productionClientSecret: "",
-        homologationClientSecret: "",
-        webhookHmacSecret: "",
-      }));
+      setForm((f) => ({ ...f, webhookHmacSecret: "" }));
       qc.invalidateQueries({ queryKey: ["efi-settings"] });
       qc.invalidateQueries({ queryKey: ["admin-overview"] });
     },
   });
 
   const field = (
-    key: keyof EfiForm,
+    key: "pixKey" | "webhookHmacSecret" | "appUrl",
     label: string,
     hint: string,
     type: "text" | "password" = "text",
@@ -93,7 +90,7 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
       <input
         type={type}
         autoComplete="off"
-        value={String(form[key])}
+        value={form[key]}
         placeholder={hint}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
         className="rounded-lg border border-border bg-background px-3 py-2"
@@ -101,13 +98,27 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
     </label>
   );
 
+  const g = status?.gateway;
+
   return (
     <div className="card-soft mt-5 p-5">
-      <h2 className="text-lg font-bold">Credenciais Efí Pay</h2>
+      <h2 className="text-lg font-bold">Pix Efí — configuração</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Salvas no banco e usadas pelos serviços de pagamento. Deixe um campo em branco para manter o
-        valor atual. Os segredos nunca são exibidos de volta.
+        Credenciais e certificado da Efí ficam somente no gateway seguro e nunca aparecem aqui.
+        Este cartão guarda apenas a configuração comercial.
       </p>
+
+      <div className="mt-4 grid gap-1 rounded-lg bg-muted/40 p-3">
+        <StatusLine label="GATEWAY" value={status?.gatewayConfigured ? (g?.reachable ? "CONFIGURED" : "UNREACHABLE") : "NOT CONFIGURED"} />
+        <StatusLine label="EFI_SANDBOX" value={g?.sandbox ?? "UNKNOWN"} />
+        <StatusLine label="CERTIFICATE" value={g?.certificate ?? "UNKNOWN"} />
+        <StatusLine label="EFI_PRODUCTION" value={g?.production ?? "UNKNOWN"} />
+        {status && !status.environmentMatches ? (
+          <p className="text-xs text-destructive">
+            Ambiente do gateway diferente do ambiente do app — cobranças bloqueadas.
+          </p>
+        ) : null}
+      </div>
 
       <label className="mt-4 grid gap-1 text-sm">
         <span className="font-semibold">Ambiente</span>
@@ -116,38 +127,16 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
           onChange={(e) => setForm({ ...form, environment: e.target.value })}
           className="rounded-lg border border-border bg-background px-3 py-2"
         >
-          <option value="production">Produção</option>
           <option value="homologation">Homologação</option>
+          <option value="production">Produção</option>
         </select>
       </label>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {field(
-          "productionClientId",
-          "Client ID (Produção)",
-          status?.productionClientId ?? "não configurado",
-        )}
-        {field(
-          "productionClientSecret",
-          "Client Secret (Produção)",
-          status?.hasProductionClientSecret ? "configurado" : "não configurado",
-          "password",
-        )}
-        {field(
-          "homologationClientId",
-          "Client ID (Homologação)",
-          status?.homologationClientId ?? "não configurado",
-        )}
-        {field(
-          "homologationClientSecret",
-          "Client Secret (Homologação)",
-          status?.hasHomologationClientSecret ? "configurado" : "não configurado",
-          "password",
-        )}
         {field("pixKey", "Chave Pix", status?.pixKey ?? "não configurada")}
         {field(
           "webhookHmacSecret",
-          "HMAC Secret do webhook",
+          "HMAC do aviso de pagamento",
           status?.hasWebhookHmacSecret ? "configurado" : "mínimo 16 caracteres",
           "password",
         )}
@@ -164,18 +153,9 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
       </label>
 
       <div className="mt-4 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-        <p className="font-semibold text-foreground">
-          URL de notificação registrada automaticamente
-        </p>
+        <p className="font-semibold text-foreground">URL de notificação</p>
         <p className="mt-1 break-all">{status?.webhookUrl ?? "—"}</p>
-        <p className="mt-1">
-          Enviada em cada cobrança criada — não é necessário cadastrá-la no painel da Efí.
-        </p>
-        <p className="mt-1">
-          Origem das credenciais:{" "}
-          {status?.source === "database" ? "banco de dados" : "ambiente do servidor"} ·{" "}
-          {status?.ready ? "pronto para cobrar" : "incompleto"}
-        </p>
+        <p className="mt-1">{status?.ready ? "pronto para cobrar" : "incompleto"}</p>
       </div>
 
       <button
@@ -184,13 +164,13 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
         disabled={save.isPending}
         className="btn-base btn-primary mt-4 w-full"
       >
-        SALVAR CREDENCIAIS
+        SALVAR CONFIGURAÇÃO
       </button>
       {save.isError ? (
         <p className="mt-2 text-sm text-destructive">{(save.error as Error).message}</p>
       ) : null}
       {save.isSuccess ? (
-        <p className="mt-2 text-sm text-muted-foreground">Credenciais atualizadas.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Configuração atualizada.</p>
       ) : null}
     </div>
   );

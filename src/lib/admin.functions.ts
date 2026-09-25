@@ -183,25 +183,23 @@ export const updateEfiSettings = createServerFn({ method: "POST" })
   .inputValidator(
     (data: {
       environment: string;
-      productionClientId?: string;
-      productionClientSecret?: string;
-      productionCertificate?: string;
-      homologationClientId?: string;
-      homologationClientSecret?: string;
-      homologationCertificate?: string;
-
       pixKey?: string;
       webhookHmacSecret?: string;
       appUrl?: string;
       enforceIpAllowlist?: boolean;
     }) => {
+      // Schema fechado: segredos de infraestrutura Efí não são aceitos aqui.
+      const allowed = new Set(["environment", "pixKey", "webhookHmacSecret", "appUrl", "enforceIpAllowlist"]);
+      for (const k of Object.keys(data ?? {})) {
+        if (!allowed.has(k)) throw new Error("Campo não permitido.");
+      }
       const text = (v: unknown, max = 400) => {
         const s = typeof v === "string" ? v.trim() : "";
         if (!s) return null;
         if (s.length > max) throw new Error("Valor muito longo.");
         return s;
       };
-      const environment = data?.environment === "homologation" ? "homologation" : "production";
+      const environment = data?.environment === "production" ? "production" : "homologation";
       const appUrl = text(data?.appUrl, 200);
       if (appUrl && !/^https:\/\/[^\s]+$/.test(appUrl)) {
         throw new Error("A URL da aplicação deve começar com https://");
@@ -212,18 +210,11 @@ export const updateEfiSettings = createServerFn({ method: "POST" })
       }
       return {
         environment: environment as "production" | "homologation",
-        productionClientId: text(data?.productionClientId),
-        productionClientSecret: text(data?.productionClientSecret),
-        productionCertificate: text(data?.productionCertificate, 20000),
-        homologationClientId: text(data?.homologationClientId),
-        homologationClientSecret: text(data?.homologationClientSecret),
-        homologationCertificate: text(data?.homologationCertificate, 20000),
         pixKey: text(data?.pixKey, 200),
         webhookHmacSecret: hmac,
         appUrl,
         enforceIpAllowlist: Boolean(data?.enforceIpAllowlist),
       };
-
     },
   )
   .handler(async ({ data, context }) => {

@@ -1,70 +1,58 @@
 /**
- * Fonte única de verdade das credenciais da Efí.
+ * Configuração Efí do TouristTalk (app principal).
  *
- * Ordem de precedência: registro no banco (`provider_credentials`, gerenciado
- * pelo painel Admin) → variáveis de ambiente do servidor. Os valores nunca
- * saem do servidor: o painel só recebe máscaras e o status de configuração.
+ * Separação de domínios (Fase 03):
+ * - Segredos de infraestrutura (Client ID, Client Secret, certificado, chave
+ *   privada, access token) vivem SOMENTE no secret store do Efí mTLS Gateway.
+ *   O app não os lê, não os grava e o painel nunca os exibe.
+ * - O app guarda só configuração comercial/operacional (chave Pix, ambiente,
+ *   URL pública, HMAC do webhook, allowlist) e o necessário para chamar o
+ *   gateway (EFI_PIX_PROXY_URL + EFI_PIX_PROXY_TOKEN, no ambiente do servidor).
  */
 
 export interface EfiConfig {
   environment: "production" | "homologation";
-  clientId: string | null;
-  clientSecret: string | null;
   pixKey: string | null;
-  /** Certificado mTLS (PEM contendo certificado + chave privada), exigido pela API Pix. */
-  certificatePem: string | null;
   webhookHmacSecret: string | null;
-  baseUrl: string;
   appUrl: string;
-  /** Endpoint server-side que termina mTLS antes de falar com a API Pix. */
+  /** Endpoint do gateway mTLS. */
   pixProxyUrl: string | null;
-  /** Token interno opcional entre o app e o proxy; nunca é exposto ao cliente. */
+  /** Segredo HMAC compartilhado app ↔ gateway (nunca vai ao cliente). */
   pixProxyToken: string | null;
-  /** URL de notificação enviada à Efí em cada cobrança (registro automático). */
   webhookUrl: string;
   enforceIpAllowlist: boolean;
-  source: "database" | "environment";
-
 }
 
-export interface EfiCredentialInput {
+export interface EfiSettingsInput {
   environment: "production" | "homologation";
-  productionClientId: string | null;
-  productionClientSecret: string | null;
-  productionCertificate: string | null;
-  homologationClientId: string | null;
-  homologationClientSecret: string | null;
-  homologationCertificate: string | null;
   pixKey: string | null;
   webhookHmacSecret: string | null;
   appUrl: string | null;
   enforceIpAllowlist: boolean;
 }
 
-type StoredEfi = Partial<Record<keyof EfiCredentialInput, unknown>> & {
-  pixProxyUrl?: unknown;
-  pixProxyToken?: unknown;
-};
+type Stored = Partial<Record<keyof EfiSettingsInput, unknown>>;
 
-/**
- * API Pix da Efí — único caminho de cobrança brasileiro do TouristTalk.
- * A API de Cobranças (cobrancas.api.efipay.com.br) NÃO deve ser usada aqui.
- */
-const PRODUCTION_BASE = "https://pix.api.efipay.com.br";
-const HOMOLOGATION_BASE = "https://pix-h.api.efipay.com.br";
+/** Campos que nunca podem permanecer no banco do app. */
+export const FORBIDDEN_STORED_KEYS = [
+  "productionClientId",
+  "productionClientSecret",
+  "productionCertificate",
+  "homologationClientId",
+  "homologationClientSecret",
+  "homologationCertificate",
+  "pixProxyToken",
+] as const;
+
 const CACHE_MS = 30_000;
+let cache: { at: number; value: Stored } | null = null;
 
-let cache: { at: number; value: StoredEfi } | null = null;
-
-
-/** Invalida o cache após uma gravação no painel. */
 export function invalidateEfiConfigCache() {
   cache = null;
 }
 
-async function readStored(): Promise<StoredEfi> {
+async function readStored(): Promise<Stored> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.value;
-  // Sem chave de serviço não há cofre no banco: usa apenas o ambiente.
   if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return {};
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -73,7 +61,7 @@ async function readStored(): Promise<StoredEfi> {
       .select("config")
       .eq("provider", "efi")
       .maybeSingle();
-    const value = (data?.config ?? {}) as StoredEfi;
+    const value = (data?.config ?? {}) as Stored;
     cache = { at: Date.now(), value };
     return value;
   } catch {
@@ -87,81 +75,42 @@ function str(value: unknown): string | null {
 
 export function buildWebhookUrl(appUrl: string, hmacSecret: string | null) {
   const base = `${appUrl.replace(/\/+$/, "")}/api/public/webhooks/efi`;
-  // O parâmetro "ignorar" é exigido pela Efí para que o sufixo /pix não
-  // quebre a query string quando ela concatena o caminho na notificação.
+  // "ignorar" evita que o sufixo /pix acrescentado pela Efí quebre a query string.
   return hmacSecret
     ? `${base}?hmac=${encodeURIComponent(hmacSecret)}&ignorar=`
     : `${base}?ignorar=`;
 }
 
-/** Carrega a configuração efetiva (banco com fallback para ambiente). */
 export async function loadEfiConfig(): Promise<EfiConfig> {
   const stored = await readStored();
-  const envName =
-    str(stored.environment) === "homologation" || str(stored.environment) === "production"
-      ? (str(stored.environment) as "production" | "homologation")
-      : process.env["EFI_ENVIRONMENT"] === "homologation"
-        ? "homologation"
-        : "production";
-
-  const fromDb =
-    envName === "production"
-      ? {
-          clientId: str(stored.productionClientId),
-          clientSecret: str(stored.productionClientSecret),
-          certificate: str(stored.productionCertificate),
-        }
-      : {
-          clientId: str(stored.homologationClientId),
-          clientSecret: str(stored.homologationClientSecret),
-          certificate: str(stored.homologationCertificate),
-        };
-
-  const clientId = fromDb.clientId ?? str(process.env["EFI_CLIENT_ID"]);
-  const clientSecret = fromDb.clientSecret ?? str(process.env["EFI_CLIENT_SECRET"]);
-  const certificatePem =
-    fromDb.certificate ??
-    str(
-      envName === "production"
-        ? process.env["EFI_CERTIFICATE_PROD"]
-        : process.env["EFI_CERTIFICATE_HML"],
-    ) ??
-    str(process.env["EFI_CERTIFICATE"]);
-  const pixKey = str(stored.pixKey) ?? str(process.env["EFI_PIX_KEY"]);
+  const envStored = str(stored.environment);
+  const environment: EfiConfig["environment"] =
+    envStored === "homologation" || envStored === "production"
+      ? envStored
+      : process.env["EFI_ENVIRONMENT"] === "production"
+        ? "production"
+        : "homologation";
   const webhookHmacSecret =
     str(stored.webhookHmacSecret) ??
     str(process.env["EFI_WEBHOOK_SECRET"]) ??
     str(process.env["HMAC_SECRET"]);
   const appUrl =
     str(stored.appUrl) ?? str(process.env["NEXT_PUBLIC_APP_URL"]) ?? "https://touristtalk.com.br";
-  const baseUrl =
-    str(process.env["EFI_BASE_URL"]) ??
-    (envName === "production" ? PRODUCTION_BASE : HOMOLOGATION_BASE);
-  // O certificado mTLS fica no proxy dedicado; o Worker só conhece seu endpoint.
-  const pixProxyUrl = str(stored.pixProxyUrl) ?? str(process.env["EFI_PIX_PROXY_URL"]);
-  const pixProxyToken = str(process.env["EFI_PIX_PROXY_TOKEN"]);
-
   return {
-    environment: envName,
-    clientId,
-    clientSecret,
-    pixKey,
-    certificatePem,
+    environment,
+    pixKey: str(stored.pixKey) ?? str(process.env["EFI_PIX_KEY"]),
     webhookHmacSecret,
-    baseUrl,
     appUrl,
-    pixProxyUrl,
-    pixProxyToken,
+    pixProxyUrl: str(process.env["EFI_PIX_PROXY_URL"]),
+    pixProxyToken: str(process.env["EFI_PIX_PROXY_TOKEN"]),
     webhookUrl:
       str(process.env["EFI_NOTIFICATION_URL"]) ?? buildWebhookUrl(appUrl, webhookHmacSecret),
     enforceIpAllowlist:
       stored.enforceIpAllowlist === undefined
         ? process.env["EFI_ENFORCE_IP_ALLOWLIST"] === "true"
         : Boolean(stored.enforceIpAllowlist),
-    source: fromDb.clientId ? "database" : "environment",
   };
 }
-
 
 function mask(value: string | null) {
   if (!value) return null;
@@ -169,50 +118,75 @@ function mask(value: string | null) {
   return `${value.slice(0, 4)}••••${value.slice(-4)}`;
 }
 
-/** Visão segura para o painel Admin: nunca devolve segredos completos. */
+type Status = "CONFIGURED" | "NOT CONFIGURED" | "UNKNOWN";
+
+/**
+ * Visão do painel: somente status. Os estados de credencial/certificado vêm
+ * do próprio gateway (health assinado); o app nunca os conhece.
+ */
 export async function getEfiConfigStatus() {
-  const stored = await readStored();
   const config = await loadEfiConfig();
+  const gatewayConfigured = Boolean(config.pixProxyUrl && config.pixProxyToken);
+  let gateway: {
+    reachable: boolean;
+    environment: string | null;
+    sandbox: Status;
+    production: Status;
+    certificate: Status;
+    error: string | null;
+  } = {
+    reachable: false,
+    environment: null,
+    sandbox: "UNKNOWN",
+    production: "UNKNOWN",
+    certificate: "UNKNOWN",
+    error: gatewayConfigured ? null : "gateway_not_configured",
+  };
+  if (gatewayConfigured) {
+    try {
+      const { getGatewayHealth } = await import("./efi.server");
+      const h = await getGatewayHealth();
+      const creds: Status = h.credentialsConfigured ? "CONFIGURED" : "NOT CONFIGURED";
+      gateway = {
+        reachable: true,
+        environment: h.environment,
+        sandbox: h.environment === "homologation" ? creds : "NOT CONFIGURED",
+        production: h.environment === "production" ? creds : "NOT CONFIGURED",
+        certificate: h.certificateLoaded ? "CONFIGURED" : "NOT CONFIGURED",
+        error: null,
+      };
+    } catch (e) {
+      gateway.error = (e as { code?: string }).code ?? "gateway_unreachable";
+    }
+  }
   return {
     environment: config.environment,
     appUrl: config.appUrl,
-    baseUrl: config.baseUrl,
     webhookUrl: config.webhookUrl.replace(/hmac=[^&]*/, "hmac=••••"),
     enforceIpAllowlist: config.enforceIpAllowlist,
-    source: config.source,
-    productionClientId: mask(str(stored.productionClientId) ?? str(process.env["EFI_CLIENT_ID"])),
-    hasProductionClientSecret: Boolean(
-      str(stored.productionClientSecret) ?? str(process.env["EFI_CLIENT_SECRET"]),
-    ),
-    homologationClientId: mask(str(stored.homologationClientId)),
-    hasHomologationClientSecret: Boolean(str(stored.homologationClientSecret)),
     pixKey: mask(config.pixKey),
     hasWebhookHmacSecret: Boolean(config.webhookHmacSecret),
-    ready: Boolean(config.clientId && config.clientSecret),
+    gatewayConfigured,
+    gateway,
+    environmentMatches: gateway.environment === null || gateway.environment === config.environment,
+    ready: Boolean(
+      config.pixKey && gatewayConfigured && gateway.reachable && gateway.certificate === "CONFIGURED",
+    ),
   };
 }
 
-/**
- * Grava as credenciais. Campos vazios preservam o valor anterior — assim o
- * admin pode alterar só a chave Pix sem redigitar os segredos.
- */
-export async function saveEfiConfig(input: EfiCredentialInput, actorUserId: string) {
+/** Grava só configuração comercial. Campos vazios preservam o valor anterior. */
+export async function saveEfiConfig(input: EfiSettingsInput, actorUserId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const previous = await readStored();
-  const keep = (next: string | null, key: keyof EfiCredentialInput) => next ?? str(previous[key]);
-
-  const config: StoredEfi = {
+  const keep = (next: string | null, key: keyof EfiSettingsInput) => next ?? str(previous[key]);
+  const config: Stored = {
     environment: input.environment,
-    productionClientId: keep(input.productionClientId, "productionClientId"),
-    productionClientSecret: keep(input.productionClientSecret, "productionClientSecret"),
-    homologationClientId: keep(input.homologationClientId, "homologationClientId"),
-    homologationClientSecret: keep(input.homologationClientSecret, "homologationClientSecret"),
     pixKey: keep(input.pixKey, "pixKey"),
     webhookHmacSecret: keep(input.webhookHmacSecret, "webhookHmacSecret"),
     appUrl: keep(input.appUrl, "appUrl"),
     enforceIpAllowlist: input.enforceIpAllowlist,
   };
-
   const { error } = await supabaseAdmin.from("provider_credentials").upsert(
     {
       provider: "efi",
@@ -222,12 +196,11 @@ export async function saveEfiConfig(input: EfiCredentialInput, actorUserId: stri
     },
     { onConflict: "provider" },
   );
-  if (error) throw new Error("Não foi possível salvar as credenciais.");
-
+  if (error) throw new Error("Não foi possível salvar a configuração.");
   invalidateEfiConfigCache();
   await supabaseAdmin.from("audit_logs").insert({
     actor_user_id: actorUserId,
-    action: "PROVIDER_CREDENTIALS_UPDATED",
+    action: "PROVIDER_SETTINGS_UPDATED",
     metadata: { provider: "efi", environment: input.environment },
   });
   return getEfiConfigStatus();
