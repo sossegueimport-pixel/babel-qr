@@ -24,3 +24,4 @@ Auditoria da Fase 1: `docs/AUDITORIA-FASE-1.md`.
 Online First + Offline Contingency: `docs/ARQUITETURA-OFFLINE.md`. Comunicação local
 sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sempre via
 `TranslationService` (Azure online | provider offline). Uso offline exige licença assinada.
+- Efí Pix: Client ID/Secret/certificado vivem só no gateway `gateway/` (HMAC anti-replay, protocolo em `efi-gateway-protocol.ts`); o app nunca os lê. Why: runtime do app não faz mTLS e segredos não pertencem ao painel.
