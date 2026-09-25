@@ -29,7 +29,7 @@ export const Route = createFileRoute("/solucoes")({
             "@type": "ListItem",
             position: i + 1,
             name: n.title,
-            url: `https://turistatalk.com.br${n.route}`,
+            url: `${SITE_ORIGIN}${n.route}`,
           })),
         }),
       },
