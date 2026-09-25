@@ -1,0 +1,9 @@
+# Envia ao Cloud Build somente o necessário para o gateway (nunca certificados, .env ou o app).
+*
+!gateway/
+!gateway/**
+!src/
+!src/lib/
+!src/lib/billing/
+!src/lib/billing/providers/
+!src/lib/billing/providers/efi-gateway-protocol.ts
