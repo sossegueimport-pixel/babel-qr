@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/content/registry";
+
 export type Niche = {
   slug: string;
   route: string;
@@ -432,7 +434,7 @@ export const DEVICE_COMPARISON: { feature: string; touristtalk: string; device: 
   { feature: "Tradução em tempo real", touristtalk: "Sim", device: "Sim" },
 ];
 
-export function nicheJsonLd(niche: Niche, origin = "https://turistatalk.com.br") {
+export function nicheJsonLd(niche: Niche, origin = SITE_ORIGIN) {
   return {
     "@context": "https://schema.org",
     "@graph": [

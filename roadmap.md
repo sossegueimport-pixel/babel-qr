@@ -183,3 +183,14 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 ## FASE 00 — Monetização
 - [x] Etapas 1–14 (auditoria, ledger, pacotes, PaymentService, Efí controlada, indicação, bônus, antiabuso, contratos Jev, testes, segurança)
 - [ ] Etapa 15 — ativar pagamento real (aguarda autorização explícita, credenciais de produção Efí e teste em homologação)
+
+## FASE 02 — Auditoria definitiva de indexação/SEO (em andamento)
+- [x] Auditar robots/sitemap/canonical/noindex/metadata/JSON-LD/hreflang/PWA existentes
+- [x] Mapear URLs públicas × privadas (tabela)
+- [x] Testar HTTP externo: home, robots, sitemap, páginas públicas, redirects http/www
+- [x] Verificar Search Console (não conectado ao projeto — pendência registrada)
+- [x] Causa raiz: JSON-LD com domínio turistatalk.com.br em 8 páginas — corrigido via SITE_ORIGIN
+- [x] Regressão: tsgo limpo, 217 testes passando
+- [x] Relatório docs/AUDITORIA-INDEXACAO-SEO-FASE-02.md
+- [ ] Publicar para a correção valer na URL ao vivo (aguarda pedido explícito)
+- [ ] Conectar Search Console; DNS de www; Bing Webmaster (pendências externas)

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
 import { COMPARISON, NICHES } from "@/lib/niches";
+import { SITE_ORIGIN } from "@/lib/content/registry";
 
 const title = "Segmentos atendidos — TouristTalk";
 const description =
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/solucoes")({
             "@type": "ListItem",
             position: i + 1,
             name: n.title,
-            url: `https://turistatalk.com.br${n.route}`,
+            url: `${SITE_ORIGIN}${n.route}`,
           })),
         }),
       },
