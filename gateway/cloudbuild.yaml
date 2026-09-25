@@ -1,0 +1,5 @@
+# Build da imagem do gateway a partir da raiz do repositório (usa gateway/Dockerfile sem alterações).
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "gateway/Dockerfile", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
