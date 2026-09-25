@@ -261,3 +261,25 @@ export const startPackagePurchase = createServerFn({ method: "POST" })
       };
     }
   });
+
+/** Atividade da carteira única da conta (somente leitura; não altera saldo). */
+export const getMyCreditActivity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [{ data: orders }, { data: usage }] = await Promise.all([
+      context.supabase
+        .from("orders")
+        .select("id, plan_code, minutes, amount_cents, currency, status, created_at, paid_at")
+        .eq("user_id", context.userId)
+        .order("created_at", { ascending: false })
+        .limit(5),
+      context.supabase
+        .from("credit_transactions")
+        .select("id, seconds, type, created_at")
+        .eq("user_id", context.userId)
+        .eq("type", "USAGE")
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
+    return { purchases: orders ?? [], usage: usage ?? [] };
+  });
