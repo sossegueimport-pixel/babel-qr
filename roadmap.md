@@ -183,3 +183,12 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 ## FASE 00 — Monetização
 - [x] Etapas 1–14 (auditoria, ledger, pacotes, PaymentService, Efí controlada, indicação, bônus, antiabuso, contratos Jev, testes, segurança)
 - [ ] Etapa 15 — ativar pagamento real (aguarda autorização explícita, credenciais de produção Efí e teste em homologação)
+
+## FASE 02 — Auditoria definitiva de indexação/SEO (em andamento)
+- [ ] Auditar robots/sitemap/canonical/noindex/metadata/JSON-LD/hreflang/PWA existentes
+- [ ] Mapear URLs públicas × privadas (tabela)
+- [ ] Testar HTTP externo: home, robots, sitemap, páginas públicas, redirects http/www
+- [ ] Verificar Search Console (cobertura, sitemap, inspeção)
+- [ ] Identificar causa raiz; corrigir somente o necessário
+- [ ] Regressão: bunx tsgo --noEmit + bun test
+- [ ] Relatório docs/AUDITORIA-INDEXACAO-SEO-FASE-02.md
