@@ -38,13 +38,13 @@ export function resolvePricingConfig(stored: unknown): PricingConfig {
   const raw = (stored ?? {}) as Record<string, unknown>;
   const d = DEFAULT_PRICING_CONFIG;
   return {
-    currency: typeof raw.currency === "string" && /^[A-Z]{3}$/.test(raw.currency) ? raw.currency : d.currency,
-    providerCostPerAudioMinuteCents: num(raw.provider_cost_per_audio_minute_cents),
-    providerOutputTextCostCents: num(raw.provider_output_text_cost_cents),
-    providerOutputAudioCostCents: num(raw.provider_output_audio_cost_cents),
-    estimatedEffectiveCostPerMinuteCents: num(raw.estimated_effective_cost_per_minute_cents),
-    targetMarginPercent: num(raw.platform_target_margin_percent, 0, 99) ?? d.targetMarginPercent,
-    minimumMarginPercent: num(raw.minimum_margin_percent, 0, 99) ?? d.minimumMarginPercent,
+    currency: typeof raw["currency"] === "string" && /^[A-Z]{3}$/.test(raw["currency"]) ? raw["currency"] : d.currency,
+    providerCostPerAudioMinuteCents: num(raw["provider_cost_per_audio_minute_cents"]),
+    providerOutputTextCostCents: num(raw["provider_output_text_cost_cents"]),
+    providerOutputAudioCostCents: num(raw["provider_output_audio_cost_cents"]),
+    estimatedEffectiveCostPerMinuteCents: num(raw["estimated_effective_cost_per_minute_cents"]),
+    targetMarginPercent: num(raw["platform_target_margin_percent"], 0, 99) ?? d.targetMarginPercent,
+    minimumMarginPercent: num(raw["minimum_margin_percent"], 0, 99) ?? d.minimumMarginPercent,
   };
 }
 
