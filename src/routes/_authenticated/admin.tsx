@@ -13,6 +13,7 @@ import {
   updateFeatureFlagAdmin,
 } from "@/lib/admin.functions";
 import { getAzureHealth } from "@/lib/azure.functions";
+import { PricingAdminCard } from "@/components/admin/PricingAdminCard";
 
 type DemoLimits = Awaited<ReturnType<typeof getDemoSettings>>;
 
@@ -540,6 +541,8 @@ function AdminPage() {
         <FeatureFlagsCard enabled={allowed} />
 
         <EfiSettingsCard enabled={allowed} />
+
+        <PricingAdminCard enabled={allowed} />
 
         <DemoSettingsCard enabled={allowed} />
 
