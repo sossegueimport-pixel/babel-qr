@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getMyWorkspace } from "@/lib/account.functions";
+import { getMyCreditActivity } from "@/lib/billing.functions";
 import { modeLabel } from "@/lib/core/account/mode";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -138,13 +139,6 @@ function CreditActivity() {
         )}
       </div>
     </section>
-  );
-}
-
-function Unused() {
-  return (
-    <main>
-    </main>
   );
 }
 
