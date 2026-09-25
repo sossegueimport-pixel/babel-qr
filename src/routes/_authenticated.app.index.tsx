@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getMyWorkspace } from "@/lib/account.functions";
+import { getMyCreditActivity } from "@/lib/billing.functions";
 import { modeLabel } from "@/lib/core/account/mode";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -96,13 +97,48 @@ function AppDashboard() {
         </section>
       )}
 
-      <section className="mt-8 rounded-xl border border-dashed border-border p-5">
-        <h2 className="text-lg font-bold text-foreground">Histórico de conversações</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          O histórico detalhado por conversa ainda está em preparação. Os minutos utilizados acima já refletem todo o consumo real da sua conta.
-        </p>
-      </section>
+      <CreditActivity />
     </main>
+  );
+}
+
+function CreditActivity() {
+  const { data } = useQuery({ queryKey: ["my-credit-activity"], queryFn: () => getMyCreditActivity() });
+  const fmtDate = (s: string) => new Date(s).toLocaleDateString("pt-BR");
+  const statusLabel: Record<string, string> = { PAID: "Pago", PENDING: "Aguardando", FAILED: "Falhou", CANCELLED: "Cancelado", EXPIRED: "Expirado" };
+  return (
+    <section className="mt-8 grid gap-4 md:grid-cols-2">
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="text-lg font-bold text-foreground">Últimas compras</h2>
+        {data?.purchases.length ? (
+          <ul className="mt-3 space-y-2 text-sm">
+            {data.purchases.map((o) => (
+              <li key={o.id} className="flex justify-between gap-2 text-muted-foreground">
+                <span>{fmtDate(o.created_at)} · {o.minutes} min</span>
+                <span>{(o.amount_cents / 100).toLocaleString("pt-BR", { style: "currency", currency: o.currency || "BRL" })} · {statusLabel[o.status] ?? o.status}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Nenhuma compra ainda.</p>
+        )}
+      </div>
+      <div className="rounded-xl border border-border bg-card p-5">
+        <h2 className="text-lg font-bold text-foreground">Últimos consumos</h2>
+        {data?.usage.length ? (
+          <ul className="mt-3 space-y-2 text-sm">
+            {data.usage.map((u) => (
+              <li key={u.id} className="flex justify-between text-muted-foreground">
+                <span>{fmtDate(u.created_at)}</span>
+                <span>{Math.ceil(Math.abs(u.seconds))} s de tradução</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Nenhuma tradução consumida ainda.</p>
+        )}
+      </div>
+    </section>
   );
 }
 
