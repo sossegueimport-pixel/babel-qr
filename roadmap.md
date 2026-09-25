@@ -194,3 +194,10 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 - [x] Relatório docs/AUDITORIA-INDEXACAO-SEO-FASE-02.md
 - [ ] Publicar para a correção valer na URL ao vivo (aguarda pedido explícito)
 - [ ] Conectar Search Console; DNS de www; Bing Webmaster (pendências externas)
+
+## Fase 03 — Efí mTLS Gateway (homologação)
+- [x] Segredos Efí (Client ID/Secret/certificado) fora do painel e do app; só no gateway
+- [x] Gateway stateless com 3 operações fechadas, OAuth interno, HMAC anti-replay
+- [x] App assina chamadas ao gateway; cobrança minimizada (txid + valor + chave)
+- [ ] Gate real em homologação (bloqueado: gateway implantado + credenciais de homologação)
+- [ ] Fase seguinte: saneamento dos 6 avisos antigos de segurança
