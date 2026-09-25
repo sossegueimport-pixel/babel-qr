@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/content/registry";
+
 export type Niche = {
   slug: string;
   route: string;
