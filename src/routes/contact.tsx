@@ -27,14 +27,8 @@ function Contact() {
         <ul className="card-soft grid gap-3 p-6 text-base">
           <li>
             <span className="text-muted-foreground">E-mail: </span>
-            <a className="font-medium underline" href="mailto:suporte@talkglobal.app">
-              suporte@talkglobal.app
-            </a>
-          </li>
-          <li>
-            <span className="text-muted-foreground">Comercial: </span>
-            <a className="font-medium underline" href="mailto:comercial@talkglobal.app">
-              comercial@talkglobal.app
+            <a className="font-medium underline" href="mailto:contato@pagcar.com.br">
+              contato@pagcar.com.br
             </a>
           </li>
         </ul>
