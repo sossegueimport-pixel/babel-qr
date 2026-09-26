@@ -140,7 +140,7 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
       {msg ? <p className="mt-2 text-sm text-muted-foreground">{msg}</p> : null}
 
       <div className="mt-6 space-y-3">
-        {data.packages.map((p) => (
+        {data.packages.map((p: Pkg) => (
           <PackageRow key={p.id} pkg={p} />
         ))}
         <PackageRow pkg={null} />

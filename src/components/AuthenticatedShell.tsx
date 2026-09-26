@@ -87,7 +87,7 @@ export function AuthenticatedShell({ children }: { children: React.ReactNode }) 
             <Link to={dashboardPath} className="hidden text-sm font-semibold text-primary sm:block">
               Meu painel
             </Link>
-            {data.admin ? (
+            {data?.admin ? (
               <Link to="/admin" className="hidden text-sm font-semibold text-foreground sm:block">
                 Administração
               </Link>
