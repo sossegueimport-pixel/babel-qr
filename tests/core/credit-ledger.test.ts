@@ -66,7 +66,7 @@ function fakeDb() {
 
 describe("contratos do ledger de créditos", () => {
   it("tem conjunto fechado de tipos", () => {
-    expect(CREDIT_TRANSACTION_TYPES).toHaveLength(8);
+    expect(CREDIT_TRANSACTION_TYPES).toHaveLength(9);
     expect(isCreditTransactionType("PURCHASE")).toBe(true);
     expect(isCreditTransactionType("QUALQUER_COISA")).toBe(false);
   });
