@@ -182,6 +182,9 @@ export const BillingService = {
       correlationId: order.correlation_id,
       returnUrl: args.returnUrl,
       existingExternalId: existing?.external_payment_id ?? null,
+      userId: args.buyer.id,
+      orderId: order.id,
+      billingCountry: args.country.toUpperCase(),
     });
 
     const dbStatus =
