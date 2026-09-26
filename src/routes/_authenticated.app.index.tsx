@@ -56,11 +56,11 @@ function AppDashboard() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl bg-primary p-6 text-primary-foreground md:col-span-2">
-          <p className="text-sm font-semibold opacity-80">Minha franquia</p>
+          <p className="text-sm font-semibold opacity-80">Meus minutos</p>
           <p className="mt-3 text-5xl font-black">{fmt(minutes)} <span className="text-xl font-semibold">min disponíveis</span></p>
           <p className="mt-2 text-sm opacity-80">{fmt(usedMinutes)} min utilizados · {fmt(totalMinutes)} min adquiridos</p>
           <Link to="/pricing" className="mt-6 inline-flex rounded-lg bg-primary-foreground px-4 py-2.5 text-sm font-bold text-primary">
-            Comprar minutos
+            Recarregar minutos
           </Link>
         </div>
         <div className="rounded-xl border border-border bg-card p-6">
