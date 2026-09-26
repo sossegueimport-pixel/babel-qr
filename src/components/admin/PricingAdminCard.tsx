@@ -210,6 +210,16 @@ function PackageRow({ pkg }: { pkg: Pkg | null }) {
           {e.belowMinimumMargin && e.marginPercent != null ? <span className="ml-1 font-semibold text-destructive">abaixo da margem mínima</span> : null}
         </p>
       ) : null}
+      {pkg ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Preço atual {brl(pkg.projection.currentPriceCents)} · custo total estimado {brl(pkg.projection.totalCostCents)} ·
+          {" "}margem atual {pkg.projection.marginPercent == null ? "—" : `${pkg.projection.marginPercent}%`} ·
+          {" "}margem mínima {pkg.projection.minimumMarginPercent}% · margem alvo {pkg.projection.targetMarginPercent}% ·
+          {" "}preço mínimo seguro {brl(pkg.projection.minimumSafePriceCents)} ·
+          {" "}preço recomendado {brl(pkg.projection.recommendedPriceCents)}
+        </p>
+      ) : null}
+
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <label className="flex items-center gap-1"><input type="checkbox" checked={f.override} onChange={(x) => setF({ ...f, override: x.target.checked })} /> Publicar abaixo da margem (override)</label>
         {f.override ? <input className={`${input} max-w-sm`} placeholder="Motivo (fica registrado)" value={f.reason} onChange={(x) => setF({ ...f, reason: x.target.value })} /> : null}
