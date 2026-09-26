@@ -1,0 +1,3 @@
+UPDATE public.plan_prices SET active = false WHERE plan_id IN (SELECT id FROM public.plans WHERE code = 'daily_pass' OR kind = 'monthly');
+UPDATE public.plans SET active = false WHERE code = 'daily_pass' OR kind = 'monthly';
+INSERT INTO public.admin_settings (key, value) VALUES ('trial_policy', '{"free_minutes":2,"max_trials_per_account":1,"max_trials_per_device":1,"max_trials_per_ip_24h":5,"cooldown_days":0,"require_verified_email":false}'::jsonb) ON CONFLICT (key) DO NOTHING;
