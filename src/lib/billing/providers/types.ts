@@ -12,6 +12,12 @@ export interface CheckoutRequest {
   returnUrl: string;
   /** Idempotência: cobrança já criada no provedor para esta tentativa. */
   existingExternalId?: string | null;
+  /** Identidade financeira canônica: a carteira é da conta autenticada. */
+  userId?: string | null;
+  /** Pedido comercial que originou a cobrança (raiz da conciliação). */
+  orderId?: string | null;
+  /** País de cobrança (ISO-2), usado para habilitar métodos locais. */
+  billingCountry?: string | null;
 }
 
 export interface CheckoutResult {

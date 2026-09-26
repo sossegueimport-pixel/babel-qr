@@ -4,22 +4,25 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
 import { useI18n } from "@/lib/i18n";
-import { listPlansForCountry } from "@/lib/billing.functions";
+import { listMinutePackagesForCountry } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Planos e preços — TouristTalk" },
+      { title: "Recarga de minutos — TouristTalk" },
       {
         name: "description",
         content:
-          "Planos mensais por país e moeda para estabelecimentos. O comerciante paga; o turista nunca paga nada.",
+          "Pacotes pré-pagos de minutos de tradução por país e moeda. Sem assinatura e sem renovação automática: o turista nunca paga nada.",
       },
-      { property: "og:title", content: "Planos e preços — TouristTalk" },
+      { property: "og:title", content: "Recarga de minutos — TouristTalk" },
       {
         property: "og:description",
-        content: "Escolha o plano do seu estabelecimento em Pix (Brasil) ou cartão (internacional).",
+        content:
+          "Compre minutos de tradução quando precisar, em Pix ou cartão. Sem mensalidade.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/pricing" }],
   }),
@@ -35,16 +38,24 @@ function money(cents: number, currency: string, locale: string) {
 function Pricing() {
   const { t, locale } = useI18n();
   const [country, setCountry] = useState<string>("BR");
-  const fetchPlans = useServerFn(listPlansForCountry);
+  const fetchPackages = useServerFn(listMinutePackagesForCountry);
+  const pt = locale.startsWith("pt");
 
   const { data, isLoading } = useQuery({
-    queryKey: ["public-plans", country],
-    queryFn: () => fetchPlans({ data: { country } }),
+    queryKey: ["public-packages", country],
+    queryFn: () => fetchPackages({ data: { country } }),
   });
 
   return (
     <SitePage>
-      <PageIntro title={t("pricing.title")} subtitle={t("pricing.subtitle")} />
+      <PageIntro
+        title={pt ? "Recarga de minutos" : "Minute top-ups"}
+        subtitle={
+          pt
+            ? "Você compra minutos de tradução quando precisar. Sem assinatura, sem mensalidade e sem renovação automática."
+            : "Buy translation minutes whenever you need them. No subscription, no monthly fee, no auto-renewal."
+        }
+      />
 
       <section className="mx-auto max-w-5xl px-5 py-12">
         <label className="flex flex-wrap items-center gap-3 text-sm">
@@ -64,59 +75,31 @@ function Pricing() {
 
         {isLoading && <p className="mt-8 text-muted-foreground">{t("pricing.loading")}</p>}
 
-        {!isLoading && (data?.plans?.length ?? 0) === 0 && (
+        {!isLoading && (data?.packages?.length ?? 0) === 0 && (
           <p className="mt-8 text-muted-foreground">{t("pricing.empty")}</p>
         )}
 
-        {(data?.plans ?? [])
-          .filter((plan) => plan.kind === "pass")
-          .map((plan) => (
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {(data?.packages ?? []).map((pkg) => (
             <article
-              key={plan.id}
-              className="card-soft mt-8 grid gap-3 border-2 border-primary p-6 md:grid-cols-[1fr_auto] md:items-center"
+              key={pkg.id}
+              className={`card-soft flex flex-col gap-3 p-6 ${
+                pkg.featured ? "border-2 border-primary" : ""
+              }`}
             >
-              <div className="grid gap-2">
-                <span className="w-fit rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">
-                  {locale.startsWith("pt") ? "Comece sem assinatura" : "Start without a subscription"}
-                </span>
-                <h2 className="font-display text-2xl font-extrabold">{plan.name}</h2>
-                <p className="text-muted-foreground">
-                  {locale.startsWith("pt")
-                    ? `Acesso por ${plan.durationHours ?? 24}h, com ${plan.monthlyMinutes} minutos incluídos e até ${plan.maxSessionMinutes} minutos por atendimento.`
-                    : `${plan.durationHours ?? 24}h of access, ${plan.monthlyMinutes} minutes included, up to ${plan.maxSessionMinutes} minutes per conversation.`}
-                </p>
-              </div>
-              <div className="grid gap-2 md:justify-items-end">
-                <p className="text-3xl font-extrabold">
-                  {money(plan.amountCents, plan.currency, locale)}
-                  <span className="text-base font-medium text-muted-foreground">
-                    {locale.startsWith("pt") ? " / 24h" : " / 24h"}
-                  </span>
-                </p>
-                <Link to="/auth" className="btn-base btn-primary">
-                  {t("pricing.cta")}
-                </Link>
-              </div>
-            </article>
-          ))}
-
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {(data?.plans ?? [])
-            .filter((plan) => plan.kind !== "pass")
-            .map((plan) => (
-            <article key={plan.id} className="card-soft flex flex-col gap-3 p-6">
-              <h2 className="font-display text-xl font-extrabold">{plan.name}</h2>
+              <h2 className="font-display text-xl font-extrabold">{pkg.name}</h2>
               <p className="text-3xl font-extrabold">
-                {money(plan.amountCents, plan.currency, locale)}
-                <span className="text-base font-medium text-muted-foreground">
-                  {t("pricing.perMonth")}
-                </span>
+                {money(pkg.amountCents, pkg.currency, locale)}
               </p>
               <ul className="grid gap-1.5 text-sm text-muted-foreground">
-                <li>{plan.monthlyMinutes} {t("pricing.minutes")}</li>
-                <li>{plan.dailyMinutes} {t("pricing.daily")}</li>
-                <li>{plan.maxSessionMinutes} {t("pricing.session")}</li>
-                <li>{plan.maxConcurrentSessions} {t("pricing.concurrent")}</li>
+                <li>
+                  {pkg.minutes} {pt ? "minutos de tradução" : "translation minutes"}
+                </li>
+                <li>
+                  {money(pkg.amountCents / pkg.minutes, pkg.currency, locale)}{" "}
+                  {pt ? "por minuto" : "per minute"}
+                </li>
+                <li>{pt ? "Pagamento único" : "One-time payment"}</li>
               </ul>
               <Link to="/auth" className="btn-base btn-primary mt-auto w-full">
                 {t("pricing.cta")}
@@ -126,7 +109,6 @@ function Pricing() {
         </div>
 
         <p className="mt-8 text-sm text-muted-foreground">{t("traveler.free")}</p>
-
       </section>
     </SitePage>
   );

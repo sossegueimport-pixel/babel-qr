@@ -18,6 +18,14 @@ export interface ResolvedProvider {
 }
 
 /**
+ * MVP: Stripe é o provedor operacional único (Brasil = Pix + cartão;
+ * exterior = métodos elegíveis da conta). A implementação Efí permanece
+ * preservada no repositório, porém desativada e fora do roteamento: basta
+ * ligar esta chave para voltar a rotear o Brasil por Pix/Efí.
+ */
+export const EFI_ROUTING_ENABLED = false;
+
+/**
  * Único ponto da aplicação que decide o provedor de pagamento.
  * Nenhum outro módulo (e nenhum componente) deve olhar para o país
  * para escolher entre Efí e Stripe.
@@ -25,15 +33,23 @@ export interface ResolvedProvider {
 export function resolvePaymentProvider(input: ResolverInput): ResolvedProvider {
   const country = getCountry(input.billingCountry ?? input.merchantCountry);
   const isBrazil = country.code === "BR";
-  const provider: PaymentProviderId = isBrazil ? "efi" : "stripe";
+  const provider: PaymentProviderId = isBrazil && EFI_ROUTING_ENABLED ? "efi" : "stripe";
   const requested = input.paymentMethod ?? "auto";
-  const paymentMethod: "pix" | "card" =
-    requested === "auto" ? (isBrazil ? "pix" : "card") : requested;
+
+  // Efí só opera Pix. Stripe aceita Pix no Brasil e cartão em qualquer país.
+  let paymentMethod: "pix" | "card";
+  if (provider === "efi") {
+    paymentMethod = "pix";
+  } else if (requested === "auto") {
+    paymentMethod = isBrazil ? "pix" : "card";
+  } else {
+    paymentMethod = requested === "pix" && !isBrazil ? "card" : requested;
+  }
 
   return {
     provider,
     currency: input.merchantCurrency ?? country.currency,
     priceRegion: country.priceRegion,
-    paymentMethod: provider === "efi" ? "pix" : paymentMethod === "pix" ? "card" : paymentMethod,
+    paymentMethod,
   };
 }

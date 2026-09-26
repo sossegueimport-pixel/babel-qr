@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolvePaymentProvider } from "@/lib/billing/provider-resolver";
+import { EFI_ROUTING_ENABLED, resolvePaymentProvider } from "@/lib/billing/provider-resolver";
 import { efiProvider } from "@/lib/billing/providers/efi.server";
 import { stripeProvider } from "@/lib/billing/providers/stripe.server";
 import { buildUsageRecord, usageThresholdState } from "@/lib/core/usage";
@@ -14,36 +14,41 @@ afterEach(() => {
 });
 
 describe("BillingService — roteamento de provedor", () => {
-  it("Brasil cobra via Efí/Pix", () => {
-    const r = resolvePaymentProvider({ merchantCountry: "BR", planCode: "DAILY_PASS" });
-    expect(r.provider).toBe("efi");
+  it("Efí permanece preservada, porém fora do roteamento no MVP", () => {
+    expect(EFI_ROUTING_ENABLED).toBe(false);
+    expect(typeof efiProvider.createCheckout).toBe("function");
+  });
+
+  it("Brasil cobra via Stripe com Pix", () => {
+    const r = resolvePaymentProvider({ merchantCountry: "BR", planCode: "PACK_100" });
+    expect(r.provider).toBe("stripe");
     expect(r.paymentMethod).toBe("pix");
     expect(r.currency).toBe("BRL");
   });
 
+  it("Brasil aceita cartão quando o cliente escolhe", () => {
+    const r = resolvePaymentProvider({
+      merchantCountry: "BR",
+      planCode: "PACK_100",
+      paymentMethod: "card",
+    });
+    expect(r.provider).toBe("stripe");
+    expect(r.paymentMethod).toBe("card");
+  });
+
   it("fora do Brasil cobra via Stripe com cartão", () => {
-    const us = resolvePaymentProvider({ merchantCountry: "US", planCode: "DAILY_PASS" });
+    const us = resolvePaymentProvider({ merchantCountry: "US", planCode: "PACK_100" });
     expect(us.provider).toBe("stripe");
     expect(us.paymentMethod).toBe("card");
 
-    const pt = resolvePaymentProvider({ merchantCountry: "PT", planCode: "MONTHLY" });
+    const pt = resolvePaymentProvider({ merchantCountry: "PT", planCode: "PACK_100" });
     expect(pt.provider).toBe("stripe");
   });
 
-  it("Efí nunca resolve para cartão mesmo se solicitado", () => {
-    const r = resolvePaymentProvider({
-      merchantCountry: "BR",
-      planCode: "DAILY_PASS",
-      paymentMethod: "card",
-    });
-    expect(r.provider).toBe("efi");
-    expect(r.paymentMethod).toBe("pix");
-  });
-
-  it("Stripe não tenta Pix", () => {
+  it("Pix não é oferecido fora do Brasil", () => {
     const r = resolvePaymentProvider({
       merchantCountry: "US",
-      planCode: "DAILY_PASS",
+      planCode: "PACK_100",
       paymentMethod: "pix",
     });
     expect(r.paymentMethod).toBe("card");
@@ -53,9 +58,10 @@ describe("BillingService — roteamento de provedor", () => {
     const r = resolvePaymentProvider({
       merchantCountry: "BR",
       billingCountry: "US",
-      planCode: "MONTHLY",
+      planCode: "PACK_100",
     });
     expect(r.provider).toBe("stripe");
+    expect(r.paymentMethod).toBe("card");
   });
 });
 
@@ -116,6 +122,74 @@ describe("BillingService — contratos dos provedores", () => {
     expect(body.get("line_items[0][price_data][currency]")).toBe("usd");
     expect(body.get("line_items[0][price_data][unit_amount]")).toBe("299");
     expect(result.checkoutUrl).toBe("https://checkout.stripe.com/test");
+  });
+
+  it("recarga em BRL habilita Pix e cartão e usa metadados canônicos", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "cs_test_2", url: "https://checkout.stripe.com/pix" }), {
+        status: 200,
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    await stripeProvider.createCheckout({
+      merchantId: "merchant-3",
+      merchantName: "Pousada Bahia",
+      merchantEmail: null,
+      planCode: "PACK_100",
+      planName: "100 minutos",
+      planKind: "pass",
+      currency: "BRL",
+      amountCents: 3000,
+      externalPriceId: null,
+      correlationId: "correlation-3",
+      returnUrl: "https://example.com/painel",
+      userId: "user-9",
+      orderId: "order-9",
+      billingCountry: "BR",
+    });
+
+    const body = new URLSearchParams(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.get("mode")).toBe("payment");
+    expect(body.getAll("payment_method_types[0]")).toContain("card");
+    expect(body.get("payment_method_types[1]")).toBe("pix");
+    expect(body.get("client_reference_id")).toBe("user-9");
+    expect(body.get("metadata[user_id]")).toBe("user-9");
+    expect(body.get("metadata[order_id]")).toBe("order-9");
+    expect(body.get("metadata[plan_code]")).toBe("PACK_100");
+    expect(body.get("metadata[correlation_id]")).toBe("correlation-3");
+    expect(body.get("line_items[0][price_data][recurring][interval]")).toBeNull();
+  });
+
+  it("não força Pix fora do Brasil", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "cs_test_3", url: "https://checkout.stripe.com/usd" }), {
+        status: 200,
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    await stripeProvider.createCheckout({
+      merchantId: "merchant-4",
+      merchantName: "Global Inn",
+      merchantEmail: null,
+      planCode: "PACK_100",
+      planName: "100 minutes",
+      planKind: "pass",
+      currency: "USD",
+      amountCents: 1000,
+      externalPriceId: null,
+      correlationId: "correlation-4",
+      returnUrl: "https://example.com/painel",
+      userId: "user-10",
+      orderId: "order-10",
+      billingCountry: "US",
+    });
+
+    const body = new URLSearchParams(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.get("payment_method_types[1]")).toBeNull();
   });
 });
 

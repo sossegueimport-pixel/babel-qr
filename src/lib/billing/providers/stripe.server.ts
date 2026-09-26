@@ -55,17 +55,33 @@ export const stripeProvider: PaymentProvider = {
         checkoutUrl: null,
         externalId: null,
         status: "requires_configuration",
-        message: "Pagamento internacional ainda não está habilitado nesta instalação.",
+        message: "A compra de minutos ainda não está habilitada nesta instalação.",
       };
     }
 
     const oneTime = req.planKind === "pass";
+    const currency = req.currency.toLowerCase();
     const params = new URLSearchParams();
     params.set("mode", oneTime ? "payment" : "subscription");
     params.set("success_url", `${req.returnUrl}?checkout=processing`);
     params.set("cancel_url", `${req.returnUrl}?checkout=cancelled`);
-    params.set("client_reference_id", req.merchantId);
-    params.set("metadata[merchant_id]", req.merchantId);
+
+    // Pix é método do Stripe, não arquitetura própria: só existe em compra
+    // pontual em BRL. Fora disso, o Checkout escolhe os métodos elegíveis da
+    // conta dinamicamente (sem forçar payment_method_types).
+    if (oneTime && currency === "brl") {
+      params.set("payment_method_types[0]", "card");
+      params.set("payment_method_types[1]", "pix");
+    }
+
+    // Identidade financeira canônica: a carteira é da conta autenticada.
+    // merchant_id é contexto, nunca a identidade do saldo.
+    const accountId = req.userId ?? req.merchantId;
+    params.set("client_reference_id", accountId);
+    params.set("metadata[user_id]", accountId);
+    if (req.orderId) params.set("metadata[order_id]", req.orderId);
+    if (req.merchantId && req.merchantId !== accountId)
+      params.set("metadata[merchant_id]", req.merchantId);
     params.set("metadata[plan_code]", req.planCode);
     params.set("metadata[correlation_id]", req.correlationId);
     if (req.merchantEmail) params.set("customer_email", req.merchantEmail);
@@ -74,10 +90,10 @@ export const stripeProvider: PaymentProvider = {
       params.set("line_items[0][price]", req.externalPriceId);
       params.set("line_items[0][quantity]", "1");
     } else {
-      params.set("line_items[0][price_data][currency]", req.currency.toLowerCase());
+      params.set("line_items[0][price_data][currency]", currency);
       params.set("line_items[0][price_data][unit_amount]", String(req.amountCents));
       if (!oneTime) params.set("line_items[0][price_data][recurring][interval]", "month");
-      params.set("line_items[0][price_data][product_data][name]", `Talk Global ${req.planName}`);
+      params.set("line_items[0][price_data][product_data][name]", `TouristTalk ${req.planName}`);
       params.set("line_items[0][quantity]", "1");
     }
 

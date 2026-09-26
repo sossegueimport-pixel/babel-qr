@@ -8,6 +8,8 @@ const PROVIDERS: Record<string, PaymentProvider> = { efi: efiProvider, stripe: s
 
 const PAID_EVENTS = new Set([
   "checkout.session.completed",
+  // Pix e demais métodos assíncronos do Stripe só confirmam aqui.
+  "checkout.session.async_payment_succeeded",
   "invoice.paid",
   "invoice.payment_succeeded",
   "pix.received",
@@ -17,6 +19,7 @@ const FAILED_EVENTS = new Set([
   "invoice.payment_failed",
   "customer.subscription.deleted",
   "checkout.session.expired",
+  "checkout.session.async_payment_failed",
 ]);
 
 async function sha256Hex(text: string) {
@@ -108,7 +111,8 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
   try {
     const data = verified.data as Record<string, string | undefined>;
     const externalId = providerId === "stripe" ? (data["id"] ?? null) : (data["txid"] ?? null);
-    const eventAmount = Number(data["amountCents"]);
+    const eventAmount =
+      providerId === "stripe" ? Number(data["amount_total"]) : Number(data["amountCents"]);
 
     // Trilha granular por pagamento: um evento do provedor por linha.
     const { data: paymentRow } = externalId
@@ -139,7 +143,14 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
       !Number.isFinite(eventAmount) ||
       eventAmount === (paymentRow.amount_cents as number);
 
-    if (PAID_EVENTS.has(verified.eventType) && amountMatches) {
+    // Stripe: sessão concluída não é sessão paga. Pix e outros métodos
+    // assíncronos só liberam crédito quando payment_status = "paid".
+    const stripeSettled =
+      providerId !== "stripe" ||
+      verified.eventType !== "checkout.session.completed" ||
+      data["payment_status"] === "paid";
+
+    if (PAID_EVENTS.has(verified.eventType) && amountMatches && stripeSettled) {
       await BillingService.confirmPayment(supabaseAdmin, {
         provider: providerId,
         externalId,
@@ -150,7 +161,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
       logEvent("BILLING_ERROR", {
         correlationId,
         service: providerId,
-        reason: "amount_mismatch",
+        reason: stripeSettled ? "amount_mismatch" : "awaiting_async_payment",
         chargeId: externalId ?? "",
       });
     } else if (FAILED_EVENTS.has(verified.eventType)) {
