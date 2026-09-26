@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolvePaymentProvider } from "@/lib/billing/provider-resolver";
+import { EFI_ROUTING_ENABLED, resolvePaymentProvider } from "@/lib/billing/provider-resolver";
 import { efiProvider } from "@/lib/billing/providers/efi.server";
 import { stripeProvider } from "@/lib/billing/providers/stripe.server";
 import { buildUsageRecord, usageThresholdState } from "@/lib/core/usage";
@@ -14,36 +14,41 @@ afterEach(() => {
 });
 
 describe("BillingService — roteamento de provedor", () => {
-  it("Brasil cobra via Efí/Pix", () => {
-    const r = resolvePaymentProvider({ merchantCountry: "BR", planCode: "DAILY_PASS" });
-    expect(r.provider).toBe("efi");
+  it("Efí permanece preservada, porém fora do roteamento no MVP", () => {
+    expect(EFI_ROUTING_ENABLED).toBe(false);
+    expect(typeof efiProvider.createCheckout).toBe("function");
+  });
+
+  it("Brasil cobra via Stripe com Pix", () => {
+    const r = resolvePaymentProvider({ merchantCountry: "BR", planCode: "PACK_100" });
+    expect(r.provider).toBe("stripe");
     expect(r.paymentMethod).toBe("pix");
     expect(r.currency).toBe("BRL");
   });
 
+  it("Brasil aceita cartão quando o cliente escolhe", () => {
+    const r = resolvePaymentProvider({
+      merchantCountry: "BR",
+      planCode: "PACK_100",
+      paymentMethod: "card",
+    });
+    expect(r.provider).toBe("stripe");
+    expect(r.paymentMethod).toBe("card");
+  });
+
   it("fora do Brasil cobra via Stripe com cartão", () => {
-    const us = resolvePaymentProvider({ merchantCountry: "US", planCode: "DAILY_PASS" });
+    const us = resolvePaymentProvider({ merchantCountry: "US", planCode: "PACK_100" });
     expect(us.provider).toBe("stripe");
     expect(us.paymentMethod).toBe("card");
 
-    const pt = resolvePaymentProvider({ merchantCountry: "PT", planCode: "MONTHLY" });
+    const pt = resolvePaymentProvider({ merchantCountry: "PT", planCode: "PACK_100" });
     expect(pt.provider).toBe("stripe");
   });
 
-  it("Efí nunca resolve para cartão mesmo se solicitado", () => {
-    const r = resolvePaymentProvider({
-      merchantCountry: "BR",
-      planCode: "DAILY_PASS",
-      paymentMethod: "card",
-    });
-    expect(r.provider).toBe("efi");
-    expect(r.paymentMethod).toBe("pix");
-  });
-
-  it("Stripe não tenta Pix", () => {
+  it("Pix não é oferecido fora do Brasil", () => {
     const r = resolvePaymentProvider({
       merchantCountry: "US",
-      planCode: "DAILY_PASS",
+      planCode: "PACK_100",
       paymentMethod: "pix",
     });
     expect(r.paymentMethod).toBe("card");
@@ -53,9 +58,10 @@ describe("BillingService — roteamento de provedor", () => {
     const r = resolvePaymentProvider({
       merchantCountry: "BR",
       billingCountry: "US",
-      planCode: "MONTHLY",
+      planCode: "PACK_100",
     });
     expect(r.provider).toBe("stripe");
+    expect(r.paymentMethod).toBe("card");
   });
 });
 
