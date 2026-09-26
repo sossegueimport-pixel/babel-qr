@@ -8,6 +8,8 @@ const PROVIDERS: Record<string, PaymentProvider> = { efi: efiProvider, stripe: s
 
 const PAID_EVENTS = new Set([
   "checkout.session.completed",
+  // Pix e demais métodos assíncronos do Stripe só confirmam aqui.
+  "checkout.session.async_payment_succeeded",
   "invoice.paid",
   "invoice.payment_succeeded",
   "pix.received",
@@ -17,6 +19,7 @@ const FAILED_EVENTS = new Set([
   "invoice.payment_failed",
   "customer.subscription.deleted",
   "checkout.session.expired",
+  "checkout.session.async_payment_failed",
 ]);
 
 async function sha256Hex(text: string) {
