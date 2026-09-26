@@ -83,7 +83,7 @@ const pt: Dict = {
     "Ainda estamos em testes. Encontrou algo ou tem dúvidas? Envie um e-mail para",
   "banner.beta.cta": "contato@pagcar.com.br",
 
-  "page.about.title": "Sobre",
+  "page.about.title": "Sobre o TouristTalk",
   "page.about.body":
     "TouristTalk é a plataforma de tradução em tempo real da PagCar. Nossa missão é remover a barreira do idioma do atendimento presencial — sem complexidade para o comerciante e sem nenhum atrito para o turista.",
   "page.contact.title": "Contato",
@@ -162,7 +162,7 @@ const en: Dict = {
     "We're still in testing. Found something or have questions? Send an email to",
   "banner.beta.cta": "contato@pagcar.com.br",
 
-  "page.about.title": "About",
+  "page.about.title": "About TouristTalk",
   "page.about.body":
     "TouristTalk is PagCar's real-time translation platform. Our mission is to remove the language barrier from in-person service — with no complexity for the merchant and zero friction for the traveler.",
   "page.contact.title": "Contact",
