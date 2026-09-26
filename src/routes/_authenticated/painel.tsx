@@ -359,7 +359,7 @@ function PainelPage() {
                       ? "EQUIPE"
                       : t === "uso"
                         ? "USO"
-                        : "PLANO"}
+                        : "RECARGA"}
                 </button>
               ))}
             </div>
