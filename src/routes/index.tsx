@@ -257,7 +257,7 @@ function Index() {
         </ul>
       </section>
 
-      {/* PEQUENOS NEGÓCIOS + PASSE DIÁRIO */}
+      {/* PEQUENOS NEGÓCIOS + RECARGA DE MINUTOS */}
       <section className="border-y border-border/60 bg-muted/30">
         <div className="mx-auto grid max-w-5xl gap-8 px-5 py-14 md:grid-cols-2 md:items-center">
           <div>
@@ -265,28 +265,28 @@ function Index() {
               Não precisa ser uma grande empresa.
             </h2>
             <p className="mt-3 text-muted-foreground">
-              Um quiosque, uma van, uma loja de rua ou um guia autônomo podem começar hoje. Ative
-              apenas nos dias em que precisar, com o Passe Diário.
+              Um quiosque, uma van, uma loja de rua ou um guia autônomo podem começar hoje. Você
+              compra minutos e usa quando precisar.
             </p>
             <ul className="mt-4 grid gap-2 text-sm text-muted-foreground">
-              <li>• Sem assinatura obrigatória para começar</li>
+              <li>• Sem mensalidade</li>
               <li>• Sem comprar equipamento</li>
               <li>• O visitante nunca paga</li>
             </ul>
           </div>
           <article className="card-soft border-2 border-primary p-6">
             <span className="w-fit rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">
-              Passe Diário
+              Recarga de minutos
             </span>
             <h3 className="mt-3 font-display text-2xl font-extrabold">
-              {pass ? pass.name : "Comece sem assinatura"}
+              {pack ? pack.name : "Compre minutos quando precisar"}
             </h3>
             <p className="mt-2 text-3xl font-extrabold">
-              {pass ? (
+              {pack ? (
                 <>
-                  {money(pass.amountCents, pass.currency, locale)}
+                  {money(pack.amountCents, pack.currency, locale)}
                   <span className="text-base font-medium text-muted-foreground">
-                    {` / ${pass.durationHours ?? 24}h`}
+                    {` / ${pack.monthlyMinutes ?? 0} min`}
                   </span>
                 </>
               ) : (
@@ -295,18 +295,22 @@ function Index() {
                 </span>
               )}
             </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Pagamento único. Sem mensalidade. Seus minutos ficam disponíveis para usar quando
+              precisar.
+            </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <Link
                 to="/pricing"
                 className="btn-base btn-secondary w-full"
                 onClick={() => track("pricing_view", { surface: "home_cta" })}
               >
-                Ver planos
+                Ver pacotes
               </Link>
               <Link
                 to="/auth"
                 className="btn-base btn-primary w-full"
-                onClick={() => track("qr_creation_start", { from: "home_pass" })}
+                onClick={() => track("qr_creation_start", { from: "home_pack" })}
               >
                 Começar agora
               </Link>
@@ -314,6 +318,7 @@ function Index() {
           </article>
         </div>
       </section>
+
 
       {/* EQUIPE E ROTEAMENTO */}
       <section className="mx-auto max-w-5xl px-5 py-14">
