@@ -15,6 +15,19 @@ export interface PricingConfig {
   estimatedEffectiveCostPerMinuteCents: number | null;
   targetMarginPercent: number;
   minimumMarginPercent: number;
+  /* ─── PricingEngine: componentes de custo configuráveis pelo admin ─── */
+  /** Custo Azure por minuto informado pelo administrador (estimado). */
+  azureCostPerMinuteCents: number | null;
+  /** Custo Azure observado (faturas reais), para confronto. */
+  azureObservedCostPerMinuteCents: number | null;
+  /** Infraestrutura/plataforma (Lovable e afins) por minuto. */
+  infraCostPerMinuteCents: number | null;
+  /** Outros custos variáveis por minuto. */
+  otherCostPerMinuteCents: number | null;
+  /** Taxa percentual do meio de pagamento (Stripe). */
+  paymentFeePercent: number;
+  /** Taxa fixa do meio de pagamento, por transação (centavos). */
+  paymentFeeFixedCents: number;
 }
 
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
@@ -25,6 +38,12 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   estimatedEffectiveCostPerMinuteCents: null,
   targetMarginPercent: 60,
   minimumMarginPercent: 40,
+  azureCostPerMinuteCents: null,
+  azureObservedCostPerMinuteCents: null,
+  infraCostPerMinuteCents: null,
+  otherCostPerMinuteCents: null,
+  paymentFeePercent: 0,
+  paymentFeeFixedCents: 0,
 };
 
 function num(v: unknown, min = 0, max = 1_000_000): number | null {
@@ -45,6 +64,12 @@ export function resolvePricingConfig(stored: unknown): PricingConfig {
     estimatedEffectiveCostPerMinuteCents: num(raw["estimated_effective_cost_per_minute_cents"]),
     targetMarginPercent: num(raw["platform_target_margin_percent"], 0, 99) ?? d.targetMarginPercent,
     minimumMarginPercent: num(raw["minimum_margin_percent"], 0, 99) ?? d.minimumMarginPercent,
+    azureCostPerMinuteCents: num(raw["azure_cost_per_minute_cents"]),
+    azureObservedCostPerMinuteCents: num(raw["azure_observed_cost_per_minute_cents"]),
+    infraCostPerMinuteCents: num(raw["infra_cost_per_minute_cents"]),
+    otherCostPerMinuteCents: num(raw["other_cost_per_minute_cents"]),
+    paymentFeePercent: num(raw["payment_fee_percent"], 0, 50) ?? d.paymentFeePercent,
+    paymentFeeFixedCents: num(raw["payment_fee_fixed_cents"], 0, 100_000) ?? d.paymentFeeFixedCents,
   };
 }
 
@@ -57,8 +82,15 @@ export function pricingConfigToJson(c: PricingConfig): Record<string, unknown> {
     estimated_effective_cost_per_minute_cents: c.estimatedEffectiveCostPerMinuteCents,
     platform_target_margin_percent: c.targetMarginPercent,
     minimum_margin_percent: c.minimumMarginPercent,
+    azure_cost_per_minute_cents: c.azureCostPerMinuteCents,
+    azure_observed_cost_per_minute_cents: c.azureObservedCostPerMinuteCents,
+    infra_cost_per_minute_cents: c.infraCostPerMinuteCents,
+    other_cost_per_minute_cents: c.otherCostPerMinuteCents,
+    payment_fee_percent: c.paymentFeePercent,
+    payment_fee_fixed_cents: c.paymentFeeFixedCents,
   };
 }
+
 
 export interface PackageEconomics {
   revenueCents: number;
