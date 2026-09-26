@@ -161,7 +161,7 @@ export async function handleProviderWebhook(providerId: "stripe" | "efi", reques
       logEvent("BILLING_ERROR", {
         correlationId,
         service: providerId,
-        reason: "amount_mismatch",
+        reason: stripeSettled ? "amount_mismatch" : "awaiting_async_payment",
         chargeId: externalId ?? "",
       });
     } else if (FAILED_EVENTS.has(verified.eventType)) {
