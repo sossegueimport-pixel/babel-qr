@@ -167,3 +167,136 @@ export function decidePublish(
   }
   return { allowed: true, override: true };
 }
+
+/* ───────────────────────── PricingEngine (TRAVA 2) ─────────────────────────
+ * Recalcular é sempre permitido; PUBLICAR preço público exige confirmação
+ * explícita do Super Admin. AUTO_MARGIN_ENABLED=false no MVP: nenhuma
+ * mudança de custo altera automaticamente os preços publicados.
+ */
+
+export interface CostBreakdown {
+  /** Custo variável por minuto usado na projeção (centavos). */
+  costPerMinuteCents: number | null;
+  azurePerMinuteCents: number | null;
+  infraPerMinuteCents: number | null;
+  otherPerMinuteCents: number | null;
+  /** Diferença entre o custo Azure observado e o estimado (centavos/min). */
+  azureVarianceCents: number | null;
+}
+
+/**
+ * Custo administrativo vigente. Preferência: componentes detalhados;
+ * na ausência deles, o custo efetivo único informado pelo administrador.
+ * Nenhum valor histórico presumido entra aqui.
+ */
+export function resolveCostBreakdown(config: PricingConfig): CostBreakdown {
+  const azure = config.azureCostPerMinuteCents;
+  const infra = config.infraCostPerMinuteCents;
+  const other = config.otherCostPerMinuteCents;
+  const hasComponents = azure != null || infra != null || other != null;
+  const componentSum = (azure ?? 0) + (infra ?? 0) + (other ?? 0);
+  return {
+    costPerMinuteCents: hasComponents ? componentSum : config.estimatedEffectiveCostPerMinuteCents,
+    azurePerMinuteCents: azure,
+    infraPerMinuteCents: infra,
+    otherPerMinuteCents: other,
+    azureVarianceCents:
+      azure == null || config.azureObservedCostPerMinuteCents == null
+        ? null
+        : Math.round((config.azureObservedCostPerMinuteCents - azure) * 100) / 100,
+  };
+}
+
+export interface PricingProjection {
+  minutes: number;
+  currentPriceCents: number;
+  currentPricePerMinuteCents: number;
+  /** Custo total estimado do pacote (variável + taxa do meio de pagamento). */
+  totalCostCents: number | null;
+  variableCostCents: number | null;
+  paymentFeeCents: number | null;
+  marginPercent: number | null;
+  minimumMarginPercent: number;
+  targetMarginPercent: number;
+  /** Menor preço que respeita a margem mínima. */
+  minimumSafePriceCents: number | null;
+  /** Preço que atinge a margem alvo. */
+  recommendedPriceCents: number | null;
+  belowMinimumMargin: boolean;
+}
+
+function priceForMargin(
+  minutes: number,
+  costPerMinute: number,
+  feePercent: number,
+  feeFixed: number,
+  marginPercent: number,
+): number | null {
+  const denominator = 1 - feePercent / 100 - marginPercent / 100;
+  if (denominator <= 0) return null;
+  return Math.ceil((minutes * costPerMinute + feeFixed) / denominator);
+}
+
+/** Projeção completa de um pacote: custo → margem → preço mínimo → recomendado. */
+export function projectPackagePricing(
+  pkg: { minutes: number; amountCents: number },
+  config: PricingConfig,
+): PricingProjection {
+  const minutes = Math.max(0, pkg.minutes);
+  const price = Math.max(0, pkg.amountCents);
+  const cpm = resolveCostBreakdown(config).costPerMinuteCents;
+  const base: PricingProjection = {
+    minutes,
+    currentPriceCents: price,
+    currentPricePerMinuteCents: minutes > 0 ? price / minutes : 0,
+    totalCostCents: null,
+    variableCostCents: null,
+    paymentFeeCents: null,
+    marginPercent: null,
+    minimumMarginPercent: config.minimumMarginPercent,
+    targetMarginPercent: config.targetMarginPercent,
+    minimumSafePriceCents: null,
+    recommendedPriceCents: null,
+    belowMinimumMargin: false,
+  };
+  if (cpm == null) return base;
+
+  const variable = minutes * cpm;
+  const fee = (price * config.paymentFeePercent) / 100 + config.paymentFeeFixedCents;
+  const total = variable + fee;
+  const margin = price > 0 ? Math.round(((price - total) / price) * 1000) / 10 : null;
+  return {
+    ...base,
+    variableCostCents: Math.round(variable),
+    paymentFeeCents: Math.round(fee),
+    totalCostCents: Math.round(total),
+    marginPercent: margin,
+    minimumSafePriceCents: priceForMargin(
+      minutes, cpm, config.paymentFeePercent, config.paymentFeeFixedCents, config.minimumMarginPercent,
+    ),
+    recommendedPriceCents: priceForMargin(
+      minutes, cpm, config.paymentFeePercent, config.paymentFeeFixedCents, config.targetMarginPercent,
+    ),
+    belowMinimumMargin: margin == null || margin < config.minimumMarginPercent,
+  };
+}
+
+export type PriceApplication =
+  | { apply: true; reason: "admin_confirmed" }
+  | { apply: false; reason: "auto_margin_disabled" | "not_confirmed" | "no_recommendation" };
+
+/**
+ * Publicar preço recomendado: só com AUTO_MARGIN ligado (automático) OU com
+ * confirmação explícita do Super Admin. Mudança de custo, sozinha, nunca
+ * publica preço novo.
+ */
+export function decidePriceApplication(input: {
+  recommendedPriceCents: number | null;
+  autoMarginEnabled: boolean;
+  adminConfirmed: boolean;
+}): PriceApplication {
+  if (input.recommendedPriceCents == null) return { apply: false, reason: "no_recommendation" };
+  if (input.adminConfirmed) return { apply: true, reason: "admin_confirmed" };
+  if (!input.autoMarginEnabled) return { apply: false, reason: "auto_margin_disabled" };
+  return { apply: false, reason: "not_confirmed" };
+}
