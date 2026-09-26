@@ -87,7 +87,7 @@ function AppDashboard() {
       ) : (
         <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card to="/demo" icon="◉" title="Iniciar conversação" text="Abra uma conversa traduzida em tempo real." />
-          <Card to="/pricing" icon="▣" title="Minha franquia" text="Veja os pacotes e adicione minutos à sua conta." />
+          <Card to="/pricing" icon="▣" title="Recarga de minutos" text="Veja os pacotes e adicione minutos à sua conta." />
           <Card
             to="/painel"
             icon={hasMerchant ? "⌂" : "＋"}
