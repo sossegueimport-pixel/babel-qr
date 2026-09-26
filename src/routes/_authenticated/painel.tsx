@@ -391,54 +391,41 @@ function PainelPage() {
                 <OfflineReadiness languages={merchant?.available_languages ?? []} />
 
                 <div className="card-soft p-5">
-                  <h2 className="text-lg font-bold">Assinatura</h2>
+                  <h2 className="text-lg font-bold">Recarga de minutos</h2>
                   <p className="mt-1 text-muted-foreground">
-                    Status: {billing?.merchant.billing_status ?? "trial"}
-                    {billing?.subscription?.planName ? ` · ${billing.subscription.planName}` : ""}
+                    Você compra minutos quando precisar. Não há assinatura nem renovação
+                    automática, e o saldo é o mesmo nos modos Turista e Comerciante.
                   </p>
-                  {billing?.subscription?.current_period_end ? (
-                    <p className="text-sm text-muted-foreground">
-                      Próxima cobrança:{" "}
-                      {new Date(billing.subscription.current_period_end).toLocaleDateString(
-                        "pt-BR",
-                      )}
-                    </p>
-                  ) : null}
                 </div>
 
-                <p className="text-sm font-semibold text-muted-foreground">
-                  Forma de pagamento:{" "}
-                  {merchant.country === "BR" ? "Pix via Efí" : "cartão via Stripe"}
-                </p>
-
                 {catalogLoading ? (
-                  <p className="text-sm text-muted-foreground">Carregando planos…</p>
+                  <p className="text-sm text-muted-foreground">Carregando pacotes…</p>
                 ) : null}
                 {catalogError ? (
                   <p className="text-sm text-destructive">
-                    Não foi possível carregar os planos. Atualize a página e tente novamente.
+                    Não foi possível carregar os pacotes. Atualize a página e tente novamente.
                   </p>
                 ) : null}
-                {!catalogLoading && !catalogError && (catalog?.plans.length ?? 0) === 0 ? (
+                {!catalogLoading && !catalogError && (catalog?.packages.length ?? 0) === 0 ? (
                   <p className="text-sm text-destructive">
-                    Nenhum plano está disponível para este país no momento.
+                    Nenhum pacote está disponível para este país no momento.
                   </p>
                 ) : null}
 
-                {(catalog?.plans ?? []).map((p) => (
-                  <div key={p.code} className="card-soft p-5">
+                {(catalog?.packages ?? []).map((p) => (
+                  <div
+                    key={p.code}
+                    className={`card-soft p-5 ${p.featured ? "border-2 border-primary" : ""}`}
+                  >
                     <div className="flex items-baseline justify-between">
                       <h3 className="text-lg font-bold">{p.name}</h3>
                       <p className="font-display text-2xl font-extrabold">
                         {money(p.amountCents, p.currency)}
-                        <span className="text-sm font-normal text-muted-foreground">
-                          {p.kind === "pass" ? ` / ${p.durationHours ?? 24}h` : "/mês"}
-                        </span>
                       </p>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {p.monthlyMinutes} min/mês · até {p.maxConcurrentSessions} sessões simultâneas
-                      · sessões de até {p.maxSessionMinutes} min
+                      {p.minutes} minutos · {money(p.amountCents / p.minutes, p.currency)} por
+                      minuto
                     </p>
                     <button
                       type="button"
@@ -446,7 +433,7 @@ function PainelPage() {
                       onClick={() => checkout.mutate(p.code)}
                       className="btn-base btn-primary mt-4 w-full disabled:opacity-50"
                     >
-                      ASSINAR {p.name.toUpperCase()}
+                      RECARREGAR {p.minutes} MIN
                     </button>
                   </div>
                 ))}
@@ -457,10 +444,7 @@ function PainelPage() {
                       {checkout.data.userMessage}
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Diagnóstico: {checkout.data.provider} · {checkout.data.operation} · HTTP{" "}
-                      {checkout.data.httpStatus} · {checkout.data.code}
-                      {checkout.data.detail ? ` · ${checkout.data.detail}` : ""}
-                      {checkout.data.correlationId ? ` · ref ${checkout.data.correlationId}` : ""}
+                      Referência: {checkout.data.code}
                     </p>
                   </div>
                 ) : null}
@@ -480,12 +464,12 @@ function PainelPage() {
 
                 {(billing?.payments ?? []).length ? (
                   <div className="card-soft p-5">
-                    <h3 className="font-bold">Histórico</h3>
+                    <h3 className="font-bold">Histórico de recargas</h3>
                     <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
                       {billing!.payments.map((pay) => (
                         <li key={pay.id}>
                           {new Date(pay.created_at).toLocaleDateString("pt-BR")} ·{" "}
-                          {money(pay.amount_cents, pay.currency)} · {pay.provider} · {pay.status}
+                          {money(pay.amount_cents, pay.currency)} · {pay.status}
                         </li>
                       ))}
                     </ul>
