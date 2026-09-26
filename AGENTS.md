@@ -25,3 +25,4 @@ Online First + Offline Contingency: `docs/ARQUITETURA-OFFLINE.md`. Comunicação
 sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sempre via
 `TranslationService` (Azure online | provider offline). Uso offline exige licença assinada.
 - Efí Pix: Client ID/Secret/certificado vivem só no gateway `gateway/` (HMAC anti-replay, protocolo em `efi-gateway-protocol.ts`); o app nunca os lê. Why: runtime do app não faz mTLS e segredos não pertencem ao painel.
+- Roteamento de provedor de pagamento é decidido só em `src/lib/billing/provider-resolver.ts` (MVP: Stripe para BR e exterior; `EFI_ROUTING_ENABLED=false` mantém Efí preservada). Why: um único ponto de decisão evita billing duplicado.

@@ -201,3 +201,11 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 - [x] App assina chamadas ao gateway; cobrança minimizada (txid + valor + chave)
 - [ ] Gate real em homologação (bloqueado: gateway implantado + credenciais de homologação)
 - [ ] Fase seguinte: saneamento dos 6 avisos antigos de segurança
+
+## Fase Stripe MVP (recarga de minutos)
+- [x] Roteamento: Stripe para Brasil (Pix + cartao) e exterior; Efi preservada e desativada
+- [x] Checkout BRL pontual com Pix + cartao e metadados canonicos (user_id, order_id, plan_code, correlation_id)
+- [x] Webhook: credita so com payment_status=paid ou async_payment_succeeded
+- [x] Vitrine publica e painel migrados de assinatura para recarga de minutos
+- [ ] Gate Stripe Test Mode: relatorio PASS/FAIL de 12 itens antes de LIVE
+- [ ] PAYMENTS_ENABLED / REAL_PAYMENTS_ENABLED permanecem false ate o gate
