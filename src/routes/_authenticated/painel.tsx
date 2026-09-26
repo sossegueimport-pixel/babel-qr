@@ -12,9 +12,9 @@ import {
   updateMerchantProfile,
 } from "@/lib/merchants.functions";
 import {
-  listPlansForCountry,
+  listMinutePackagesForCountry,
   getMyBilling,
-  startPlanCheckout,
+  startPackagePurchase,
   getPaymentState,
 } from "@/lib/billing.functions";
 import { COUNTRIES } from "@/lib/billing/countries";
@@ -140,8 +140,8 @@ function PainelPage() {
     isLoading: catalogLoading,
     isError: catalogError,
   } = useQuery({
-    queryKey: ["plans", merchant?.country],
-    queryFn: () => listPlansForCountry({ data: { country: merchant?.country ?? "BR" } }),
+    queryKey: ["minute-packages", merchant?.country],
+    queryFn: () => listMinutePackagesForCountry({ data: { country: merchant?.country ?? "BR" } }),
     enabled: Boolean(merchant?.id),
   });
 
@@ -166,11 +166,14 @@ function PainelPage() {
 
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
+  // Recarga pré-paga: o navegador envia só o código do pacote. Preço e
+  // minutos são resolvidos no servidor; nada aqui credita saldo.
   const checkout = useMutation({
-    mutationFn: (planCode: string) =>
-      startPlanCheckout({
+    mutationFn: (packageCode: string) =>
+      startPackagePurchase({
         data: {
-          planCode,
+          packageCode,
+          scope: "merchant",
           returnUrl: typeof window === "undefined" ? "" : `${window.location.origin}/painel`,
         },
       }),
