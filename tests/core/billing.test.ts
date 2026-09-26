@@ -123,6 +123,74 @@ describe("BillingService — contratos dos provedores", () => {
     expect(body.get("line_items[0][price_data][unit_amount]")).toBe("299");
     expect(result.checkoutUrl).toBe("https://checkout.stripe.com/test");
   });
+
+  it("recarga em BRL habilita Pix e cartão e usa metadados canônicos", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "cs_test_2", url: "https://checkout.stripe.com/pix" }), {
+        status: 200,
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    await stripeProvider.createCheckout({
+      merchantId: "merchant-3",
+      merchantName: "Pousada Bahia",
+      merchantEmail: null,
+      planCode: "PACK_100",
+      planName: "100 minutos",
+      planKind: "pass",
+      currency: "BRL",
+      amountCents: 3000,
+      externalPriceId: null,
+      correlationId: "correlation-3",
+      returnUrl: "https://example.com/painel",
+      userId: "user-9",
+      orderId: "order-9",
+      billingCountry: "BR",
+    });
+
+    const body = new URLSearchParams(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.get("mode")).toBe("payment");
+    expect(body.getAll("payment_method_types[0]")).toContain("card");
+    expect(body.get("payment_method_types[1]")).toBe("pix");
+    expect(body.get("client_reference_id")).toBe("user-9");
+    expect(body.get("metadata[user_id]")).toBe("user-9");
+    expect(body.get("metadata[order_id]")).toBe("order-9");
+    expect(body.get("metadata[plan_code]")).toBe("PACK_100");
+    expect(body.get("metadata[correlation_id]")).toBe("correlation-3");
+    expect(body.get("line_items[0][price_data][recurring][interval]")).toBeNull();
+  });
+
+  it("não força Pix fora do Brasil", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "cs_test_3", url: "https://checkout.stripe.com/usd" }), {
+        status: 200,
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    await stripeProvider.createCheckout({
+      merchantId: "merchant-4",
+      merchantName: "Global Inn",
+      merchantEmail: null,
+      planCode: "PACK_100",
+      planName: "100 minutes",
+      planKind: "pass",
+      currency: "USD",
+      amountCents: 1000,
+      externalPriceId: null,
+      correlationId: "correlation-4",
+      returnUrl: "https://example.com/painel",
+      userId: "user-10",
+      orderId: "order-10",
+      billingCountry: "US",
+    });
+
+    const body = new URLSearchParams(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.get("payment_method_types[1]")).toBeNull();
+  });
 });
 
 describe("UsageService — medição", () => {
