@@ -75,11 +75,13 @@ function Index() {
     queryFn: () => fetchPlans({ data: { country: "BR" } }),
   });
 
-  const pass = (data?.plans ?? []).find((p) => p.kind === "pass");
+  const packs = (data?.plans ?? []).filter((p) => p.kind === "pass");
+  const pack = packs.slice().sort((a, b) => a.amountCents - b.amountCents)[0];
 
   useEffect(() => {
-    if (pass) track("pricing_view", { surface: "home" });
-  }, [pass]);
+    if (pack) track("pricing_view", { surface: "home" });
+  }, [pack]);
+
 
   return (
     <SitePage>
