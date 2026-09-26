@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getPricingAdmin, savePackageAdmin, updatePricingConfig } from "@/lib/admin.functions";
+import {
+  applyRecommendedPrices,
+  getPricingAdmin,
+  savePackageAdmin,
+  updatePricingConfig,
+} from "@/lib/admin.functions";
 
 type Data = Awaited<ReturnType<typeof getPricingAdmin>>;
 type Pkg = Data["packages"][number];
@@ -8,20 +13,31 @@ type Pkg = Data["packages"][number];
 const brl = (cents: number | null | undefined) =>
   cents == null ? "—" : (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 const input = "w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm";
+const toCents = (v: string) => (v.trim() ? Number(v.replace(",", ".")) * 100 : null);
+const fromCents = (v: number | null | undefined) => (v == null ? "" : String(v / 100));
 
 export function PricingAdminCard({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();
   const { data, error } = useQuery({ queryKey: ["admin-pricing"], queryFn: () => getPricingAdmin(), enabled });
-  const [cfg, setCfg] = useState({ cost: "", target: "", min: "" });
+  const [cfg, setCfg] = useState({
+    cost: "", target: "", min: "",
+    azure: "", azureObs: "", infra: "", other: "", feePercent: "", feeFixed: "",
+  });
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!data) return;
     const c = data.config;
     setCfg({
-      cost: c.estimatedEffectiveCostPerMinuteCents == null ? "" : String(c.estimatedEffectiveCostPerMinuteCents / 100),
+      cost: fromCents(c.estimatedEffectiveCostPerMinuteCents),
       target: String(c.targetMarginPercent),
       min: String(c.minimumMarginPercent),
+      azure: fromCents(c.azureCostPerMinuteCents),
+      azureObs: fromCents(c.azureObservedCostPerMinuteCents),
+      infra: fromCents(c.infraCostPerMinuteCents),
+      other: fromCents(c.otherCostPerMinuteCents),
+      feePercent: String(c.paymentFeePercent),
+      feeFixed: fromCents(c.paymentFeeFixedCents),
     });
   }, [data]);
 
@@ -30,13 +46,28 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
       updatePricingConfig({
         data: {
           currency: "BRL",
-          estimated_effective_cost_per_minute_cents: cfg.cost.trim() ? Number(cfg.cost.replace(",", ".")) * 100 : null,
+          estimated_effective_cost_per_minute_cents: toCents(cfg.cost),
           platform_target_margin_percent: Number(cfg.target),
           minimum_margin_percent: Number(cfg.min),
+          azure_cost_per_minute_cents: toCents(cfg.azure),
+          azure_observed_cost_per_minute_cents: toCents(cfg.azureObs),
+          infra_cost_per_minute_cents: toCents(cfg.infra),
+          other_cost_per_minute_cents: toCents(cfg.other),
+          payment_fee_percent: Number(cfg.feePercent || 0),
+          payment_fee_fixed_cents: toCents(cfg.feeFixed) ?? 0,
         },
       }),
     onSuccess: () => {
-      setMsg("Custo e margens salvos.");
+      setMsg("Custos e margens salvos. Os preços publicados NÃO mudaram.");
+      qc.invalidateQueries({ queryKey: ["admin-pricing"] });
+    },
+    onError: (e: Error) => setMsg(e.message),
+  });
+
+  const applyPrices = useMutation({
+    mutationFn: () => applyRecommendedPrices({ data: { confirm: true } }),
+    onSuccess: (r) => {
+      setMsg(`Preços recomendados aplicados em ${r.applied.length} pacote(s).`);
       qc.invalidateQueries({ queryKey: ["admin-pricing"] });
     },
     onError: (e: Error) => setMsg(e.message),
@@ -46,17 +77,39 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
   if (error) return <p className="text-sm text-destructive">Não foi possível carregar os pacotes.</p>;
   if (!data) return <p className="text-sm text-muted-foreground">Carregando pacotes…</p>;
 
+  const variance = data.costBreakdown.azureVarianceCents;
+
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <h2 className="text-xl font-bold text-foreground">Pacotes de minutos e margem</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Preços comerciais editáveis. O custo por minuto é o custo real observado que você informar — não é um valor garantido da Azure.
+        Preços comerciais editáveis. Os custos são os que você informar — nenhum valor de fornecedor é presumido.
+        Alterar custo recalcula margens e sugestões, mas nunca altera o preço publicado sozinho.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-4">
-        <label className="text-sm">Custo efetivo por minuto (R$)
-          <input className={input} inputMode="decimal" placeholder="não informado" value={cfg.cost} onChange={(e) => setCfg({ ...cfg, cost: e.target.value })} />
+        <label className="text-sm">Custo Azure por minuto (R$)
+          <input className={input} inputMode="decimal" placeholder="não informado" value={cfg.azure} onChange={(e) => setCfg({ ...cfg, azure: e.target.value })} />
         </label>
+        <label className="text-sm">Azure observado (R$/min)
+          <input className={input} inputMode="decimal" placeholder="faturas reais" value={cfg.azureObs} onChange={(e) => setCfg({ ...cfg, azureObs: e.target.value })} />
+        </label>
+        <label className="text-sm">Infraestrutura (R$/min)
+          <input className={input} inputMode="decimal" value={cfg.infra} onChange={(e) => setCfg({ ...cfg, infra: e.target.value })} />
+        </label>
+        <label className="text-sm">Outros custos (R$/min)
+          <input className={input} inputMode="decimal" value={cfg.other} onChange={(e) => setCfg({ ...cfg, other: e.target.value })} />
+        </label>
+        <label className="text-sm">Taxa do pagamento (%)
+          <input className={input} inputMode="decimal" value={cfg.feePercent} onChange={(e) => setCfg({ ...cfg, feePercent: e.target.value })} />
+        </label>
+        <label className="text-sm">Taxa fixa por transação (R$)
+          <input className={input} inputMode="decimal" value={cfg.feeFixed} onChange={(e) => setCfg({ ...cfg, feeFixed: e.target.value })} />
+        </label>
+        <label className="text-sm">Custo efetivo único (R$/min)
+          <input className={input} inputMode="decimal" placeholder="usado se não houver componentes" value={cfg.cost} onChange={(e) => setCfg({ ...cfg, cost: e.target.value })} />
+        </label>
+        <div />
         <label className="text-sm">Margem alvo (%)
           <input className={input} inputMode="numeric" value={cfg.target} onChange={(e) => setCfg({ ...cfg, target: e.target.value })} />
         </label>
@@ -64,9 +117,26 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
           <input className={input} inputMode="numeric" value={cfg.min} onChange={(e) => setCfg({ ...cfg, min: e.target.value })} />
         </label>
         <button className="self-end rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground" onClick={() => saveCfg.mutate()} disabled={saveCfg.isPending}>
-          Salvar custo e margens
+          Salvar custos e margens
+        </button>
+        <button
+          className="self-end rounded-md border border-border px-3 py-2 text-sm font-semibold text-foreground"
+          disabled={applyPrices.isPending}
+          onClick={() => {
+            if (window.confirm("Aplicar os preços recomendados a todos os pacotes? A alteração fica registrada no Audit Log.")) {
+              applyPrices.mutate();
+            }
+          }}
+        >
+          Aplicar preços recomendados
         </button>
       </div>
+
+      <p className="mt-3 text-xs text-muted-foreground">
+        Custo total considerado: {brl(data.costBreakdown.costPerMinuteCents)}/min ·
+        {" "}Recálculo automático de preço: {data.autoMarginEnabled ? "ligado" : "desligado"}
+        {variance != null ? ` · Diferença Azure observado vs estimado: ${brl(variance)}/min` : ""}
+      </p>
       {msg ? <p className="mt-2 text-sm text-muted-foreground">{msg}</p> : null}
 
       <div className="mt-6 space-y-3">
@@ -78,6 +148,7 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
     </section>
   );
 }
+
 
 function PackageRow({ pkg }: { pkg: Pkg | null }) {
   const qc = useQueryClient();
