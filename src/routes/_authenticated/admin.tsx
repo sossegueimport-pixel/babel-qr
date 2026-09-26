@@ -259,7 +259,13 @@ const FLAG_LABELS: Record<string, { label: string; description: string }> = {
     label: "Contingência offline",
     description: "Disponibilidade do modo offline assinado. Não concede acesso individual.",
   },
+  AUTO_MARGIN_ENABLED: {
+    label: "Recálculo automático de preço",
+    description:
+      "Desligada no MVP. Mesmo ligada, publicar preço novo continua exigindo confirmação explícita do administrador e fica registrado no Audit Log.",
+  },
 };
+
 
 function FeatureFlagsCard({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();

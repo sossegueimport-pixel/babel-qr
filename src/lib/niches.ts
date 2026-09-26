@@ -452,7 +452,7 @@ export function nicheJsonLd(niche: Niche, origin = SITE_ORIGIN) {
         },
         offers: {
           "@type": "Offer",
-          category: "Passe Diário",
+          category: "Recarga de minutos",
           priceCurrency: "BRL",
           availability: "https://schema.org/InStock",
         },

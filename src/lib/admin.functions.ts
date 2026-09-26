@@ -258,28 +258,37 @@ async function readPricingConfig(db: any) {
   return { raw: (data?.value ?? {}) as Record<string, unknown>, config: resolvePricingConfig(data?.value) };
 }
 
+async function readPassPlansWithPrices(db: any) {
+  const { data: plans } = await db
+    .from("plans")
+    .select("id, code, name, monthly_minutes, active, featured, sort_order")
+    .eq("kind", "pass")
+    .order("sort_order");
+  const ids = (plans ?? []).map((p: any) => p.id);
+  const { data: prices } = ids.length
+    ? await db
+        .from("plan_prices")
+        .select("id, plan_id, amount_cents, currency")
+        .in("plan_id", ids)
+        .eq("country", "BR")
+    : { data: [] as any[] };
+  return { plans: plans ?? [], prices: prices ?? [] };
+}
+
 export const getPricingAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { computeEconomics } = await import("./core/packages/pricing");
+    const { computeEconomics, projectPackagePricing, resolveCostBreakdown } = await import(
+      "./core/packages/pricing"
+    );
+    const { listFeatureFlags } = await import("./core/flags.server");
     const { config } = await readPricingConfig(supabaseAdmin);
-    const { data: plans } = await supabaseAdmin
-      .from("plans")
-      .select("id, code, name, monthly_minutes, active, featured, sort_order")
-      .eq("kind", "pass")
-      .order("sort_order");
-    const ids = (plans ?? []).map((p: any) => p.id);
-    const { data: prices } = ids.length
-      ? await supabaseAdmin
-          .from("plan_prices")
-          .select("plan_id, amount_cents, currency")
-          .in("plan_id", ids)
-          .eq("country", "BR")
-      : { data: [] as any[] };
-    const packages = (plans ?? []).map((p: any) => {
-      const price = (prices ?? []).find((pr: any) => pr.plan_id === p.id);
+    const { plans, prices } = await readPassPlansWithPrices(supabaseAdmin);
+    const flags = await listFeatureFlags(supabaseAdmin, context.userId);
+    const packages = plans.map((p: any) => {
+      const price = prices.find((pr: any) => pr.plan_id === p.id);
       const minutes = Number(p.monthly_minutes ?? 0);
       const amountCents = Number(price?.amount_cents ?? 0);
       return {
@@ -292,10 +301,118 @@ export const getPricingAdmin = createServerFn({ method: "GET" })
         featured: Boolean(p.featured),
         sortOrder: Number(p.sort_order ?? 0),
         economics: computeEconomics({ minutes, amountCents }, config),
+        projection: projectPackagePricing({ minutes, amountCents }, config),
       };
     });
-    return { config, packages };
+    return {
+      config,
+      packages,
+      costBreakdown: resolveCostBreakdown(config),
+      autoMarginEnabled: Boolean(flags.flags?.AUTO_MARGIN_ENABLED),
+    };
   });
+
+/**
+ * Publica os preços recomendados. Mudança de custo, sozinha, nunca publica:
+ * é preciso confirmação explícita do Super Admin, e tudo vira Audit Log.
+ */
+export const applyRecommendedPrices = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { confirm?: boolean; planIds?: string[] }) => ({
+    confirm: Boolean(d?.confirm),
+    planIds: Array.isArray(d?.planIds)
+      ? d.planIds.filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)).slice(0, 50)
+      : [],
+  }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    if (!data.confirm) throw new Error("Confirme a aplicação dos preços recomendados.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { projectPackagePricing, decidePriceApplication } = await import("./core/packages/pricing");
+    const { config } = await readPricingConfig(supabaseAdmin);
+    const { plans, prices } = await readPassPlansWithPrices(supabaseAdmin);
+    const applied: Array<{ planId: string; from: number; to: number }> = [];
+    const skipped: Array<{ planId: string; reason: string }> = [];
+
+    for (const plan of plans as any[]) {
+      if (data.planIds.length && !data.planIds.includes(plan.id)) continue;
+      const price = (prices as any[]).find((pr) => pr.plan_id === plan.id);
+      const minutes = Number(plan.monthly_minutes ?? 0);
+      const amountCents = Number(price?.amount_cents ?? 0);
+      const projection = projectPackagePricing({ minutes, amountCents }, config);
+      const decision = decidePriceApplication({
+        recommendedPriceCents: projection.recommendedPriceCents,
+        autoMarginEnabled: false,
+        adminConfirmed: true,
+      });
+      if (!decision.apply || projection.recommendedPriceCents == null) {
+        skipped.push({ planId: plan.id, reason: decision.apply ? "no_recommendation" : decision.reason });
+        continue;
+      }
+      const next = projection.recommendedPriceCents;
+      if (next === amountCents) {
+        skipped.push({ planId: plan.id, reason: "unchanged" });
+        continue;
+      }
+      if (price?.id) {
+        await supabaseAdmin.from("plan_prices").update({ amount_cents: next, active: true }).eq("id", price.id);
+      } else {
+        await supabaseAdmin.from("plan_prices").insert({
+          plan_id: plan.id,
+          country: "BR",
+          currency: "BRL",
+          amount_cents: next,
+          provider: "stripe",
+          active: true,
+        });
+      }
+      applied.push({ planId: plan.id, from: amountCents, to: next });
+    }
+
+    await supabaseAdmin.from("audit_logs").insert({
+      actor_user_id: context.userId,
+      action: "PRICING_RECOMMENDED_APPLIED",
+      metadata: { applied, skipped, confirmed: true } as any,
+    });
+    return { applied, skipped };
+  });
+
+/** Política determinística dos minutos gratuitos (trial). */
+export const getTrialPolicyAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { resolveTrialPolicy } = await import("./core/trial/policy");
+    const { data } = await supabaseAdmin
+      .from("admin_settings")
+      .select("value")
+      .eq("key", "trial_policy")
+      .maybeSingle();
+    return resolveTrialPolicy(data?.value);
+  });
+
+export const updateTrialPolicyAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: Record<string, unknown>) => d ?? {})
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { resolveTrialPolicy, trialPolicyToJson } = await import("./core/trial/policy");
+    const next = resolveTrialPolicy(data);
+    await supabaseAdmin.from("admin_settings").upsert({
+      key: "trial_policy",
+      value: trialPolicyToJson(next) as any,
+      updated_at: new Date().toISOString(),
+    });
+    await supabaseAdmin.from("audit_logs").insert({
+      actor_user_id: context.userId,
+      action: "TRIAL_POLICY_UPDATED",
+      metadata: trialPolicyToJson(next) as any,
+    });
+    return next;
+  });
+
 
 export const updatePricingConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

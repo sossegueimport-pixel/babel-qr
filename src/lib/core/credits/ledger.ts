@@ -10,6 +10,7 @@
  */
 export const CREDIT_TRANSACTION_TYPES = [
   "PURCHASE",
+  "TRIAL_GRANT",
   "REFERRAL_BONUS",
   "PROMOTION_BONUS",
   "MANUAL_GRANT",
@@ -24,6 +25,7 @@ export type CreditTransactionType = (typeof CREDIT_TRANSACTION_TYPES)[number];
 /** Tipos que só podem entrar minutos na carteira. */
 export const CREDIT_INFLOW_TYPES: readonly CreditTransactionType[] = [
   "PURCHASE",
+  "TRIAL_GRANT",
   "REFERRAL_BONUS",
   "PROMOTION_BONUS",
   "MANUAL_GRANT",
@@ -92,7 +94,20 @@ export function transactionTypeForGrantSource(source: string): CreditTransaction
       return "MANUAL_GRANT";
     case "refund":
       return "REFUND";
+    case "trial":
+    case "trial_grant":
+      return "TRIAL_GRANT";
     default:
       return "PURCHASE";
   }
+}
+
+/**
+ * Saldo comprado é imune a decisões de trial/risco: apenas PURCHASE e REFUND
+ * representam minutos pagos, e nenhuma política de abuso pode removê-los.
+ */
+export const PURCHASED_CREDIT_TYPES: readonly CreditTransactionType[] = ["PURCHASE", "REFUND"] as const;
+
+export function isPurchasedCredit(type: CreditTransactionType): boolean {
+  return PURCHASED_CREDIT_TYPES.includes(type);
 }

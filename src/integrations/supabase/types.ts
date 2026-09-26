@@ -1775,6 +1775,7 @@ export type Database = {
         | "ADJUSTMENT"
         | "USAGE"
         | "REVERSAL"
+        | "TRIAL_GRANT"
       merchant_role: "owner" | "admin" | "manager" | "attendant"
       referral_status: "PENDING" | "QUALIFIED" | "REWARDED" | "REJECTED"
       support_request_status:
@@ -1926,6 +1927,7 @@ export const Constants = {
         "ADJUSTMENT",
         "USAGE",
         "REVERSAL",
+        "TRIAL_GRANT",
       ],
       merchant_role: ["owner", "admin", "manager", "attendant"],
       referral_status: ["PENDING", "QUALIFIED", "REWARDED", "REJECTED"],

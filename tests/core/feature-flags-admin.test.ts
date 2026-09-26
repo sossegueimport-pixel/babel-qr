@@ -56,6 +56,7 @@ describe("Fase 02D — painel de feature flags", () => {
       REAL_PAYMENTS_ENABLED: false,
       REFERRALS_ENABLED: false,
       JEV_REFERRAL_RISK_ENABLED: false,
+      AUTO_MARGIN_ENABLED: false,
     });
     expect(result.available).toContain("TRANSLATION_ENABLED");
   });
@@ -93,6 +94,7 @@ describe("Fase 02D — painel de feature flags", () => {
       REAL_PAYMENTS_ENABLED: false,
       REFERRALS_ENABLED: false,
       JEV_REFERRAL_RISK_ENABLED: false,
+      AUTO_MARGIN_ENABLED: false,
     });
     expect(upserts[0].key).toBe("feature_flags");
     expect(await readFeatureFlags(db)).toMatchObject({ OFFLINE_ENABLED: true });

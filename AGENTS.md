@@ -26,3 +26,5 @@ sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sem
 `TranslationService` (Azure online | provider offline). Uso offline exige licença assinada.
 - Efí Pix: Client ID/Secret/certificado vivem só no gateway `gateway/` (HMAC anti-replay, protocolo em `efi-gateway-protocol.ts`); o app nunca os lê. Why: runtime do app não faz mTLS e segredos não pertencem ao painel.
 - Roteamento de provedor de pagamento é decidido só em `src/lib/billing/provider-resolver.ts` (MVP: Stripe para BR e exterior; `EFI_ROUTING_ENABLED=false` mantém Efí preservada). Why: um único ponto de decisão evita billing duplicado.
+- Custo, margem, preço mínimo seguro e preço recomendado são calculados só em `src/lib/core/packages/pricing.ts`; publicar preço exige confirmação do admin (`decidePriceApplication`). Why: recalcular não pode alterar preço público sozinho.
+- Elegibilidade dos minutos gratuitos é decidida só em `src/lib/core/trial/policy.ts`, por sinais objetivos; risco auxiliar (Jev) no máximo manda para revisão. Why: IA nunca é autoridade e saldo comprado é imune.
