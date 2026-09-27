@@ -601,7 +601,10 @@ function AdminPage() {
           </p>
         </div>
 
+        <StripeSettingsCard enabled={allowed} />
+
         <FeatureFlagsCard enabled={allowed} />
+
 
         <EfiSettingsCard enabled={allowed} />
 
