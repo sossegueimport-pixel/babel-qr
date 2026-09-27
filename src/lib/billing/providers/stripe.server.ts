@@ -9,6 +9,23 @@ function secretKey(): string | undefined {
   return process.env["STRIPE_SECRET_KEY"] ?? process.env["Stripe_Chave_secreta"];
 }
 
+/**
+ * Configuração de métodos de pagamento definida no painel da Stripe.
+ * Quando existe, a própria Stripe decide os métodos elegíveis (Pix, cartão,
+ * carteiras) por país e moeda — sem lista fixa no código.
+ */
+function paymentMethodConfigurationId(): string | undefined {
+  const id = process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
+  return id && id.startsWith("pmc_") ? id : undefined;
+}
+
+/** Test Mode é reconhecido pelo prefixo da chave; nunca por configuração do cliente. */
+function stripeEnvironment(): "production" | "homologation" {
+  const key = secretKey() ?? "";
+  return /^(sk|rk)_test_/.test(key) ? "homologation" : "production";
+}
+
+
 async function stripeApi(path: string, body: URLSearchParams) {
   const key = secretKey();
   if (!key) throw new Error("stripe_not_configured");
