@@ -162,6 +162,7 @@ const en: Dict = {
   "banner.beta.message":
     "We're still in testing. Found something or have questions? Send an email to",
   "banner.beta.cta": "contato@pagcar.com.br",
+  "banner.beta.close": "Dismiss notice",
 
   "page.about.title": "About TouristTalk",
   "page.about.body":
