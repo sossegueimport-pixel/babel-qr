@@ -285,9 +285,20 @@ const EN: HubContent = {
     { locale: "en", splat: "countries/brazil", label: "Travelling in Brazil" },
     { locale: "en", splat: "countries/brazil/rio-de-janeiro", label: "Rio de Janeiro" },
     { locale: "en", splat: "countries/brazil/foz-do-iguacu", label: "Foz do Iguaçu" },
-    { locale: "en", splat: "situations/restaurant", label: "At a restaurant" },
-    { locale: "en", splat: "situations/hotel", label: "At a hotel" },
-    { locale: "en", splat: "situations/airport", label: "At an airport" },
+    {
+      locale: "en",
+      splat: "situations/restaurant-with-foreign-customers",
+      label: "At a restaurant",
+    },
+    { locale: "en", splat: "situations/hotel-with-foreign-guests", label: "At a hotel" },
+    { locale: "en", splat: "situations/airport-tourist-assistance", label: "At an airport" },
+    {
+      locale: "en",
+      splat: "situations/land-borders-customs-immigration",
+      label: "At a land border",
+    },
+    { locale: "en", splat: "situations/ports-ferries-cruise-terminals", label: "At a port or ferry" },
+    { locale: "en", splat: "situations/tourist-police-public-assistance", label: "Tourist police" },
   ],
 };
 
@@ -450,9 +461,28 @@ const PT: HubContent = {
     { locale: "pt-br", splat: "paises/brasil", label: "Viajar pelo Brasil" },
     { locale: "pt-br", splat: "paises/brasil/rio-de-janeiro", label: "Rio de Janeiro" },
     { locale: "pt-br", splat: "paises/brasil/foz-do-iguacu", label: "Foz do Iguaçu" },
-    { locale: "pt-br", splat: "situacoes/restaurante", label: "No restaurante" },
-    { locale: "pt-br", splat: "situacoes/hotel", label: "No hotel" },
-    { locale: "pt-br", splat: "situacoes/aeroporto", label: "No aeroporto" },
+    {
+      locale: "pt-br",
+      splat: "situacoes/restaurante-com-cliente-estrangeiro",
+      label: "No restaurante",
+    },
+    { locale: "pt-br", splat: "situacoes/hotel-com-hospede-estrangeiro", label: "No hotel" },
+    { locale: "pt-br", splat: "situacoes/aeroporto-atendimento-ao-turista", label: "No aeroporto" },
+    {
+      locale: "pt-br",
+      splat: "situacoes/fronteiras-aduanas-imigracao",
+      label: "Na fronteira e na aduana",
+    },
+    {
+      locale: "pt-br",
+      splat: "situacoes/portos-balsas-cruzeiros",
+      label: "No porto, balsa ou cruzeiro",
+    },
+    {
+      locale: "pt-br",
+      splat: "situacoes/policia-turistica-atendimento-ao-estrangeiro",
+      label: "Polícia turística",
+    },
   ],
 };
 
@@ -615,9 +645,28 @@ const ES: HubContent = {
     { locale: "es", splat: "paises/brasil", label: "Viajar por Brasil" },
     { locale: "es", splat: "paises/brasil/rio-de-janeiro", label: "Río de Janeiro" },
     { locale: "es", splat: "paises/brasil/foz-do-iguacu", label: "Foz de Iguazú" },
-    { locale: "es", splat: "situaciones/restaurante", label: "En el restaurante" },
-    { locale: "es", splat: "situaciones/hotel", label: "En el hotel" },
-    { locale: "es", splat: "situaciones/aeropuerto", label: "En el aeropuerto" },
+    {
+      locale: "es",
+      splat: "situaciones/restaurante-con-cliente-extranjero",
+      label: "En el restaurante",
+    },
+    { locale: "es", splat: "situaciones/hotel-con-huesped-extranjero", label: "En el hotel" },
+    { locale: "es", splat: "situaciones/aeropuerto-atencion-al-turista", label: "En el aeropuerto" },
+    {
+      locale: "es",
+      splat: "situaciones/fronteras-terrestres-aduanas-inmigracion",
+      label: "En la frontera y la aduana",
+    },
+    {
+      locale: "es",
+      splat: "situaciones/puertos-balsas-cruceros",
+      label: "En el puerto, balsa o crucero",
+    },
+    {
+      locale: "es",
+      splat: "situaciones/policia-turistica-atencion-al-extranjero",
+      label: "Policía turística",
+    },
   ],
 };
 
