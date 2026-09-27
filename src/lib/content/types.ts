@@ -30,7 +30,13 @@ export const LOCALE_LABEL: Record<ContentLocale, string> = {
   es: "Español",
 };
 
-export type ContentKind = "country" | "destination" | "attraction" | "situation";
+export type ContentKind =
+  | "country"
+  | "destination"
+  | "attraction"
+  | "situation"
+  | "event"
+  | "hub";
 
 export interface FaqItem {
   q: string;
@@ -40,6 +46,19 @@ export interface FaqItem {
 export interface ContentSection {
   heading: string;
   body: string;
+}
+
+/** Situação real em que a barreira de idioma aparece durante a experiência. */
+export interface HelpSituation {
+  icon: string;
+  text: string;
+}
+
+/** Frase útil exibida nos três idiomas. Nunca substitui a conversa traduzida. */
+export interface UsefulPhrase {
+  en: string;
+  pt: string;
+  es: string;
 }
 
 export interface LocalizedContent {
@@ -55,6 +74,12 @@ export interface LocalizedContent {
   faq: FaqItem[];
   /** Rótulo curto usado em breadcrumbs e listas internas. */
   breadcrumb: string;
+  /** Bloco editorial "onde o TouristTalk ajuda" (opcional, usado em eventos). */
+  helpSituations?: HelpSituation[];
+  /** Frases úteis trilíngues (opcional, usado em eventos). */
+  phrases?: UsefulPhrase[];
+  /** Aviso de conteúdo variável (datas, ingressos, programação). */
+  officialNote?: string;
 }
 
 export interface ContentEntity {
