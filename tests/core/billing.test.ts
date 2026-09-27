@@ -126,6 +126,8 @@ describe("BillingService — contratos dos provedores", () => {
 
   it("recarga em BRL habilita Pix e cartão e usa metadados canônicos", async () => {
     process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    delete process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
+
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response(JSON.stringify({ id: "cs_test_2", url: "https://checkout.stripe.com/pix" }), {
         status: 200,
