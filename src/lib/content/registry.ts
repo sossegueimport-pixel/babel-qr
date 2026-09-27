@@ -85,6 +85,9 @@ const SCHEMA_TYPE: Record<ContentEntity["kind"], string> = {
   destination: "TouristDestination",
   attraction: "TouristAttraction",
   situation: "WebPage",
+  // Evento sem data fixa publicada: TouristAttraction evita declarar startDate inexistente.
+  event: "TouristAttraction",
+  hub: "WebPage",
 };
 
 /** JSON-LD representando exatamente o conteúdo da página. */
@@ -124,7 +127,7 @@ export function jsonLdFor(entity: ContentEntity, locale: ContentLocale) {
       : null;
 
   const place: Record<string, unknown> | null =
-    entity.kind === "situation"
+    entity.kind === "situation" || entity.kind === "hub"
       ? null
       : {
           "@type": SCHEMA_TYPE[entity.kind],
