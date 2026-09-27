@@ -321,7 +321,27 @@ const FLAG_LABELS: Record<string, { label: string; description: string }> = {
     description:
       "Desligada no MVP. Mesmo ligada, publicar preço novo continua exigindo confirmação explícita do administrador e fica registrado no Audit Log.",
   },
+  PAYMENTS_ENABLED: {
+    label: "Compra de minutos (vitrine)",
+    description:
+      "Libera o botão de compra dos pacotes de minutos para os clientes. Sozinha, só permite cobrança no ambiente de testes.",
+  },
+  REAL_PAYMENTS_ENABLED: {
+    label: "Cobrança real (dinheiro de verdade)",
+    description:
+      "Autoriza cobrança em produção. Exige chave de produção da Stripe e webhook de produção configurados.",
+  },
+  REFERRALS_ENABLED: {
+    label: "Indicações",
+    description: "Libera o programa de indicações. Bônus continuam sujeitos às regras objetivas.",
+  },
+  JEV_REFERRAL_RISK_ENABLED: {
+    label: "Sinal de risco do Jev (indicações)",
+    description:
+      "Sinal auxiliar apenas. Nunca decide bônus, saldo ou bloqueio: no máximo encaminha o caso para revisão.",
+  },
 };
+
 
 
 function FeatureFlagsCard({ enabled }: { enabled: boolean }) {
