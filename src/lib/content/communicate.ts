@@ -461,9 +461,28 @@ const PT: HubContent = {
     { locale: "pt-br", splat: "paises/brasil", label: "Viajar pelo Brasil" },
     { locale: "pt-br", splat: "paises/brasil/rio-de-janeiro", label: "Rio de Janeiro" },
     { locale: "pt-br", splat: "paises/brasil/foz-do-iguacu", label: "Foz do Iguaçu" },
-    { locale: "pt-br", splat: "situacoes/restaurante", label: "No restaurante" },
-    { locale: "pt-br", splat: "situacoes/hotel", label: "No hotel" },
-    { locale: "pt-br", splat: "situacoes/aeroporto", label: "No aeroporto" },
+    {
+      locale: "pt-br",
+      splat: "situacoes/restaurante-com-cliente-estrangeiro",
+      label: "No restaurante",
+    },
+    { locale: "pt-br", splat: "situacoes/hotel-com-hospede-estrangeiro", label: "No hotel" },
+    { locale: "pt-br", splat: "situacoes/aeroporto-atendimento-ao-turista", label: "No aeroporto" },
+    {
+      locale: "pt-br",
+      splat: "situacoes/fronteiras-aduanas-imigracao",
+      label: "Na fronteira e na aduana",
+    },
+    {
+      locale: "pt-br",
+      splat: "situacoes/portos-balsas-cruzeiros",
+      label: "No porto, balsa ou cruzeiro",
+    },
+    {
+      locale: "pt-br",
+      splat: "situacoes/policia-turistica-atendimento-ao-estrangeiro",
+      label: "Polícia turística",
+    },
   ],
 };
 
