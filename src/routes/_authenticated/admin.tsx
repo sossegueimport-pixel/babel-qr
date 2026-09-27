@@ -8,7 +8,9 @@ import {
   getDemoSettings,
   updateDemoSettings,
   getEfiSettings,
+  getStripeSettings,
   updateEfiSettings,
+
   getFeatureFlagsAdmin,
   updateFeatureFlagAdmin,
 } from "@/lib/admin.functions";
@@ -176,6 +178,61 @@ function EfiSettingsCard({ enabled }: { enabled: boolean }) {
   );
 }
 
+function StripeSettingsCard({ enabled }: { enabled: boolean }) {
+  const { data: stripe } = useQuery({
+    queryKey: ["stripe-settings"],
+    queryFn: () => getStripeSettings(),
+    enabled,
+  });
+
+  return (
+    <div className="card-soft mt-5 p-5">
+      <h2 className="text-lg font-bold">Stripe — configuração</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Chave e segredos ficam somente no servidor: o painel mostra apenas o status. Os métodos
+        exibidos no checkout vêm da configuração da sua conta Stripe.
+      </p>
+
+      <div className="mt-4 grid gap-1 rounded-lg bg-muted/40 p-3">
+        <StatusLine label="API_KEY" value={stripe?.apiKey ?? "—"} />
+        <StatusLine label="WEBHOOK_SECRET" value={stripe?.webhook ?? "—"} />
+        <StatusLine label="PAYMENT_METHODS" value={stripe?.paymentMethods ?? "—"} />
+        <StatusLine
+          label="AMBIENTE"
+          value={stripe?.environment === "production" ? "PRODUÇÃO" : "TESTES"}
+        />
+      </div>
+
+      <div className="mt-4 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+        <p className="font-semibold text-foreground">Configuração de métodos</p>
+        <p className="mt-1 break-all">{stripe?.paymentMethodConfigurationId ?? "—"}</p>
+        <p className="mt-3 font-semibold text-foreground">URL de notificação</p>
+        <p className="mt-1 break-all">{stripe?.webhookUrl ?? "—"}</p>
+        <p className="mt-3 font-semibold text-foreground">Eventos monitorados</p>
+        {(stripe?.events ?? []).map((e) => (
+          <p key={e} className="mt-1 break-all">
+            {e}
+          </p>
+        ))}
+        <p className="mt-3">
+          {stripe?.ready
+            ? "Pronto para receber pagamentos."
+            : "Compra fechada: falta liberar as chaves de pagamento abaixo."}
+        </p>
+      </div>
+
+      {stripe?.environment === "production" && !stripe?.realPaymentsEnabled ? (
+        <p className="mt-3 text-xs text-destructive">
+          Chave de produção detectada. Cobranças reais só abrem com a chave “Cobrança real”
+          ativada.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+
+
 function DemoSettingsCard({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();
   const { data } = useQuery({
@@ -264,7 +321,27 @@ const FLAG_LABELS: Record<string, { label: string; description: string }> = {
     description:
       "Desligada no MVP. Mesmo ligada, publicar preço novo continua exigindo confirmação explícita do administrador e fica registrado no Audit Log.",
   },
+  PAYMENTS_ENABLED: {
+    label: "Compra de minutos (vitrine)",
+    description:
+      "Libera o botão de compra dos pacotes de minutos para os clientes. Sozinha, só permite cobrança no ambiente de testes.",
+  },
+  REAL_PAYMENTS_ENABLED: {
+    label: "Cobrança real (dinheiro de verdade)",
+    description:
+      "Autoriza cobrança em produção. Exige chave de produção da Stripe e webhook de produção configurados.",
+  },
+  REFERRALS_ENABLED: {
+    label: "Indicações",
+    description: "Libera o programa de indicações. Bônus continuam sujeitos às regras objetivas.",
+  },
+  JEV_REFERRAL_RISK_ENABLED: {
+    label: "Sinal de risco do Jev (indicações)",
+    description:
+      "Sinal auxiliar apenas. Nunca decide bônus, saldo ou bloqueio: no máximo encaminha o caso para revisão.",
+  },
 };
+
 
 
 function FeatureFlagsCard({ enabled }: { enabled: boolean }) {
@@ -524,7 +601,10 @@ function AdminPage() {
           </p>
         </div>
 
+        <StripeSettingsCard enabled={allowed} />
+
         <FeatureFlagsCard enabled={allowed} />
+
 
         <EfiSettingsCard enabled={allowed} />
 

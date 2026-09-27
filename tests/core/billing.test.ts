@@ -126,6 +126,8 @@ describe("BillingService — contratos dos provedores", () => {
 
   it("recarga em BRL habilita Pix e cartão e usa metadados canônicos", async () => {
     process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    delete process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
+
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response(JSON.stringify({ id: "cs_test_2", url: "https://checkout.stripe.com/pix" }), {
         status: 200,
@@ -161,6 +163,49 @@ describe("BillingService — contratos dos provedores", () => {
     expect(body.get("metadata[correlation_id]")).toBe("correlation-3");
     expect(body.get("line_items[0][price_data][recurring][interval]")).toBeNull();
   });
+
+  it("com configuração de métodos da Stripe, a conta é a autoridade dos métodos", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"] = "pmc_teste";
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "cs_test_pmc", url: "https://checkout.stripe.com/pmc" }), {
+        status: 200,
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    await stripeProvider.createCheckout({
+      merchantId: "merchant-5",
+      merchantName: "Pousada Bahia",
+      merchantEmail: null,
+      planCode: "PACK_100",
+      planName: "100 minutos",
+      planKind: "pass",
+      currency: "BRL",
+      amountCents: 3000,
+      externalPriceId: null,
+      correlationId: "correlation-5",
+      returnUrl: "https://example.com/app",
+      userId: "user-5",
+      orderId: "order-5",
+      billingCountry: "BR",
+    });
+
+    const body = new URLSearchParams(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.get("payment_method_configuration")).toBe("pmc_teste");
+    expect(body.get("payment_method_types[0]")).toBeNull();
+    delete process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
+  });
+
+  it("chave de testes mantém o ambiente de homologação", () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    expect(stripeProvider.environment?.()).toBe("homologation");
+    process.env["Stripe_Chave_secreta"] = "sk_live_example";
+    expect(stripeProvider.environment?.()).toBe("production");
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+  });
+
+
 
   it("não força Pix fora do Brasil", async () => {
     process.env["Stripe_Chave_secreta"] = "sk_test_example";

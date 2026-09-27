@@ -9,6 +9,23 @@ function secretKey(): string | undefined {
   return process.env["STRIPE_SECRET_KEY"] ?? process.env["Stripe_Chave_secreta"];
 }
 
+/**
+ * Configuração de métodos de pagamento definida no painel da Stripe.
+ * Quando existe, a própria Stripe decide os métodos elegíveis (Pix, cartão,
+ * carteiras) por país e moeda — sem lista fixa no código.
+ */
+function paymentMethodConfigurationId(): string | undefined {
+  const id = process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
+  return id && id.startsWith("pmc_") ? id : undefined;
+}
+
+/** Test Mode é reconhecido pelo prefixo da chave; nunca por configuração do cliente. */
+function stripeEnvironment(): "production" | "homologation" {
+  const key = secretKey() ?? "";
+  return /^(sk|rk)_test_/.test(key) ? "homologation" : "production";
+}
+
+
 async function stripeApi(path: string, body: URLSearchParams) {
   const key = secretKey();
   if (!key) throw new Error("stripe_not_configured");
@@ -49,6 +66,10 @@ export const stripeProvider: PaymentProvider = {
     return Boolean(secretKey());
   },
 
+  environment() {
+    return stripeEnvironment();
+  },
+
   async createCheckout(req: CheckoutRequest): Promise<CheckoutResult> {
     if (!secretKey()) {
       return {
@@ -66,13 +87,17 @@ export const stripeProvider: PaymentProvider = {
     params.set("success_url", `${req.returnUrl}?checkout=processing`);
     params.set("cancel_url", `${req.returnUrl}?checkout=cancelled`);
 
-    // Pix é método do Stripe, não arquitetura própria: só existe em compra
-    // pontual em BRL. Fora disso, o Checkout escolhe os métodos elegíveis da
-    // conta dinamicamente (sem forçar payment_method_types).
-    if (oneTime && currency === "brl") {
+    // Métodos de pagamento: quando existe configuração no painel da Stripe,
+    // ela é a autoridade (Pix, cartão e carteiras conforme país e moeda).
+    // Sem ela, mantém o comportamento anterior para compra pontual em BRL.
+    const pmc = paymentMethodConfigurationId();
+    if (pmc) {
+      params.set("payment_method_configuration", pmc);
+    } else if (oneTime && currency === "brl") {
       params.set("payment_method_types[0]", "card");
       params.set("payment_method_types[1]", "pix");
     }
+
 
     // Identidade financeira canônica: a carteira é da conta autenticada.
     // merchant_id é contexto, nunca a identidade do saldo.

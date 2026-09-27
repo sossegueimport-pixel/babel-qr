@@ -178,6 +178,36 @@ export const getEfiSettings = createServerFn({ method: "GET" })
     return getEfiConfigStatus();
   });
 
+/**
+ * Status operacional da Stripe. Nunca devolve chave, segredo ou fragmento:
+ * apenas CONFIGURED / NOT CONFIGURED, ambiente e dados públicos do webhook.
+ */
+export const getStripeSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { getStripeConfigStatus } = await import("./billing/providers/stripe-status.server");
+    const status = getStripeConfigStatus();
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { readFeatureFlags } = await import("./core/flags.server");
+    const flags = await readFeatureFlags(supabaseAdmin);
+
+    return {
+      ...status,
+      paymentsEnabled: flags.PAYMENTS_ENABLED,
+      realPaymentsEnabled: flags.REAL_PAYMENTS_ENABLED,
+      /** Cobrança só abre quando ambiente e travas combinam. */
+      ready:
+        status.apiKey === "CONFIGURED" &&
+        status.webhook === "CONFIGURED" &&
+        flags.PAYMENTS_ENABLED &&
+        (status.environment === "homologation" || flags.REAL_PAYMENTS_ENABLED),
+    };
+  });
+
+
+
 export const updateEfiSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
