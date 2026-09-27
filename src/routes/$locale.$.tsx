@@ -130,11 +130,61 @@ function ContentPage() {
             ))}
           </div>
 
+          {page.helpSituations && page.helpSituations.length > 0 && (
+            <div className="mt-12">
+              <h2 className="text-2xl font-bold">{t.helpTitle}</h2>
+              <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+                {page.helpSituations.map((item) => (
+                  <li key={item.text} className="card-soft flex gap-3 p-4">
+                    <span aria-hidden="true" className="text-xl">
+                      {item.icon}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {page.phrases && page.phrases.length > 0 && (
+            <div className="mt-12">
+              <h2 className="text-2xl font-bold">{t.phrasesTitle}</h2>
+              <div className="card-soft mt-5 overflow-x-auto p-1">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-muted-foreground">
+                      <th scope="col" className="p-3 font-semibold">
+                        English
+                      </th>
+                      <th scope="col" className="p-3 font-semibold">
+                        Português
+                      </th>
+                      <th scope="col" className="p-3 font-semibold">
+                        Español
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {page.phrases.map((p) => (
+                      <tr key={p.en} className="border-t border-border/60">
+                        <td className="p-3">{p.en}</td>
+                        <td className="p-3">{p.pt}</td>
+                        <td className="p-3">{p.es}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{t.phrasesFooter}</p>
+            </div>
+          )}
+
           <div className="mt-8 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
             <p>
               <strong className="text-foreground">{t.languagesLabel}:</strong>{" "}
               {entity.availableLanguage.join(", ")}
             </p>
+            {page.officialNote && <p className="mt-3">{page.officialNote}</p>}
           </div>
 
           {page.faq.length > 0 && (
