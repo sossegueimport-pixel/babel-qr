@@ -5,7 +5,7 @@
 import { absoluteUrl, allContentUrls } from "@/lib/content/registry";
 
 /** Data de referência de última alteração editorial (ISO curto). */
-export const CONTENT_LASTMOD = "2026-09-12";
+export const CONTENT_LASTMOD = "2026-09-27";
 
 export const STATIC_PATHS = [
   "/",

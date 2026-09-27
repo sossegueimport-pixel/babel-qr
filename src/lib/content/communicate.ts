@@ -285,9 +285,16 @@ const EN: HubContent = {
     { locale: "en", splat: "countries/brazil", label: "Travelling in Brazil" },
     { locale: "en", splat: "countries/brazil/rio-de-janeiro", label: "Rio de Janeiro" },
     { locale: "en", splat: "countries/brazil/foz-do-iguacu", label: "Foz do Iguaçu" },
-    { locale: "en", splat: "situations/restaurant", label: "At a restaurant" },
-    { locale: "en", splat: "situations/hotel", label: "At a hotel" },
-    { locale: "en", splat: "situations/airport", label: "At an airport" },
+    { locale: "en", splat: "situations/restaurant-with-foreign-customer", label: "At a restaurant" },
+    { locale: "en", splat: "situations/hotel-with-foreign-guest", label: "At a hotel" },
+    { locale: "en", splat: "situations/airport-tourist-assistance", label: "At an airport" },
+    {
+      locale: "en",
+      splat: "situations/land-borders-customs-immigration",
+      label: "At a land border",
+    },
+    { locale: "en", splat: "situations/ports-ferries-cruise-terminals", label: "At a port or ferry" },
+    { locale: "en", splat: "situations/tourist-police-public-assistance", label: "Tourist police" },
   ],
 };
 

@@ -4,6 +4,7 @@ import { SITE_LOCALES, useI18n } from "@/lib/i18n";
 import { NICHES } from "@/lib/niches";
 import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
+import { BetaBalloon } from "@/components/site/BetaBalloon";
 import { useSessionHome } from "@/lib/core/navigation";
 
 function LocaleSwitch() {
