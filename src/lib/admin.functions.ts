@@ -186,34 +186,26 @@ export const getStripeSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
-    const secret = process.env["STRIPE_SECRET_KEY"] ?? process.env["Stripe_Chave_secreta"] ?? "";
-    const webhookSecret = process.env["STRIPE_WEBHOOK_SECRET"] ?? "";
-    const pmc = process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"] ?? "";
-    const appUrl = process.env["APP_PUBLIC_URL"] ?? "https://touristtalk.com.br";
-    const environment = /^(sk|rk)_test_/.test(secret) ? "homologation" : "production";
+    const { getStripeConfigStatus } = await import("./billing/providers/stripe-status.server");
+    const status = getStripeConfigStatus();
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { readFeatureFlags } = await import("./core/flags.server");
     const flags = await readFeatureFlags(supabaseAdmin);
 
     return {
-      apiKey: secret ? "CONFIGURED" : "NOT CONFIGURED",
-      webhook: webhookSecret ? "CONFIGURED" : "NOT CONFIGURED",
-      paymentMethods: pmc.startsWith("pmc_") ? "CONFIGURED" : "NOT CONFIGURED",
-      paymentMethodConfigurationId: pmc.startsWith("pmc_") ? pmc : null,
-      environment,
-      webhookUrl: `${appUrl}/api/public/webhooks/stripe`,
-      events: ["checkout.session.completed", "checkout.session.async_payment_succeeded"],
+      ...status,
       paymentsEnabled: flags.PAYMENTS_ENABLED,
       realPaymentsEnabled: flags.REAL_PAYMENTS_ENABLED,
       /** Cobrança só abre quando ambiente e travas combinam. */
       ready:
-        Boolean(secret) &&
-        Boolean(webhookSecret) &&
+        status.apiKey === "CONFIGURED" &&
+        status.webhook === "CONFIGURED" &&
         flags.PAYMENTS_ENABLED &&
-        (environment === "homologation" || flags.REAL_PAYMENTS_ENABLED),
+        (status.environment === "homologation" || flags.REAL_PAYMENTS_ENABLED),
     };
   });
+
 
 
 export const updateEfiSettings = createServerFn({ method: "POST" })
