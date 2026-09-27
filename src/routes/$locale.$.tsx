@@ -260,6 +260,9 @@ const COPY: Record<
     exploreTitle: string;
     languagesLabel: string;
     otherLanguages: string;
+    helpTitle: string;
+    phrasesTitle: string;
+    phrasesFooter: string;
   }
 > = {
   "pt-br": {
@@ -269,6 +272,9 @@ const COPY: Record<
     exploreTitle: "Explore também",
     languagesLabel: "Idiomas disponíveis",
     otherLanguages: "Esta página em outros idiomas",
+    helpTitle: "Onde o TouristTalk ajuda",
+    phrasesTitle: "Frases úteis",
+    phrasesFooter: "Precisa de mais do que uma frase pronta? Fale naturalmente com o TouristTalk.",
   },
   en: {
     ctaBusiness: "Create my QR code",
@@ -277,6 +283,9 @@ const COPY: Record<
     exploreTitle: "Explore further",
     languagesLabel: "Available languages",
     otherLanguages: "This page in other languages",
+    helpTitle: "Where TouristTalk helps",
+    phrasesTitle: "Useful phrases",
+    phrasesFooter: "Need more than a fixed phrase? Just speak naturally with TouristTalk.",
   },
   es: {
     ctaBusiness: "Crear mi código QR",
@@ -285,5 +294,8 @@ const COPY: Record<
     exploreTitle: "Explora también",
     languagesLabel: "Idiomas disponibles",
     otherLanguages: "Esta página en otros idiomas",
+    helpTitle: "Dónde ayuda TouristTalk",
+    phrasesTitle: "Frases útiles",
+    phrasesFooter: "¿Necesitas más que una frase hecha? Habla con naturalidad con TouristTalk.",
   },
 };
