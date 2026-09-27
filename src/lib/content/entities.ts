@@ -1093,4 +1093,427 @@ export const CONTENT_ENTITIES: ContentEntity[] = [
       },
     },
   },
+
+  {
+    id: "situacao-fronteira",
+    kind: "situation",
+    parentId: "brasil",
+    audience: "both",
+    geo: { countryCode: "BR", countryName: "Brasil" },
+    touristType: ["Turista internacional", "Viajante rodoviário", "Viajante de fronteira"],
+    availableLanguage: ["pt-BR", "en", "es", "fr", "de", "it", "ja"],
+    content: {
+      "pt-br": {
+        path: "situacoes/fronteiras-aduanas-imigracao",
+        breadcrumb: "Fronteiras e aduanas",
+        name: "Fronteiras secas, aduanas e imigração",
+        h1: "Atendimento a estrangeiros em fronteiras secas, aduanas e imigração",
+        metaTitle: "Fronteira seca e aduana: atender turista estrangeiro — TouristTalk",
+        metaDescription:
+          "Foz do Iguaçu, Uruguaiana, Corumbá, Pacaraima e Ponta Porã: como orientar viajantes estrangeiros na imigração e na aduana sem entregar o celular.",
+        summary:
+          "Na fronteira, o entendimento precisa ser exato: documento, prazo de permanência, bagagem e bens declarados não admitem improviso de idioma.",
+        sections: [
+          {
+            heading: "Onde a barreira aparece na fronteira",
+            body: "Conferência de documento e visto, prazo de permanência, declaração de bens, limite de compras, veículo estrangeiro, seguro obrigatório e orientação sobre o posto seguinte. São conversas curtas, em fila, e com consequência legal quando mal compreendidas.",
+          },
+          {
+            heading: "Por que o celular não pode trocar de mão",
+            body: "Em posto de fronteira, o atendente ou agente não entrega o próprio aparelho a um desconhecido, e o viajante também não quer entregar o dele. Com o QR Code, cada um fala no próprio celular: o visitante escaneia, escolhe o idioma e conversa, sem contato físico com o aparelho do outro.",
+          },
+          {
+            heading: "Como funciona no guichê",
+            body: "O QR Code fica exposto no guichê, no totem ou no crachá do atendente. Cada viajante atendido gera uma conversa separada, então a fila não se mistura, e o mesmo ponto pode atender vários idiomas ao longo do turno.",
+          },
+          {
+            heading: "Para quem serve",
+            body: "Postos de imigração e aduana, despachantes, câmbio, seguradoras, transportadoras rodoviárias internacionais, lojas free shop e pontos de informação turística na faixa de fronteira.",
+          },
+        ],
+        faq: [
+          {
+            q: "Não falo português. Como me explico na fronteira brasileira?",
+            a: "Procure o QR Code TouristTalk no guichê, escaneie com a câmera, escolha seu idioma e fale. O atendente ouve em português e a resposta volta traduzida para você.",
+          },
+          {
+            q: "O viajante precisa instalar aplicativo?",
+            a: "Não. Funciona no navegador do próprio celular, sem download e sem cadastro do visitante.",
+          },
+          {
+            q: "Funciona com sinal de internet fraco?",
+            a: "O atendimento é feito por áudio pela internet. Em pontos com sinal instável, recomenda-se posicionar o ponto de atendimento onde haja Wi-Fi do próprio estabelecimento.",
+          },
+        ],
+      },
+      en: {
+        path: "situations/land-borders-customs-immigration",
+        breadcrumb: "Borders and customs",
+        name: "Land borders, customs and immigration",
+        h1: "Serving foreign travellers at land borders, customs and immigration",
+        metaTitle: "Land border and customs: serving foreign travellers — TouristTalk",
+        metaDescription:
+          "Crossings such as Foz do Iguaçu, Uruguaiana and Corumbá: how to guide foreign travellers through immigration and customs without handing over a phone.",
+        summary:
+          "At a border, understanding has to be exact: documents, length of stay, luggage and declared goods leave no room for language guesswork.",
+        sections: [
+          {
+            heading: "Where the barrier shows up at a border",
+            body: "Document and visa checks, length of stay, declaring goods, purchase limits, foreign-plated vehicles, mandatory insurance and directions to the next post. Short, queued exchanges with legal consequences when misunderstood.",
+          },
+          {
+            heading: "Why phones can't change hands",
+            body: "At a border post neither the officer nor the traveller wants to hand over their own device. With a QR code each person speaks into their own phone: the visitor scans, picks a language and talks — no physical contact with anyone else's device.",
+          },
+          {
+            heading: "How it works at the counter",
+            body: "The QR code sits on the counter, on a stand or on the attendant's badge. Every traveller served opens a separate conversation, so the queue never mixes and one point can cover many languages in a single shift.",
+          },
+          {
+            heading: "Who it is for",
+            body: "Immigration and customs posts, brokers, currency exchange, insurers, international coach operators, duty-free shops and tourist information points in the border area.",
+          },
+        ],
+        faq: [
+          {
+            q: "I don't speak the local language. How do I explain myself at the border?",
+            a: "Look for the TouristTalk QR code at the counter, scan it with your camera, choose your language and speak. The attendant hears the local language and the reply comes back translated.",
+          },
+          {
+            q: "Does the traveller need to install an app?",
+            a: "No. It runs in the phone browser, with no download and no sign-up for the visitor.",
+          },
+          {
+            q: "Does it work with a weak signal?",
+            a: "The service runs on audio over the internet. Where the mobile signal is unstable, place the service point within reach of the site's own Wi-Fi.",
+          },
+        ],
+      },
+      es: {
+        path: "situaciones/fronteras-terrestres-aduanas-inmigracion",
+        breadcrumb: "Fronteras y aduanas",
+        name: "Fronteras secas, aduanas e inmigración",
+        h1: "Atención a extranjeros en fronteras secas, aduanas e inmigración",
+        metaTitle: "Frontera seca y aduana: atender al turista extranjero — TouristTalk",
+        metaDescription:
+          "Pasos como Foz de Iguazú, Uruguaiana y Corumbá: cómo orientar a viajeros extranjeros en migraciones y aduana sin entregar el celular.",
+        summary:
+          "En la frontera el entendimiento debe ser exacto: documento, plazo de permanencia, equipaje y bienes declarados no admiten improvisación de idioma.",
+        sections: [
+          {
+            heading: "Dónde aparece la barrera en la frontera",
+            body: "Control de documento y visa, plazo de permanencia, declaración de bienes, límite de compras, vehículo extranjero, seguro obligatorio y orientación sobre el próximo puesto. Conversaciones cortas, en fila y con consecuencia legal si se entienden mal.",
+          },
+          {
+            heading: "Por qué el celular no cambia de mano",
+            body: "En un puesto fronterizo ni el agente ni el viajero quieren entregar su propio aparato. Con el código QR cada uno habla en su celular: el visitante escanea, elige su idioma y conversa, sin contacto físico con el equipo del otro.",
+          },
+          {
+            heading: "Cómo funciona en la ventanilla",
+            body: "El código QR queda expuesto en la ventanilla, en un tótem o en la credencial del atendente. Cada viajero atendido abre una conversación separada, así la fila no se mezcla y el mismo punto cubre varios idiomas por turno.",
+          },
+          {
+            heading: "Para quién sirve",
+            body: "Puestos de migraciones y aduana, despachantes, cambio de moneda, aseguradoras, transporte internacional de pasajeros, free shops y puntos de información turística en la zona fronteriza.",
+          },
+        ],
+        faq: [
+          {
+            q: "No hablo portugués. ¿Cómo me explico en la frontera brasileña?",
+            a: "Busca el código QR de TouristTalk en la ventanilla, escanéalo con la cámara, elige tu idioma y habla. El atendente escucha en portugués y la respuesta vuelve traducida.",
+          },
+          {
+            q: "¿El viajero debe instalar una aplicación?",
+            a: "No. Funciona en el navegador del propio celular, sin descarga y sin registro del visitante.",
+          },
+          {
+            q: "¿Funciona con señal débil?",
+            a: "La atención usa audio por internet. Donde la señal sea inestable, conviene ubicar el punto de atención al alcance del Wi-Fi del propio lugar.",
+          },
+        ],
+      },
+    },
+  },
+
+  {
+    id: "situacao-porto-balsa",
+    kind: "situation",
+    parentId: "brasil",
+    audience: "both",
+    geo: { countryCode: "BR", countryName: "Brasil" },
+    touristType: ["Turista internacional", "Passageiro de cruzeiro", "Passageiro de balsa"],
+    availableLanguage: ["pt-BR", "en", "es", "fr", "de", "it", "ja"],
+    content: {
+      "pt-br": {
+        path: "situacoes/portos-balsas-cruzeiros",
+        breadcrumb: "Portos, balsas e cruzeiros",
+        name: "Portos, balsas, ferry boats e terminais de cruzeiro",
+        h1: "Atendimento a passageiros estrangeiros em portos, balsas e cruzeiros",
+        metaTitle: "Porto, balsa e cruzeiro: atender passageiro estrangeiro — TouristTalk",
+        metaDescription:
+          "Terminal de cruzeiro, ferry boat e travessia de balsa: como orientar centenas de passageiros estrangeiros em pouco tempo, sem equipe bilíngue.",
+        summary:
+          "Navio atracado é pico de demanda: milhares de visitantes desembarcam juntos, com poucas horas em terra e muitas perguntas ao mesmo tempo.",
+        sections: [
+          {
+            heading: "O pico do desembarque",
+            body: "Horário de retorno ao navio, bilhete da travessia, embarque de veículo, bagagem, transporte autorizado, passeio de meio período e ponto de encontro. Tudo concentrado na mesma janela de tempo.",
+          },
+          {
+            heading: "Como o terminal responde",
+            body: "O QR Code fica no guichê de bilheteria, na rampa de embarque, no totem do terminal e no crachá do orientador de fila. O passageiro escaneia, fala no idioma dele e ouve a resposta traduzida na hora.",
+          },
+          {
+            heading: "Volume sem confusão",
+            body: "Vários passageiros podem estar conectados ao mesmo ponto ao mesmo tempo; cada atendimento é uma conversa própria, encaminhada a um atendente disponível da equipe.",
+          },
+          {
+            heading: "Para quem serve",
+            body: "Terminais de cruzeiro, empresas de ferry boat e travessia de balsa, marinas, receptivos portuários, guias credenciados e comércio da área do cais.",
+          },
+        ],
+        faq: [
+          {
+            q: "Sou passageiro de cruzeiro e não falo português. Como pergunto o horário de retorno?",
+            a: "Escaneie o QR Code TouristTalk no terminal, escolha seu idioma e pergunte falando. A resposta do atendente chega traduzida no seu celular.",
+          },
+          {
+            q: "Dá para usar na fila de embarque da balsa?",
+            a: "Sim. O QR Code pode ficar em totem, placa ou crachá, e cada passageiro abre a própria conversa.",
+          },
+          {
+            q: "Vários passageiros ao mesmo tempo atrapalham?",
+            a: "Não. Cada atendimento é separado e direcionado a um atendente disponível.",
+          },
+        ],
+      },
+      en: {
+        path: "situations/ports-ferries-cruise-terminals",
+        breadcrumb: "Ports, ferries and cruises",
+        name: "Ports, ferries and cruise terminals",
+        h1: "Serving foreign passengers at ports, ferries and cruise terminals",
+        metaTitle: "Port, ferry and cruise: serving foreign passengers — TouristTalk",
+        metaDescription:
+          "Cruise terminals, ferry crossings and boarding ramps: how to guide hundreds of foreign passengers in a short window without a bilingual team.",
+        summary:
+          "A docked ship is a demand spike: thousands of visitors come ashore at once, with a few hours in town and many questions at the same time.",
+        sections: [
+          {
+            heading: "The disembarkation peak",
+            body: "All-aboard time, crossing tickets, vehicle boarding, luggage, authorised transport, half-day tours and meeting points — all crammed into the same window.",
+          },
+          {
+            heading: "How the terminal answers",
+            body: "The QR code sits at the ticket desk, on the boarding ramp, on the terminal stand and on the queue marshal's badge. The passenger scans, speaks their language and hears the reply translated at once.",
+          },
+          {
+            heading: "Volume without confusion",
+            body: "Many passengers can be connected to the same point simultaneously; each case is its own conversation, routed to an available attendant.",
+          },
+          {
+            heading: "Who it is for",
+            body: "Cruise terminals, ferry operators, marinas, port-side tour operators, licensed guides and shops around the quay.",
+          },
+        ],
+        faq: [
+          {
+            q: "I'm a cruise passenger and don't speak the local language. How do I ask about all-aboard time?",
+            a: "Scan the TouristTalk QR code in the terminal, pick your language and just ask. The attendant's answer arrives translated on your phone.",
+          },
+          {
+            q: "Can it be used in the ferry boarding queue?",
+            a: "Yes. The QR code can live on a stand, a sign or a badge, and each passenger opens their own conversation.",
+          },
+          {
+            q: "Do several passengers at once cause problems?",
+            a: "No. Each case is separate and routed to an available attendant.",
+          },
+        ],
+      },
+      es: {
+        path: "situaciones/puertos-balsas-cruceros",
+        breadcrumb: "Puertos, balsas y cruceros",
+        name: "Puertos, balsas, ferris y terminales de crucero",
+        h1: "Atención a pasajeros extranjeros en puertos, balsas y cruceros",
+        metaTitle: "Puerto, balsa y crucero: atender al pasajero extranjero — TouristTalk",
+        metaDescription:
+          "Terminales de crucero, ferris y travesías en balsa: cómo orientar a cientos de pasajeros extranjeros en poco tiempo y sin equipo bilingüe.",
+        summary:
+          "Un buque atracado es un pico de demanda: miles de visitantes desembarcan juntos, con pocas horas en tierra y muchas preguntas a la vez.",
+        sections: [
+          {
+            heading: "El pico del desembarque",
+            body: "Horario de regreso al buque, boleto de la travesía, embarque de vehículos, equipaje, transporte autorizado, paseo de medio día y punto de encuentro. Todo en la misma franja horaria.",
+          },
+          {
+            heading: "Cómo responde la terminal",
+            body: "El código QR está en la boletería, en la rampa de embarque, en el tótem de la terminal y en la credencial del orientador de fila. El pasajero escanea, habla en su idioma y escucha la respuesta traducida al instante.",
+          },
+          {
+            heading: "Volumen sin confusión",
+            body: "Varios pasajeros pueden conectarse al mismo punto a la vez; cada atención es una conversación propia dirigida a un atendente disponible.",
+          },
+          {
+            heading: "Para quién sirve",
+            body: "Terminales de crucero, empresas de ferry y balsa, marinas, receptivos portuarios, guías habilitados y comercios del área del muelle.",
+          },
+        ],
+        faq: [
+          {
+            q: "Soy pasajero de crucero y no hablo portugués. ¿Cómo pregunto el horario de regreso?",
+            a: "Escanea el código QR de TouristTalk en la terminal, elige tu idioma y pregunta hablando. La respuesta llega traducida a tu celular.",
+          },
+          {
+            q: "¿Se puede usar en la fila de embarque de la balsa?",
+            a: "Sí. El código QR puede estar en un tótem, un cartel o una credencial, y cada pasajero abre su propia conversación.",
+          },
+          {
+            q: "¿Molesta que haya varios pasajeros a la vez?",
+            a: "No. Cada atención es separada y se dirige a un atendente disponible.",
+          },
+        ],
+      },
+    },
+  },
+
+  {
+    id: "situacao-policia-turistica",
+    kind: "situation",
+    parentId: "brasil",
+    audience: "both",
+    geo: { countryCode: "BR", countryName: "Brasil" },
+    touristType: ["Turista internacional", "Visitante em situação de emergência"],
+    availableLanguage: ["pt-BR", "en", "es", "fr", "de", "it", "ja"],
+    content: {
+      "pt-br": {
+        path: "situacoes/policia-turistica-atendimento-ao-estrangeiro",
+        breadcrumb: "Polícia turística",
+        name: "Polícia turística e atendimento público ao estrangeiro",
+        h1: "Polícia turística: atender o visitante estrangeiro em ocorrência e emergência",
+        metaTitle: "Polícia turística: atender estrangeiro em ocorrência — TouristTalk",
+        metaDescription:
+          "Perda de documento, furto, acidente e orientação de segurança: como delegacias, guarda municipal e postos de apoio atendem turistas que não falam português.",
+        summary:
+          "Em ocorrência com turista estrangeiro, cada minuto de mal-entendido custa. O registro precisa ser fiel ao que a pessoa realmente disse.",
+        sections: [
+          {
+            heading: "Situações mais comuns",
+            body: "Perda ou furto de passaporte, roubo de bagagem, extravio de criança em área turística, acidente de trânsito, orientação de segurança na praia e encaminhamento ao consulado.",
+          },
+          {
+            heading: "Atendimento sem trocar de aparelho",
+            body: "O agente não entrega o próprio celular ao cidadão, e o visitante em situação de estresse também não quer entregar o dele. Com o QR Code, cada um fala no próprio aparelho e ouve a tradução, mantendo a distância e o procedimento.",
+          },
+          {
+            heading: "Registro fiel da ocorrência",
+            body: "Falar é mais rápido e mais preciso do que digitar em um tradutor. O relato é feito por voz no idioma do visitante e chega traduzido ao atendente, reduzindo o risco de registro impreciso.",
+          },
+          {
+            heading: "Para quem serve",
+            body: "Delegacias de atendimento ao turista, guarda municipal, postos de apoio em praia e centro histórico, defesa civil, bombeiros e centrais de informação pública.",
+          },
+        ],
+        faq: [
+          {
+            q: "Perdi meu passaporte e não falo português. Como registro a ocorrência?",
+            a: "No posto de atendimento, escaneie o QR Code TouristTalk, escolha seu idioma e relate falando. O agente ouve em português e responde no idioma dele, que volta traduzido.",
+          },
+          {
+            q: "Substitui intérprete oficial?",
+            a: "Não. É uma ferramenta de comunicação imediata no atendimento presencial; atos que exijam intérprete juramentado continuam seguindo a norma aplicável.",
+          },
+          {
+            q: "O visitante precisa se cadastrar?",
+            a: "Não. Ele escaneia e conversa, sem instalar aplicativo e sem cadastro.",
+          },
+        ],
+      },
+      en: {
+        path: "situations/tourist-police-public-assistance",
+        breadcrumb: "Tourist police",
+        name: "Tourist police and public assistance for foreigners",
+        h1: "Tourist police: assisting foreign visitors in incidents and emergencies",
+        metaTitle: "Tourist police: assisting foreign visitors — TouristTalk",
+        metaDescription:
+          "Lost documents, theft, accidents and safety guidance: how police stations, city guards and support posts serve tourists who don't speak the local language.",
+        summary:
+          "In an incident involving a foreign tourist, every minute of misunderstanding costs. The report must reflect what the person actually said.",
+        sections: [
+          {
+            heading: "The most common situations",
+            body: "Lost or stolen passports, stolen luggage, a child separated in a tourist area, road accidents, beach safety guidance and referral to a consulate.",
+          },
+          {
+            heading: "Assistance without swapping devices",
+            body: "An officer does not hand their phone to a member of the public, and a distressed visitor does not want to hand over theirs. With a QR code each person speaks into their own device and hears the translation, keeping distance and procedure intact.",
+          },
+          {
+            heading: "A faithful record",
+            body: "Speaking is faster and more precise than typing into a translator. The account is given by voice in the visitor's language and reaches the officer translated, reducing the risk of an inaccurate record.",
+          },
+          {
+            heading: "Who it is for",
+            body: "Tourist police stations, city guards, beach and old-town support posts, civil defence, fire services and public information desks.",
+          },
+        ],
+        faq: [
+          {
+            q: "I lost my passport and don't speak the local language. How do I file a report?",
+            a: "At the support post, scan the TouristTalk QR code, choose your language and describe what happened by speaking. The officer hears it in the local language and replies translated.",
+          },
+          {
+            q: "Does it replace an official interpreter?",
+            a: "No. It is a tool for immediate face-to-face communication; acts that legally require a sworn interpreter still follow the applicable rules.",
+          },
+          {
+            q: "Does the visitor need to register?",
+            a: "No. They scan and talk, with no app install and no sign-up.",
+          },
+        ],
+      },
+      es: {
+        path: "situaciones/policia-turistica-atencion-al-extranjero",
+        breadcrumb: "Policía turística",
+        name: "Policía turística y atención pública al extranjero",
+        h1: "Policía turística: atender al visitante extranjero en incidentes y emergencias",
+        metaTitle: "Policía turística: atender al extranjero en un incidente — TouristTalk",
+        metaDescription:
+          "Pérdida de documentos, robo, accidentes y orientación de seguridad: cómo comisarías, guardia municipal y puestos de apoyo atienden a turistas extranjeros.",
+        summary:
+          "En un incidente con un turista extranjero, cada minuto de malentendido cuesta. El registro debe reflejar lo que la persona realmente dijo.",
+        sections: [
+          {
+            heading: "Situaciones más comunes",
+            body: "Pérdida o robo de pasaporte, robo de equipaje, niño extraviado en zona turística, accidente de tránsito, orientación de seguridad en la playa y derivación al consulado.",
+          },
+          {
+            heading: "Atención sin cambiar de aparato",
+            body: "El agente no entrega su celular al ciudadano, y el visitante bajo estrés tampoco quiere entregar el suyo. Con el código QR cada uno habla en su equipo y escucha la traducción, manteniendo distancia y procedimiento.",
+          },
+          {
+            heading: "Registro fiel del hecho",
+            body: "Hablar es más rápido y más preciso que escribir en un traductor. El relato se hace por voz en el idioma del visitante y llega traducido al atendente, reduciendo el riesgo de un registro impreciso.",
+          },
+          {
+            heading: "Para quién sirve",
+            body: "Comisarías de atención al turista, guardia municipal, puestos de apoyo en playas y centro histórico, defensa civil, bomberos y centrales de información pública.",
+          },
+        ],
+        faq: [
+          {
+            q: "Perdí mi pasaporte y no hablo portugués. ¿Cómo hago la denuncia?",
+            a: "En el puesto de atención, escanea el código QR de TouristTalk, elige tu idioma y relata hablando. El agente escucha en portugués y responde traducido.",
+          },
+          {
+            q: "¿Reemplaza a un intérprete oficial?",
+            a: "No. Es una herramienta de comunicación inmediata en la atención presencial; los actos que exigen intérprete jurado siguen la norma aplicable.",
+          },
+          {
+            q: "¿El visitante debe registrarse?",
+            a: "No. Escanea y conversa, sin instalar aplicación y sin registro.",
+          },
+        ],
+      },
+    },
+  },
 ];
