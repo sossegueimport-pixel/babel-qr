@@ -82,6 +82,7 @@ const pt: Dict = {
   "banner.beta.message":
     "Ainda estamos em testes. Encontrou algo ou tem dúvidas? Envie um e-mail para",
   "banner.beta.cta": "contato@pagcar.com.br",
+  "banner.beta.close": "Fechar aviso",
 
   "page.about.title": "Sobre o TouristTalk",
   "page.about.body":
