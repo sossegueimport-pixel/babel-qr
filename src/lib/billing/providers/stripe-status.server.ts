@@ -13,7 +13,11 @@ export interface StripeConfigStatus {
 }
 
 export function getStripeConfigStatus(): StripeConfigStatus {
-  const secret = process.env["STRIPE_SECRET_KEY"] ?? process.env["Stripe_Chave_secreta"] ?? "";
+  const secret =
+    process.env["STRIPE_SECRET_KEY"] ??
+    process.env["STRIPE_TEST_API_KEY"] ??
+    process.env["Stripe_Chave_secreta"] ??
+    "";
   const webhookSecret = process.env["STRIPE_WEBHOOK_SECRET"] ?? "";
   const pmc = process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"] ?? "";
   const appUrl = process.env["APP_PUBLIC_URL"] ?? "https://touristtalk.com.br";
