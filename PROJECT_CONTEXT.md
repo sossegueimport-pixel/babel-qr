@@ -1,0 +1,88 @@
+# PROJECT_CONTEXT — TouristTalk
+
+Ponto de entrada para qualquer pessoa ou agente que retome o trabalho.
+Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
+**[NV]** não verificado (declarado em conversa/docs, sem prova técnica) ·
+**[P]** plano futuro. Última verificação: 2026-10-13.
+
+## 1. Identidade
+- Plataforma de comunicação/tradução de voz em tempo real para turismo, acessada por QR Code. Domínio: touristtalk.com.br. Contato público: contato@pagcar.com.br. [V]
+- Usuários: turista (sem login para entrar por QR) e comerciante/atendente (conta com modos Turista/Comerciante, equipe, pontos de atendimento). Admin da plataforma controla flags, preços e custos. [V]
+- Tradução **exclusivamente** Azure Speech (Live Interpreter). Proibido OpenAI/GPT/Azure OpenAI. Credenciais nunca no navegador. [V: SDK `microsoft-cognitiveservices-speech-sdk`, token emitido no servidor]
+- Idiomas iniciais: pt-BR, en-US, es-ES. [V]
+
+## 2. Estado atual (resumo)
+| Área | Estado |
+|---|---|
+| Build / tipos | `bunx tsgo --noEmit` limpo [V 2026-10-13] |
+| Testes | 251 passando, 0 falhas, 29 arquivos [V 2026-10-13] |
+| Site público multilíngue + SEO (66 URLs no sitemap, hub de eventos, páginas de atendimento) | Implementado [V código]; publicação do hub de eventos [NV] |
+| Compra de pacotes de minutos (Stripe Checkout, Pix + cartão) | Implementado, flags ligadas, **chaves em modo teste** [NV: valores das flags no banco] |
+| Efí Pix | Preservada e **desativada** (`EFI_ROUTING_ENABLED=false`) [V] |
+| Conversação bilateral | Máquina de estados e servidor autoritativo implementados [V]; aceite com dois navegadores reais **pendente** [NV] |
+| Offline | Arquitetura e licença implementadas [V]; uso real em campo [NV] |
+| GTM GTM-P8LK6DLJ | Instalado em `__root.tsx` [V] |
+
+Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: seção 11.
+
+## 3. Arquitetura
+- TanStack Start v1 (React 19, SSR, Vite 7) em edge worker; Tailwind v4 via `src/styles.css`; shadcn/Radix; TanStack Query; Zod. [V]
+- Backend: Lovable Cloud (Postgres + Auth + Realtime). Lógica interna via `createServerFn`; webhooks em `src/routes/api/public/*`. [V]
+- Gateway Efí mTLS separado em `gateway/` (Cloud Run, HMAC anti-replay). [V código; deploy NV]
+- Cadeia de autorização: AUTHENTICATED → ROLE/MODE → ACCOUNT/CONTEXT → ENTITLEMENT → CAPABILITY → FEATURE FLAG → RESOURCE. Servidor é a fonte de verdade.
+- Documentos de arquitetura completos (não duplicar aqui): [docs/ARQUITETURA-CORE.md](docs/ARQUITETURA-CORE.md), [docs/ARQUITETURA-OFFLINE.md](docs/ARQUITETURA-OFFLINE.md).
+
+## 4. Mapa do código
+| Caminho | Papel |
+|---|---|
+| `src/lib/core/` | CORE único: authorization, rbac, capabilities, entitlement, flags, credits (wallet/ledger), packages/pricing, trial/policy, conversation (machine, state, utterances, presence), communication (Azure + local), translation, offline, referrals, decisions/jev, audit |
+| `src/lib/billing/` | provider-resolver (único ponto de decisão), providers stripe/efi, webhooks, payment-mode/status |
+| `src/lib/*.functions.ts` | Server functions expostas ao cliente (sessions, billing, admin, team, qrcodes, conversation, azure, offline…) |
+| `src/lib/content/` | Conteúdo público i18n (registry, communicate, events, entities) |
+| `src/lib/seo/` | URLs canônicas, IndexNow, llms.txt |
+| `src/routes/` | Público (`index`, `pricing`, nichos, `$locale.$`, `q.$code`, `t.$slug`, `demo.*`, `convite.*`), autenticado (`_authenticated/`: inicio, painel, atendimento, admin, `app`), API (`api/public/webhooks/{stripe,efi}`, `indexnow`), `sitemap.xml`, `llms.txt` |
+| `src/components/` | TranslationSession, QR, equipe, admin/PricingAdminCard, site/* |
+| `gateway/` | Proxy Efí mTLS (Dockerfile, cloudbuild) |
+| `tests/` | Vitest/bun test (core + security) |
+| `supabase/migrations/` | 36 migrações (somente adicionar, nunca reescrever) |
+
+## 5. Banco de dados → [docs/DATABASE.md](docs/DATABASE.md)
+## 6. Integrações → [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
+
+## 7. Regras de negócio inegociáveis
+1. Anti-hidra: reutilizar/estender o CORE; nada específico de segmento se puder ser genérico (ver `AGENTS.md`).
+2. Venda só pré-paga (recarga de minutos): sem assinatura, renovação ou reset mensal.
+3. Somente pagamento confirmado (PAID, via webhook) gera crédito; idempotente. Cliente nunca define preço, paid, saldo, crédito, reward, role, owner ou merchant.
+4. Consumo de minutos só a partir de ACTIVE, server-side, idempotente.
+5. Saldo não é permissão; CreditWallet/credit_grants é a única fonte de saldo.
+6. Preço: escada R$0,30→0,27→0,24→0,21/min, editável pelo admin; recomendação calculada só em `pricing.ts`; publicar exige confirmação do admin. Pacotes BR atuais [NV no banco]: 100 min R$30, 300 R$81, 500 R$120, 1000 R$210.
+7. 2 minutos grátis decididos só em `trial/policy.ts`; Jev/IA nunca é autoridade (no máximo envia para revisão).
+8. Sem duas pontas online e disponíveis não existe ligação.
+9. Proibida API de Cobranças Efí `/v1/charge`.
+10. Não publicar, não ativar produção de pagamentos sem autorização explícita do responsável.
+
+## 8. Decisões técnicas → [docs/DECISIONS.md](docs/DECISIONS.md)
+## 9. Pendências e prioridades → [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) (fila detalhada histórica em `roadmap.md`)
+## 10. Testes → [docs/TESTING.md](docs/TESTING.md)
+
+## 11. Riscos conhecidos
+- **Pagamentos**: flags de pagamento ligadas com chaves de teste; ao trocar para live, validar webhook secret e Payment Method Configuration live antes de vender. [NV estado das flags]
+- **Fallback de chave Stripe**: `STRIPE_SECRET_KEY ?? STRIPE_TEST_API_KEY ?? chave antiga` — risco de operar em modo errado sem perceber; conferir status no admin. [V código]
+- **Conversação**: jornada bilateral completa ainda não aceita em dois aparelhos reais; reconexão/TRAVAS 1–6 em aberto (`roadmap.md`).
+- **Offline**: depende de licença assinada; sem validação de campo.
+- **SEO**: tráfego orgânico praticamente zero; Search Console não configurado [NV].
+- **Regressão**: `src/routeTree.gen.ts` e `src/integrations/supabase/*` são gerados — nunca editar.
+
+## 12. Histórico de alterações (sucinto)
+- 2026-10-13: criada esta referência e docs modulares (sem alteração de código).
+- 2026-10-12: pesquisa de marketing em `/mnt/documents/marketing/`; correção de tipo do ErrorComponent.
+- 2026-10: GTM instalado; hub de eventos (12 páginas) e páginas de atendimento turístico (9); Stripe MVP + motor econômico + trial.
+- 2026-09: consolidação da raiz, fases de conversação 03A/04, Efí gateway mTLS (planos em `.lovable/plan/`).
+
+---
+
+## Procedimento de manutenção (obrigatório a cada tarefa)
+**Antes:** ler este arquivo + doc do módulo afetado; conferir o código real antes de confiar na doc; definir escopo e critério de aceite.
+**Durante:** registrar decisões em `docs/DECISIONS.md`; se a doc divergir do código, o código vence — corrigir a doc com evidência.
+**Depois:** (1) atualizar seção 2 e docs afetados; (2) acrescentar linha no Histórico (data, o quê, por quê, arquivos); (3) atualizar `docs/NEXT_STEPS.md`; (4) registrar testes rodados e resultados reais em `docs/TESTING.md`; (5) marcar o que ficou [NV].
+**Qualidade:** nunca marcar [V] sem evidência; nunca apagar decisão antiga (marcar "substituída por"); nunca registrar segredos, tokens, senhas ou dados pessoais — apenas **nomes** de variáveis.

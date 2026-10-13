@@ -1,0 +1,18 @@
+# Próximos passos (prioridade)
+
+| # | Tarefa | Bloqueio |
+|---|---|---|
+| 1 | Adicionar chaves live da Stripe (secret, webhook secret, Payment Method Configuration) e fazer pagamento real de baixo valor | Responsável precisa fornecer as chaves e autorizar |
+| 2 | Publicar o site (hub de eventos e páginas novas ainda não publicados) | Autorização explícita para publicar |
+| 3 | Google Search Console: enviar sitemap das 66 URLs | Acesso do responsável à conta Google |
+| 4 | Homologar conversa bilateral em dois aparelhos reais (TRAVAS 1–6 em `roadmap.md`) | Teste humano com dois dispositivos |
+| 5 | Diagnóstico ponta a ponta microfone → tradução → reprodução | — |
+| 6 | Painel do comerciante em seções; painel admin financeiro/operacional | — |
+| 7 | i18n: remover textos pt-BR fixos | — |
+| 8 | Hub de eventos: 12 temas restantes (sem inventar datas/ingressos) | Fontes oficiais por tema |
+| 9 | Marketing: contato com pousadas/hotéis, respostas em comunidades (plano em `/mnt/documents/marketing/`) | Ação do responsável |
+
+## Instruções para a próxima sessão
+1. Ler `PROJECT_CONTEXT.md` e `AGENTS.md`.
+2. Rodar `bunx tsgo --noEmit` e `bun test` para confirmar a linha de base.
+3. Escolher a tarefa de maior prioridade sem bloqueio; ao terminar, seguir o procedimento de manutenção.
