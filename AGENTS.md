@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
+- Ler `PROJECT_CONTEXT.md` antes de qualquer tarefa e atualizá-lo (e docs ligados) ao concluir, seguindo o procedimento no fim do arquivo. Why: referência viva evita reconstruir contexto e decisões erradas.
+
 ## Regra anti-hidra (TouristTalk — obrigatória)
 
 Antes de criar qualquer serviço, componente, tabela, endpoint, função ou fluxo,
