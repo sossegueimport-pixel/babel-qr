@@ -153,6 +153,7 @@ function Pricing() {
           ))}
         </div>
 
+        {buyError && <p role="alert" className="mt-6 text-sm text-destructive">{buyError}</p>}
         <p className="mt-8 text-sm text-muted-foreground">{t("traveler.free")}</p>
       </section>
     </SitePage>
