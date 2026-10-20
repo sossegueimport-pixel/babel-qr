@@ -101,6 +101,13 @@ export const stripeProvider: PaymentProvider = {
     // a chamada é refeita sem ele em vez de bloquear a compra.
     const pmc = paymentMethodConfigurationId();
     if (pmc) params.set("payment_method_configuration", pmc);
+    const setBrlMethods = () => {
+      if (oneTime && currency === "brl") {
+        params.set("payment_method_types[0]", "card");
+        params.set("payment_method_types[1]", "pix");
+      }
+    };
+    if (!pmc) setBrlMethods();
 
 
 
@@ -134,6 +141,7 @@ export const stripeProvider: PaymentProvider = {
       const msg = error instanceof Error ? error.message : "";
       if (!pmc || !msg.includes("payment_method_configuration")) throw error;
       params.delete("payment_method_configuration");
+      setBrlMethods();
       session = await stripeApi("checkout/sessions", params);
     }
     return {
