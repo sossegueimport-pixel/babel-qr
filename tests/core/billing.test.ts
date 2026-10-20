@@ -197,6 +197,51 @@ describe("BillingService — contratos dos provedores", () => {
     delete process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
   });
 
+  it("configuração de métodos inexistente na conta não bloqueia a recarga: refaz com Pix e cartão", async () => {
+    process.env["Stripe_Chave_secreta"] = "sk_test_example";
+    process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"] = "pmc_de_outra_conta";
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ error: { message: "No such payment_method_configuration: pmc_de_outra_conta" } }),
+          { status: 400 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: "cs_retry", url: "https://checkout.stripe.com/retry" }), {
+          status: 200,
+        }),
+      );
+    globalThis.fetch = fetchMock;
+
+    const result = await stripeProvider.createCheckout({
+      merchantId: "merchant-6",
+      merchantName: "Pousada Bahia",
+      merchantEmail: null,
+      planCode: "pkg_100",
+      planName: "100 minutos",
+      planKind: "pass",
+      currency: "BRL",
+      amountCents: 3000,
+      externalPriceId: null,
+      correlationId: "correlation-6",
+      returnUrl: "https://example.com/app",
+      userId: "user-6",
+      orderId: "order-6",
+      billingCountry: "BR",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const retry = new URLSearchParams(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(retry.get("payment_method_configuration")).toBeNull();
+    expect(retry.get("payment_method_types[0]")).toBe("card");
+    expect(retry.get("payment_method_types[1]")).toBe("pix");
+    expect(retry.get("line_items[0][price_data][unit_amount]")).toBe("3000");
+    expect(result.checkoutUrl).toBe("https://checkout.stripe.com/retry");
+    delete process.env["STRIPE_PAYMENT_METHOD_CONFIGURATION_ID"];
+  });
+
   it("chave de testes mantém o ambiente de homologação", () => {
     delete process.env["STRIPE_SECRET_KEY"];
     delete process.env["STRIPE_LIVE_API_KEY"];
