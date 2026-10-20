@@ -3,7 +3,7 @@
 | Integração | Uso | Onde | Variáveis (nomes) | Estado |
 |---|---|---|---|---|
 | Azure Speech | Tradução de voz (único provedor) | `src/lib/core/communication/azure.server.ts`, `src/lib/azure.functions.ts` | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_SPEECH_ENDPOINT` | Ativo [V código] |
-| Stripe | Checkout de pacotes de minutos, Pix + cartão, BR e exterior | `src/lib/billing/providers/stripe*.server.ts`, webhook `src/routes/api/public/webhooks/stripe.ts` | `STRIPE_SECRET_KEY` (live, prioridade) → `STRIPE_TEST_API_KEY` → chave antiga; `STRIPE_WEBHOOK_SECRET`; `STRIPE_PAYMENT_METHOD_CONFIGURATION_ID` | Modo teste; chaves live pendentes [NV] |
+| Stripe | Checkout de pacotes de minutos, Pix + cartão, BR e exterior | `src/lib/billing/providers/stripe*.server.ts`, webhook `src/routes/api/public/webhooks/stripe.ts` | `STRIPE_LIVE_API_KEY` (live, prioridade) → `STRIPE_SECRET_KEY` → `STRIPE_TEST_API_KEY` → chave antiga; `STRIPE_WEBHOOK_SECRET`; `STRIPE_PAYMENT_METHOD_CONFIGURATION_ID` | Chave live e webhook de produção configurados; pagamento real pendente [NV] |
 | Efí Pix | Preservada, desativada | `src/lib/billing/providers/efi*.ts`, `gateway/`, webhooks `efi*.ts` | `EFI_*`, `GATEWAY_URL`, `GATEWAY_HMAC_SECRET` (credenciais só no gateway) | Desligada (`EFI_ROUTING_ENABLED=false`) |
 | Lovable Cloud Auth | Login de comerciantes/admin | `src/integrations/supabase/*`, `src/start.ts` | geradas automaticamente | Ativo |
 | IndexNow | Notificação de URLs a buscadores | `src/lib/seo/indexnow.ts`, `api/public/indexnow.ts` | `INDEXNOW_KEY`, `INDEXNOW_ENDPOINT`, `INDEXNOW_KEY_LOCATION` | [NV em produção] |

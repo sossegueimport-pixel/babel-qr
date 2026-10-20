@@ -14,6 +14,7 @@ export interface StripeConfigStatus {
 
 export function getStripeConfigStatus(): StripeConfigStatus {
   const secret =
+    process.env["STRIPE_LIVE_API_KEY"] ??
     process.env["STRIPE_SECRET_KEY"] ??
     process.env["STRIPE_TEST_API_KEY"] ??
     process.env["Stripe_Chave_secreta"] ??

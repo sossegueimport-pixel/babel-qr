@@ -6,9 +6,10 @@ import type { CheckoutRequest, CheckoutResult, PaymentProvider } from "./types";
  * Credenciais vivem exclusivamente em variáveis de ambiente do servidor.
  */
 function secretKey(): string | undefined {
-  // Prioridade: chave live (STRIPE_SECRET_KEY) > chave de teste oficial
+  // Prioridade: chave live (STRIPE_LIVE_API_KEY > STRIPE_SECRET_KEY) > chave de teste oficial
   // (STRIPE_TEST_API_KEY) > legado (Stripe_Chave_secreta).
   return (
+    process.env["STRIPE_LIVE_API_KEY"] ??
     process.env["STRIPE_SECRET_KEY"] ??
     process.env["STRIPE_TEST_API_KEY"] ??
     process.env["Stripe_Chave_secreta"]
