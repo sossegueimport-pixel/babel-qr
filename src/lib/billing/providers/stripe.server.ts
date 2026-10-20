@@ -94,16 +94,14 @@ export const stripeProvider: PaymentProvider = {
     params.set("success_url", `${req.returnUrl}?checkout=processing`);
     params.set("cancel_url", `${req.returnUrl}?checkout=cancelled`);
 
-    // Métodos de pagamento: quando existe configuração no painel da Stripe,
-    // ela é a autoridade (Pix, cartão e carteiras conforme país e moeda).
-    // Sem ela, mantém o comportamento anterior para compra pontual em BRL.
+    // Métodos de pagamento: sem lista fixa. A configuração padrão da conta
+    // Stripe (painel → Métodos de pagamento) decide Pix, cartão e carteiras
+    // por país e moeda. Um ID de configuração explícito só é usado se existir
+    // na conta atual; se pertencer a outra conta (ex.: a antiga de teste),
+    // a chamada é refeita sem ele em vez de bloquear a compra.
     const pmc = paymentMethodConfigurationId();
-    if (pmc) {
-      params.set("payment_method_configuration", pmc);
-    } else if (oneTime && currency === "brl") {
-      params.set("payment_method_types[0]", "card");
-      params.set("payment_method_types[1]", "pix");
-    }
+    if (pmc) params.set("payment_method_configuration", pmc);
+
 
 
     // Identidade financeira canônica: a carteira é da conta autenticada.
@@ -129,7 +127,15 @@ export const stripeProvider: PaymentProvider = {
       params.set("line_items[0][quantity]", "1");
     }
 
-    const session = await stripeApi("checkout/sessions", params);
+    let session: Record<string, unknown>;
+    try {
+      session = await stripeApi("checkout/sessions", params);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "";
+      if (!pmc || !msg.includes("payment_method_configuration")) throw error;
+      params.delete("payment_method_configuration");
+      session = await stripeApi("checkout/sessions", params);
+    }
     return {
       checkoutUrl: (session["url"] as string) ?? null,
       externalId: (session["id"] as string) ?? null,
