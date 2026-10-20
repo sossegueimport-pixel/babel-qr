@@ -199,6 +199,7 @@ describe("BillingService — contratos dos provedores", () => {
 
   it("chave de testes mantém o ambiente de homologação", () => {
     delete process.env["STRIPE_SECRET_KEY"];
+    delete process.env["STRIPE_LIVE_API_KEY"];
     delete process.env["STRIPE_TEST_API_KEY"];
     process.env["Stripe_Chave_secreta"] = "sk_test_example";
     expect(stripeProvider.environment?.()).toBe("homologation");
@@ -209,12 +210,14 @@ describe("BillingService — contratos dos provedores", () => {
 
   it("chave de teste oficial tem prioridade sobre a legada", () => {
     delete process.env["STRIPE_SECRET_KEY"];
+    delete process.env["STRIPE_LIVE_API_KEY"];
     process.env["STRIPE_TEST_API_KEY"] = "sk_test_oficial";
     process.env["Stripe_Chave_secreta"] = "sk_live_legado";
     expect(stripeProvider.environment?.()).toBe("homologation");
     process.env["STRIPE_SECRET_KEY"] = "sk_live_oficial";
     expect(stripeProvider.environment?.()).toBe("production");
     delete process.env["STRIPE_SECRET_KEY"];
+    delete process.env["STRIPE_LIVE_API_KEY"];
     delete process.env["STRIPE_TEST_API_KEY"];
   });
 
