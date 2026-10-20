@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
 import { useI18n } from "@/lib/i18n";
-import { listMinutePackagesForCountry } from "@/lib/billing.functions";
+import { listMinutePackagesForCountry, startPackagePurchase } from "@/lib/billing.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -45,6 +46,45 @@ function Pricing() {
     queryKey: ["public-packages", country],
     queryFn: () => fetchPackages({ data: { country } }),
   });
+  const navigate = useNavigate();
+  const [buying, setBuying] = useState<string | null>(null);
+  const [buyError, setBuyError] = useState<string | null>(null);
+
+  // Logado: abre o checkout direto. Visitante: entra e volta para concluir.
+  const buy = async (packageCode: string) => {
+    setBuyError(null);
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) {
+      window.sessionStorage.setItem("tt_pending_package", packageCode);
+      void navigate({ to: "/auth", search: { next: "/pricing" } });
+      return;
+    }
+    setBuying(packageCode);
+    try {
+      const r = await startPackagePurchase({
+        data: { packageCode, scope: "personal", returnUrl: `${window.location.origin}/app` },
+      });
+      if (r.success && r.checkoutUrl) {
+        window.location.href = r.checkoutUrl;
+        return;
+      }
+      setBuyError(r.success ? "Não foi possível abrir o pagamento." : r.userMessage);
+    } catch {
+      setBuyError("Não foi possível abrir o pagamento. Tente novamente.");
+    }
+    setBuying(null);
+  };
+
+  useEffect(() => {
+    const pending = window.sessionStorage.getItem("tt_pending_package");
+    if (!pending) return;
+    void supabase.auth.getSession().then(({ data: s }) => {
+      if (!s.session) return;
+      window.sessionStorage.removeItem("tt_pending_package");
+      void buy(pending);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <SitePage>
@@ -101,13 +141,19 @@ function Pricing() {
                 </li>
                 <li>{pt ? "Pagamento único" : "One-time payment"}</li>
               </ul>
-              <Link to="/auth" className="btn-base btn-primary mt-auto w-full">
-                {t("pricing.cta")}
-              </Link>
+              <button
+                type="button"
+                disabled={buying !== null}
+                onClick={() => void buy(pkg.code)}
+                className="btn-base btn-primary mt-auto w-full disabled:opacity-60"
+              >
+                {buying === pkg.code ? (pt ? "Abrindo pagamento…" : "Opening checkout…") : t("pricing.cta")}
+              </button>
             </article>
           ))}
         </div>
 
+        {buyError && <p role="alert" className="mt-6 text-sm text-destructive">{buyError}</p>}
         <p className="mt-8 text-sm text-muted-foreground">{t("traveler.free")}</p>
       </section>
     </SitePage>
