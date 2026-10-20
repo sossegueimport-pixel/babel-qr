@@ -251,6 +251,9 @@ export const startPackagePurchase = createServerFn({ method: "POST" })
         };
       }
       const reason = error instanceof Error ? error.message : "";
+      console.error(
+        JSON.stringify({ event: "BILLING_ERROR", reason: reason.slice(0, 200), operation: "package_checkout" }),
+      );
       return {
         success: false as const,
         code: reason.split(":")[0] || "internal_error",
