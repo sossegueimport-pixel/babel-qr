@@ -13,3 +13,4 @@ Formato: decisão · porquê · alternativas · consequência. Nunca apagar; mar
 9. **Jev/IA apenas sinal auxiliar** · IA nunca decide segurança, saldo ou pagamento.
 10. **Balão pós-hidratação com `data-nosnippet` em vez de banner de topo** · não poluir snippets de busca.
 11. **Documentação viva em `PROJECT_CONTEXT.md` + docs modulares** (2026-10-13) · retomar contexto sem reinvestigar.
+12. **Métodos de pagamento da Stripe vêm da conta, nunca bloqueiam a compra** (2026-10-20) · o ID `STRIPE_PAYMENT_METHOD_CONFIGURATION_ID` salvo era da conta antiga de teste e derrubava todo checkout live ("No such payment_method_configuration") · se o ID não existir na conta atual, o checkout é refeito sem ele (BRL: Pix + cartão) · teste em `tests/core/billing.test.ts`.
