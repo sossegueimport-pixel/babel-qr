@@ -24,6 +24,7 @@ import { Route as ForTravelersRouteImport } from './routes/for-travelers'
 import { Route as Googlef9b8e973c2365389DothtmlRouteImport } from './routes/googlef9b8e973c2365389[.]html'
 import { Route as HoteisRouteImport } from './routes/hoteis'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as IaContextoRouteImport } from './routes/ia-contexto'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LojasRouteImport } from './routes/lojas'
 import { Route as ParaGuiasRouteImport } from './routes/para-guias'
@@ -133,6 +134,11 @@ const HoteisRoute = HoteisRouteImport.update({
 const HowItWorksRoute = HowItWorksRouteImport.update({
   id: '/how-it-works',
   path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IaContextoRoute = IaContextoRouteImport.update({
+  id: '/ia-contexto',
+  path: '/ia-contexto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -323,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/ia-contexto': typeof IaContextoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
@@ -373,6 +380,7 @@ export interface FileRoutesByTo {
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/ia-contexto': typeof IaContextoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
@@ -424,6 +432,7 @@ export interface FileRoutesById {
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/ia-contexto': typeof IaContextoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/para-guias': typeof ParaGuiasRoute
@@ -476,6 +485,7 @@ export interface FileRouteTypes {
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
+    | '/ia-contexto'
     | '/llms.txt'
     | '/lojas'
     | '/para-guias'
@@ -526,6 +536,7 @@ export interface FileRouteTypes {
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
+    | '/ia-contexto'
     | '/llms.txt'
     | '/lojas'
     | '/para-guias'
@@ -576,6 +587,7 @@ export interface FileRouteTypes {
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
+    | '/ia-contexto'
     | '/llms.txt'
     | '/lojas'
     | '/para-guias'
@@ -628,6 +640,7 @@ export interface RootRouteChildren {
   Googlef9b8e973c2365389DothtmlRoute: typeof Googlef9b8e973c2365389DothtmlRoute
   HoteisRoute: typeof HoteisRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  IaContextoRoute: typeof IaContextoRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   LojasRoute: typeof LojasRoute
   ParaGuiasRoute: typeof ParaGuiasRoute
@@ -762,6 +775,13 @@ declare module '@tanstack/react-router' {
       path: '/how-it-works'
       fullPath: '/how-it-works'
       preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ia-contexto': {
+      id: '/ia-contexto'
+      path: '/ia-contexto'
+      fullPath: '/ia-contexto'
+      preLoaderRoute: typeof IaContextoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -1063,6 +1083,7 @@ const rootRouteChildren: RootRouteChildren = {
   Googlef9b8e973c2365389DothtmlRoute: Googlef9b8e973c2365389DothtmlRoute,
   HoteisRoute: HoteisRoute,
   HowItWorksRoute: HowItWorksRoute,
+  IaContextoRoute: IaContextoRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   LojasRoute: LojasRoute,
   ParaGuiasRoute: ParaGuiasRoute,
