@@ -108,6 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
+      { rel: "alternate", type: "text/plain", title: "LLMs", href: "/llms.txt" },
+      { rel: "help", href: "/ia-contexto" },
     ],
   }),
   shellComponent: RootShell,

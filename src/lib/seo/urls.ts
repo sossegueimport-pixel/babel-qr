@@ -29,6 +29,7 @@ export const STATIC_PATHS = [
   "/transporte",
   "/eventos",
   "/receptivos",
+  "/ia-contexto",
 ] as const;
 
 /** Rotas legadas mantidas apenas como redirecionamento 301 — fora do sitemap. */
