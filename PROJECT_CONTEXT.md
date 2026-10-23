@@ -87,3 +87,5 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 **Depois:** (1) atualizar seção 2 e docs afetados; (2) acrescentar linha no Histórico (data, o quê, por quê, arquivos); (3) atualizar `docs/NEXT_STEPS.md`; (4) registrar testes rodados e resultados reais em `docs/TESTING.md`; (5) marcar o que ficou [NV].
 **Qualidade:** nunca marcar [V] sem evidência; nunca apagar decisão antiga (marcar "substituída por"); nunca registrar segredos, tokens, senhas ou dados pessoais — apenas **nomes** de variáveis.
 - 2026-10-19: Stripe passa a ler STRIPE_LIVE_API_KEY com prioridade (produção). Testes 251/251.
+
+- 2026-10-22: AEO — robots.txt declara bots de IA (mesmas áreas privadas bloqueadas), <head> aponta /llms.txt e /ia-contexto, nova página /ia-contexto (FAQ PT/EN/ES) no sitemap/llms.txt; IndexNow enviado (66 URLs, 200). Pendente: publicar, Search Console, páginas de nicho EN/ES.

@@ -27,6 +27,7 @@ const STATIC_TITLES: Record<string, string> = {
   "/transporte": "Transporte e motoristas",
   "/eventos": "Eventos e feiras",
   "/receptivos": "Receptivos e guias",
+  "/ia-contexto": "Fatos oficiais para assistentes de IA (PT/EN/ES)",
 };
 
 const LOCALE_SECTION: Record<ContentLocale, string> = {
