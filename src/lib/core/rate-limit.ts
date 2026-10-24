@@ -24,6 +24,7 @@ export const RATE_LIMITS = {
   "billing.checkout": { action: "billing.checkout", limit: 10, windowMs: 60 * 60_000 },
   "webhook.receive": { action: "webhook.receive", limit: 600, windowMs: 60_000 },
   "admin.write": { action: "admin.write", limit: 60, windowMs: 60_000 },
+  "pocket.turn": { action: "pocket.turn", limit: 240, windowMs: 60 * 60_000 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
