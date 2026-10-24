@@ -22,7 +22,7 @@ Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
 | Conversação bilateral | Máquina de estados e servidor autoritativo implementados [V]; aceite com dois navegadores reais **pendente** [NV] |
 | Offline | Arquitetura e licença implementadas [V]; uso real em campo [NV] |
 | GTM GTM-P8LK6DLJ | Instalado em `__root.tsx` [V] |
-| E-mails do app | Base Lovable Emails preparada com remetente TouristTalk; domínio notify.touristtalk.com.br em verificação DNS [V 2026-10-24]; sem templates/gatilhos de envio, entrega ainda [NV] |
+| E-mails | Base Lovable Emails + seis templates de autenticação PT-BR com marca TouristTalk [V 2026-10-24]; domínio notify.touristtalk.com.br em verificação DNS; entrega ainda [NV]; sem gatilhos de e-mails do app |
 
 Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: seção 11.
 
@@ -75,6 +75,7 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - **Regressão**: `src/routeTree.gen.ts` e `src/integrations/supabase/*` são gerados — nunca editar.
 
 ## 12. Histórico de alterações (sucinto)
+- 2026-10-24: seis e-mails de autenticação gerados pelo scaffold oficial (signup, invite, magiclink, recovery, email_change, reauthentication), identidade TouristTalk e estilos compartilhados; preview e webhook rejeitam chamadas não autorizadas (401). Todos os templates renderizados; confirmação inspecionada visualmente. Publicação/DNS/entrega pendentes; regras de login inalteradas.
 - 2026-10-24: configurada base de e-mails gerenciados (registry, send-email, preview autenticado); nome TouristTalk; compatibilidade de renderização e passagem /lovable no middleware. Sem tabelas, filas, alteração de tradução/billing ou publicação. DNS e entrega pendentes.
 - 2026-10-24: hub "situações do cotidiano" (1 hub + 6 páginas × PT/EN/ES) em `src/lib/content/everyday.ts`, integrado ao registry, sitemap e llms.txt; 263 testes.
 - 2026-10-13: criada esta referência e docs modulares (sem alteração de código).

@@ -11,5 +11,6 @@
 | Google Tag Manager | Tags de marketing | `src/routes/__root.tsx` | ID público GTM-P8LK6DLJ | Instalado [V] |
 | Google Search Console | Verificação de domínio | `public/googlef9b8e973c2365389.html` | — | Configuração completa [NV] |
 | Lovable Emails | Base compartilhada para e-mails do app; nenhum envio automático conectado | `src/lib/email-templates/`, `/lovable/email/transactional/preview` | `LOVABLE_API_KEY` (gerenciada), `LOVABLE_SEND_URL` | Preparada; `notify.touristtalk.com.br` aguardando verificação DNS [V 2026-10-24]; entrega pendente [NV] |
+| Lovable Emails Auth | Seis e-mails de autenticação com marca TouristTalk e textos PT-BR | `src/routes/lovable/email/auth/{webhook,preview}.ts`, templates e `auth-styles.ts` | `LOVABLE_API_KEY` (gerenciada), `LOVABLE_SEND_URL` | Templates renderizados [V 2026-10-24]; publicação, DNS e entrega pendentes [NV] |
 
 Regras: provedor de pagamento decidido apenas em `provider-resolver.ts`; webhooks em `/api/public/*` validam assinatura no handler; Stripe Connect **não** se aplica (sem contas conectadas).
