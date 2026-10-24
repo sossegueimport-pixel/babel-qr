@@ -89,3 +89,5 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - 2026-10-19: Stripe passa a ler STRIPE_LIVE_API_KEY com prioridade (produção). Testes 251/251.
 
 - 2026-10-22: AEO — robots.txt declara bots de IA (mesmas áreas privadas bloqueadas), <head> aponta /llms.txt e /ia-contexto, nova página /ia-contexto (FAQ PT/EN/ES) no sitemap/llms.txt; IndexNow enviado (66 URLs, 200). Pendente: publicar, Search Console, páginas de nicho EN/ES.
+
+- 2026-10-24: catálogo ampliado para 27 idiomas Azure (targetCode p/ zh-Hans etc.), busca no seletor /q; demo travada em en-US/es-ES no servidor (DEMO_GUEST_LANGUAGES).

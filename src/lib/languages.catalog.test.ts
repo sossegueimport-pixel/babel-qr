@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { DEMO_GUEST_LANGUAGES, ENABLED_LANGUAGES, shortCode } from "./languages";
 
 describe("catálogo de idiomas", () => {
