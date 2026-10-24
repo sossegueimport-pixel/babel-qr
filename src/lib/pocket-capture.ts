@@ -4,8 +4,8 @@
 import { pcmToWav } from "./interpreter";
 
 const RATE = 16000;
-const END_SILENCE_MS = 900;
-const PREROLL_MS = 300;
+const END_SILENCE_MS = 650;
+const PREROLL_MS = 250;
 const MAX_SEGMENT_MS = 28_000;
 
 export interface Segment {
