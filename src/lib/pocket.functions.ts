@@ -53,10 +53,7 @@ export const pocketTurn = createServerFn({ method: "POST" })
     const { interpretClip, synthesize } = await import("./core/communication/pocket.server");
     const result = await interpretClip(data.wavBase64, a.label + ` (${a.code})`, b.label + ` (${b.code})`);
 
-    // Frase incompleta: não cobra nem traduz ainda; o aparelho continua ouvindo e junta.
-    if (!result.complete && result.original && !data.force) {
-      return { status: "incomplete" as const, remainingSeconds: wallet.remainingSeconds };
-    }
+    // Canal direto: sem espera por "frase incompleta" — traduz assim que a pessoa pausa.
     if (!result.original || !result.translated) {
       return { status: "silence" as const, remainingSeconds: wallet.remainingSeconds };
     }

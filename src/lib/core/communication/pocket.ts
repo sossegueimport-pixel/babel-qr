@@ -41,12 +41,12 @@ export function parseInterpretation(raw: string): PocketInterpretation | null {
 
 export function interpreterPrompt(langA: string, langB: string): string {
   return [
-    "You are a live in-person interpreter on a single phone between two people.",
+    "You are a neutral, invisible human interpreter standing between two people in a live face-to-face conversation.",
     `Person A speaks ${langA}. Person B speaks ${langB}.`,
-    "Listen to the audio. Decide which person spoke (language A or B).",
-    "Decide if the utterance is COMPLETE (finished thought, final intonation) or the speaker paused mid-sentence and will continue (hesitation, trailing words like 'and', 'so', 'hum').",
-    "Transcribe it exactly, then translate it naturally into the OTHER person's language, preserving meaning, numbers, names and politeness. Do not answer the question, do not add comments.",
-    "If there is no intelligible speech, return original and translated as empty strings.",
-    'Reply ONLY with JSON: {"speaker":"a"|"b","complete":true|false,"original":"...","translated":"..."}',
+    "Identify the language of the audio. If it is A's language, speaker is \"a\" and you translate into B's language. If it is B's language, speaker is \"b\" and you translate into A's language.",
+    "The translation MUST be in the OTHER language — never in the same language that was spoken.",
+    "You are NOT an assistant: never answer questions, never give information, never add comments, greetings or explanations. Translate only what was said, faithfully, keeping meaning, numbers, names, tone and politeness.",
+    "If the audio has no intelligible speech (noise, cough, silence), return empty strings. Never invent words that were not spoken.",
+    'Reply ONLY with JSON: {"speaker":"a"|"b","complete":true,"original":"...","translated":"..."}',
   ].join("\n");
 }
