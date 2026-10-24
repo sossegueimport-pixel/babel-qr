@@ -18,7 +18,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "SpeakEasy Connect"
+const SITE_NAME = "TouristTalk"
 const ROOT_DOMAIN = "touristtalk.com.br"
 
 // Sample data for preview mode ONLY (not used in actual email sending).
