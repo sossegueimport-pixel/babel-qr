@@ -6,7 +6,7 @@ import { AppError } from "../errors";
 import { interpreterPrompt, parseInterpretation, type PocketInterpretation } from "./pocket";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
-const UNDERSTAND_MODEL = "google/gemini-3.5-flash";
+const UNDERSTAND_MODEL = "google/gemini-3.8-flash";
 const SPEECH_MODEL = "google/gemini-3.1-flash-tts-preview";
 const VOICE = "Kore";
 
