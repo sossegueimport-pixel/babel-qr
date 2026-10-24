@@ -16,6 +16,7 @@ autorização, RBAC, capacidades, entitlements, flags/admin, máquina de convers
 - Checkout Stripe em modo teste (pacote 100 min) concluído com crédito via webhook [declarado em sessão anterior; reexecução: NV].
 
 ## Não verificado / pendente
+- 2026-10-24 — base Lovable Emails: 3 testes de segurança passaram (`bunx vitest run tests/security/secrets.test.ts`); POST de preview sem credencial retorna 401 Unauthorized; build automático OK. Envio real não realizado: domínio em verificação DNS e nenhum template/gatilho solicitado.
 - Jornada bilateral completa em dois navegadores/celulares reais.
 - Pagamento live de baixo valor.
 - Responsividade da tela de atendimento em Android/iPhone.
