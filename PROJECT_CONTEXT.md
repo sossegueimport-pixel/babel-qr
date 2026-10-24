@@ -74,6 +74,7 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - **Regressão**: `src/routeTree.gen.ts` e `src/integrations/supabase/*` são gerados — nunca editar.
 
 ## 12. Histórico de alterações (sucinto)
+- 2026-10-24: hub "situações do cotidiano" (1 hub + 6 páginas × PT/EN/ES) em `src/lib/content/everyday.ts`, integrado ao registry, sitemap e llms.txt; 263 testes.
 - 2026-10-13: criada esta referência e docs modulares (sem alteração de código).
 - 2026-10-12: pesquisa de marketing em `/mnt/documents/marketing/`; correção de tipo do ErrorComponent.
 - 2026-10: GTM instalado; hub de eventos (12 páginas) e páginas de atendimento turístico (9); Stripe MVP + motor econômico + trial.
