@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { LANGUAGES, NATIVE_LANGUAGE } from "./languages";
+import { DEMO_GUEST_LANGUAGES, NATIVE_LANGUAGE } from "./languages";
 
 async function currentClientHash() {
   const { hashClient, readRequestIp } = await import("./sessions.server");
@@ -10,7 +10,7 @@ async function currentClientHash() {
 export const createDemoRoom = createServerFn({ method: "POST" })
   .inputValidator((data: { guestLanguage?: string }) => {
     const guest = String(data?.guestLanguage ?? "en-US");
-    if (!LANGUAGES.some((l) => l.code === guest && l.enabled)) throw new Error("Idioma não suportado.");
+    if (!DEMO_GUEST_LANGUAGES.includes(guest)) throw new Error("Idioma não suportado.");
     return { guestLanguage: guest };
   })
   .handler(async ({ data }) => {

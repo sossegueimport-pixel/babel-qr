@@ -60,6 +60,7 @@ function QrLandingPage() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [query, setQuery] = useState("");
   const ticketRef = useRef<Ticket | null>(null);
 
   const { data, isLoading } = useQuery({
@@ -267,7 +268,23 @@ function QrLandingPage() {
                 </>
               ) : (
                 <div className="grid gap-2">
-                  {available.map((c: string) => (
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search / Buscar / 搜索…"
+                    aria-label="Buscar idioma"
+                    className="w-full rounded-xl border border-input bg-background px-4 py-3 text-base"
+                  />
+                  <div className="grid max-h-[55vh] gap-2 overflow-y-auto">
+                  {available
+                    .filter((c: string) => {
+                      const q = query.trim().toLowerCase();
+                      if (!q) return true;
+                      const l = getLanguage(c);
+                      return `${l.label} ${l.nativeLabel} ${l.code}`.toLowerCase().includes(q);
+                    })
+                    .map((c: string) => (
                     <button
                       key={c}
                       type="button"
@@ -279,8 +296,10 @@ function QrLandingPage() {
                       }}
                     >
                       {getLanguage(c).flag} {getLanguage(c).nativeLabel}
+                      {getLanguage(c).nativeLabel !== getLanguage(c).label ? ` · ${getLanguage(c).label}` : ""}
                     </button>
                   ))}
+                  </div>
                 </div>
               )}
             </div>
