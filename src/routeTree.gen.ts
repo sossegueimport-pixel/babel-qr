@@ -57,6 +57,7 @@ import { Route as SosTokenRouteImport } from './routes/sos.$token'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated.app.index'
 import { Route as AuthenticatedAppEmergenciaRouteImport } from './routes/_authenticated.app.emergencia'
+import { Route as AuthenticatedAppInterpreteRouteImport } from './routes/_authenticated.app.interprete'
 import { Route as ApiPublicIndexnowRouteImport } from './routes/api/public/indexnow'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
@@ -305,6 +306,12 @@ const AuthenticatedAppEmergenciaRoute =
     path: '/emergencia',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppInterpreteRoute =
+  AuthenticatedAppInterpreteRouteImport.update({
+    id: '/interprete',
+    path: '/interprete',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const ApiPublicIndexnowRoute = ApiPublicIndexnowRouteImport.update({
   id: '/api/public/indexnow',
   path: '/api/public/indexnow',
@@ -374,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/app/emergencia': typeof AuthenticatedAppEmergenciaRoute
+  '/app/interprete': typeof AuthenticatedAppInterpreteRoute
   '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
@@ -426,6 +434,7 @@ export interface FileRoutesByTo {
   '/convite': typeof ConviteIndexRoute
   '/demo': typeof DemoIndexRoute
   '/app/emergencia': typeof AuthenticatedAppEmergenciaRoute
+  '/app/interprete': typeof AuthenticatedAppInterpreteRoute
   '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
@@ -481,6 +490,7 @@ export interface FileRoutesById {
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/_authenticated/app/emergencia': typeof AuthenticatedAppEmergenciaRoute
+  '/_authenticated/app/interprete': typeof AuthenticatedAppInterpreteRoute
   '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
@@ -536,6 +546,7 @@ export interface FileRouteTypes {
     | '/convite/'
     | '/demo/'
     | '/app/emergencia'
+    | '/app/interprete'
     | '/api/public/indexnow'
     | '/app/'
     | '/api/public/webhooks/efi'
@@ -588,6 +599,7 @@ export interface FileRouteTypes {
     | '/convite'
     | '/demo'
     | '/app/emergencia'
+    | '/app/interprete'
     | '/api/public/indexnow'
     | '/app'
     | '/api/public/webhooks/efi'
@@ -642,6 +654,7 @@ export interface FileRouteTypes {
     | '/convite/'
     | '/demo/'
     | '/_authenticated/app/emergencia'
+    | '/_authenticated/app/interprete'
     | '/api/public/indexnow'
     | '/_authenticated/app/'
     | '/api/public/webhooks/efi'
@@ -1034,6 +1047,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppEmergenciaRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/interprete': {
+      id: '/_authenticated/app/interprete'
+      path: '/interprete'
+      fullPath: '/app/interprete'
+      preLoaderRoute: typeof AuthenticatedAppInterpreteRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/api/public/indexnow': {
       id: '/api/public/indexnow'
       path: '/api/public/indexnow'
@@ -1067,11 +1087,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppEmergenciaRoute: typeof AuthenticatedAppEmergenciaRoute
+  AuthenticatedAppInterpreteRoute: typeof AuthenticatedAppInterpreteRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppEmergenciaRoute: AuthenticatedAppEmergenciaRoute,
+  AuthenticatedAppInterpreteRoute: AuthenticatedAppInterpreteRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 }
 
