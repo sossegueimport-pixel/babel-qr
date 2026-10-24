@@ -13,6 +13,7 @@
 | 9 | Marketing: contato com pousadas/hotéis, respostas em comunidades (plano em `/mnt/documents/marketing/`) | Ação do responsável |
 
 ## Instruções para a próxima sessão
+ - E-mails do app: acompanhar verificação de notify.touristtalk.com.br em More → Emails; definir os avisos desejados antes de conectar templates/gatilhos e validar entrega real. Nenhum fluxo existente foi conectado nesta etapa.
 1. Ler `PROJECT_CONTEXT.md` e `AGENTS.md`.
 2. Rodar `bunx tsgo --noEmit` e `bun test` para confirmar a linha de base.
 3. Escolher a tarefa de maior prioridade sem bloqueio; ao terminar, seguir o procedimento de manutenção.
