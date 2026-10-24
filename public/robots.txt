@@ -32,6 +32,7 @@ Disallow: /atendimento
 Disallow: /convite
 Disallow: /q/
 Disallow: /demo/
+Disallow: /sos/
 Disallow: /api/
 
 User-agent: *
@@ -45,4 +46,5 @@ Disallow: /atendimento
 Disallow: /convite
 Disallow: /q/
 Disallow: /demo/
+Disallow: /sos/
 Disallow: /api/

@@ -91,3 +91,4 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - 2026-10-22: AEO — robots.txt declara bots de IA (mesmas áreas privadas bloqueadas), <head> aponta /llms.txt e /ia-contexto, nova página /ia-contexto (FAQ PT/EN/ES) no sitemap/llms.txt; IndexNow enviado (66 URLs, 200). Pendente: publicar, Search Console, páginas de nicho EN/ES.
 
 - 2026-10-24: catálogo ampliado para 27 idiomas Azure (targetCode p/ zh-Hans etc.), busca no seletor /q; demo travada em en-US/es-ES no servidor (DEMO_GUEST_LANGUAGES).
+- 2026-10-24: Etapa 1 SOS — tabela emergency_profiles (RLS só dono; leitura pública só por token aleatório e com ficha ligada; sem consumo de minutos), rotas /app/emergencia e /sos/$token (noindex, bloqueada no robots). Comutador Turista/Comerciante já existia no CORE (account/mode) e foi reutilizado.

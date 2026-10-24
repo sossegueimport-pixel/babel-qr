@@ -53,8 +53,10 @@ import { Route as ConviteTokenRouteImport } from './routes/convite.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
+import { Route as SosTokenRouteImport } from './routes/sos.$token'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated.app.index'
+import { Route as AuthenticatedAppEmergenciaRouteImport } from './routes/_authenticated.app.emergencia'
 import { Route as ApiPublicIndexnowRouteImport } from './routes/api/public/indexnow'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
@@ -282,6 +284,11 @@ const QCodeRoute = QCodeRouteImport.update({
   path: '/q/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SosTokenRoute = SosTokenRouteImport.update({
+  id: '/sos/$token',
+  path: '/sos/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TSlugRoute = TSlugRouteImport.update({
   id: '/t/$slug',
   path: '/t/$slug',
@@ -292,6 +299,12 @@ const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppEmergenciaRoute =
+  AuthenticatedAppEmergenciaRouteImport.update({
+    id: '/emergencia',
+    path: '/emergencia',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const ApiPublicIndexnowRoute = ApiPublicIndexnowRouteImport.update({
   id: '/api/public/indexnow',
   path: '/api/public/indexnow',
@@ -356,9 +369,11 @@ export interface FileRoutesByFullPath {
   '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
+  '/sos/$token': typeof SosTokenRoute
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/app/emergencia': typeof AuthenticatedAppEmergenciaRoute
   '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
@@ -406,9 +421,11 @@ export interface FileRoutesByTo {
   '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
+  '/sos/$token': typeof SosTokenRoute
   '/t/$slug': typeof TSlugRoute
   '/convite': typeof ConviteIndexRoute
   '/demo': typeof DemoIndexRoute
+  '/app/emergencia': typeof AuthenticatedAppEmergenciaRoute
   '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
@@ -459,9 +476,11 @@ export interface FileRoutesById {
   '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
+  '/sos/$token': typeof SosTokenRoute
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
   '/demo/': typeof DemoIndexRoute
+  '/_authenticated/app/emergencia': typeof AuthenticatedAppEmergenciaRoute
   '/api/public/indexnow': typeof ApiPublicIndexnowRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
@@ -512,9 +531,11 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
+    | '/sos/$token'
     | '/t/$slug'
     | '/convite/'
     | '/demo/'
+    | '/app/emergencia'
     | '/api/public/indexnow'
     | '/app/'
     | '/api/public/webhooks/efi'
@@ -562,9 +583,11 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
+    | '/sos/$token'
     | '/t/$slug'
     | '/convite'
     | '/demo'
+    | '/app/emergencia'
     | '/api/public/indexnow'
     | '/app'
     | '/api/public/webhooks/efi'
@@ -614,9 +637,11 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
+    | '/sos/$token'
     | '/t/$slug'
     | '/convite/'
     | '/demo/'
+    | '/_authenticated/app/emergencia'
     | '/api/public/indexnow'
     | '/_authenticated/app/'
     | '/api/public/webhooks/efi'
@@ -662,6 +687,7 @@ export interface RootRouteChildren {
   ConviteTokenRoute: typeof ConviteTokenRoute
   DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
+  SosTokenRoute: typeof SosTokenRoute
   TSlugRoute: typeof TSlugRoute
   ConviteIndexRoute: typeof ConviteIndexRoute
   DemoIndexRoute: typeof DemoIndexRoute
@@ -980,6 +1006,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sos/$token': {
+      id: '/sos/$token'
+      path: '/sos/$token'
+      fullPath: '/sos/$token'
+      preLoaderRoute: typeof SosTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/t/$slug': {
       id: '/t/$slug'
       path: '/t/$slug'
@@ -992,6 +1025,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/emergencia': {
+      id: '/_authenticated/app/emergencia'
+      path: '/emergencia'
+      fullPath: '/app/emergencia'
+      preLoaderRoute: typeof AuthenticatedAppEmergenciaRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/api/public/indexnow': {
@@ -1026,10 +1066,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppEmergenciaRoute: typeof AuthenticatedAppEmergenciaRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppEmergenciaRoute: AuthenticatedAppEmergenciaRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 }
 
@@ -1105,6 +1147,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConviteTokenRoute: ConviteTokenRoute,
   DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
+  SosTokenRoute: SosTokenRoute,
   TSlugRoute: TSlugRoute,
   ConviteIndexRoute: ConviteIndexRoute,
   DemoIndexRoute: DemoIndexRoute,

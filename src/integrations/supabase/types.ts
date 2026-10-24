@@ -489,6 +489,57 @@ export type Database = {
         }
         Relationships: []
       }
+      emergency_profiles: {
+        Row: {
+          allergies: string | null
+          blood_type: string | null
+          conditions: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          enabled: boolean
+          full_name: string | null
+          medications: string | null
+          native_language: string
+          notes: string | null
+          public_token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allergies?: string | null
+          blood_type?: string | null
+          conditions?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          enabled?: boolean
+          full_name?: string | null
+          medications?: string | null
+          native_language?: string
+          notes?: string | null
+          public_token?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allergies?: string | null
+          blood_type?: string | null
+          conditions?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          enabled?: boolean
+          full_name?: string | null
+          medications?: string | null
+          native_language?: string
+          notes?: string | null
+          public_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       locations: {
         Row: {
           active: boolean
