@@ -88,6 +88,7 @@ function AppDashboard() {
         <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card to="/demo" icon="◉" title="Iniciar conversação" text="Abra uma conversa traduzida em tempo real." />
           <Card to="/pricing" icon="▣" title="Recarga de minutos" text="Veja os pacotes e adicione minutos à sua conta." />
+          <Card to="/app/interprete" icon="🎙" title="Intérprete de bolso" text="Um celular, duas pessoas: rua, padaria, táxi, metrô." />
           <Card to="/app/emergencia" icon="✚" title="Ficha de emergência SOS" text="Dados médicos e contato. Você liga e desliga quando quiser." />
           <Card
             to="/painel"
@@ -143,7 +144,7 @@ function CreditActivity() {
   );
 }
 
-function Card({ to, icon, title, text }: { to: "/painel" | "/demo" | "/pricing" | "/atendimento" | "/app/emergencia"; icon: string; title: string; text: string }) {
+function Card({ to, icon, title, text }: { to: "/painel" | "/demo" | "/pricing" | "/atendimento" | "/app/emergencia" | "/app/interprete"; icon: string; title: string; text: string }) {
   return (
     <Link to={to} className="rounded-xl border border-border bg-card p-5 transition-colors hover:bg-muted">
       <span className="text-2xl">{icon}</span>
