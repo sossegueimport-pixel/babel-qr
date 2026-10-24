@@ -116,7 +116,7 @@ function EmergencyPage() {
         <label className="block text-sm font-semibold text-foreground">
           Tipo sanguíneo
           <select
-            value={values.blood_type ?? ""}
+            value={values["blood_type"] ?? ""}
             onChange={(e) => setValues((v) => ({ ...v, blood_type: e.target.value }))}
             className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2"
           >
