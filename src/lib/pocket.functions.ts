@@ -9,6 +9,8 @@ interface TurnInput {
   durationMs: number;
   langA: string;
   langB: string;
+  /** Pausa longa depois de frase incompleta: traduz o que houver. */
+  force?: boolean;
 }
 
 const LANG_RE = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
@@ -29,7 +31,7 @@ export const pocketTurn = createServerFn({ method: "POST" })
     if (!LANG_RE.test(d?.langA ?? "") || !LANG_RE.test(d?.langB ?? "") || d.langA === d.langB) throw new AppError("invalid_input");
     if (durationMs < POCKET_MIN_AUDIO_MS || durationMs > POCKET_MAX_AUDIO_MS + 1000) throw new AppError("invalid_input");
     if (wavBase64.length < 100 || wavBase64.length > (POCKET_MAX_AUDIO_BYTES * 4) / 3) throw new AppError("invalid_input");
-    return { utteranceId, wavBase64, durationMs, langA: d.langA, langB: d.langB };
+    return { utteranceId, wavBase64, durationMs, langA: d.langA, langB: d.langB, force: d.force === true };
   })
   .handler(async ({ data, context }) => {
     const { getLanguage } = await import("./languages");
@@ -52,7 +54,7 @@ export const pocketTurn = createServerFn({ method: "POST" })
     const result = await interpretClip(data.wavBase64, a.label + ` (${a.code})`, b.label + ` (${b.code})`);
 
     // Frase incompleta: não cobra nem traduz ainda; o aparelho continua ouvindo e junta.
-    if (!result.complete && result.original) {
+    if (!result.complete && result.original && !data.force) {
       return { status: "incomplete" as const, remainingSeconds: wallet.remainingSeconds };
     }
     if (!result.original || !result.translated) {
