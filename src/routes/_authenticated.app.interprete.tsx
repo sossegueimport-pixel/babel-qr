@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { pocketTurn } from "@/lib/pocket.functions";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
-import { concatPcm, pcmToBase64Wav, playWavBase64, startListening, type Listener, type Segment } from "@/lib/pocket-capture";
+import { pcmToBase64Wav, playWavBase64, startListening, type Listener, type Segment } from "@/lib/pocket-capture";
 
 export const Route = createFileRoute("/_authenticated/app/interprete")({
   head: () => ({
@@ -26,7 +26,6 @@ interface Line {
   translated: string;
 }
 
-const FORCE_AFTER_MS = 2500;
 
 function PocketPage() {
   const turn = useServerFn(pocketTurn);
@@ -40,8 +39,6 @@ function PocketPage() {
 
   const listener = useRef<Listener | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const pending = useRef<Int16Array | null>(null);
-  const forceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const langs = useRef({ a: langA, b: langB });
   langs.current = { a: langA, b: langB };
 
@@ -50,8 +47,6 @@ function PocketPage() {
   function stop() {
     listener.current?.stop();
     listener.current = null;
-    if (forceTimer.current) clearTimeout(forceTimer.current);
-    pending.current = null;
     setRunning(false);
     setStatus("idle");
   }
@@ -70,40 +65,28 @@ function PocketPage() {
         },
       });
       setRemaining(res.remainingSeconds);
-      if (res.status === "incomplete") {
-        // A pessoa só pausou: guarda e espera ela continuar.
-        pending.current = pcm;
-        forceTimer.current = setTimeout(() => {
-          const p = pending.current;
-          pending.current = null;
-          if (p && listener.current) queue.current = queue.current.then(() => send(p, true));
-        }, FORCE_AFTER_MS);
-        setStatus("listening");
-        return;
-      }
       if (res.status === "ok") {
         setLines((l) => [{ id: crypto.randomUUID(), speaker: res.speaker, original: res.original, translated: res.translated }, ...l].slice(0, 30));
         if (res.audioWavBase64) {
           setStatus("playing");
-          listener.current?.setPaused(true); // sem eco: não ouve a própria tradução
           await playWavBase64(res.audioWavBase64);
-          listener.current?.setPaused(false);
         }
       }
+      listener.current?.setPaused(false);
       setStatus(listener.current ? "listening" : "idle");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(msg && msg.length < 140 ? msg : "Não foi possível traduzir agora. Tente de novo.");
+      listener.current?.setPaused(false);
       if (/minutos acabaram|limite/i.test(msg)) stop();
       else setStatus(listener.current ? "listening" : "idle");
     }
   }
 
   function onSegment(s: Segment) {
-    if (forceTimer.current) clearTimeout(forceTimer.current);
-    const pcm = pending.current ? concatPcm(pending.current, s.pcm) : s.pcm;
-    pending.current = null;
-    queue.current = queue.current.then(() => send(pcm, pcm.length / 16000 > 25));
+    // Microfone mutado enquanto traduz/fala: nada de fila acumulada.
+    listener.current?.setPaused(true);
+    queue.current = queue.current.then(() => send(s.pcm, true));
   }
 
   async function start() {
