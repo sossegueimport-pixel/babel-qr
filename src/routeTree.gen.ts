@@ -61,6 +61,7 @@ import { Route as AuthenticatedAppInterpreteRouteImport } from './routes/_authen
 import { Route as ApiPublicIndexnowRouteImport } from './routes/api/public/indexnow'
 import { Route as ApiPublicWebhooksEfiRouteImport } from './routes/api/public/webhooks/efi'
 import { Route as ApiPublicWebhooksStripeRouteImport } from './routes/api/public/webhooks/stripe'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicWebhooksEfiSplatRouteImport } from './routes/api/public/webhooks/efi.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -327,6 +328,12 @@ const ApiPublicWebhooksStripeRoute = ApiPublicWebhooksStripeRouteImport.update({
   path: '/api/public/webhooks/stripe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebhooksEfiSplatRoute =
   ApiPublicWebhooksEfiSplatRouteImport.update({
     id: '/$',
@@ -386,6 +393,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
 }
 export interface FileRoutesByTo {
@@ -439,6 +447,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
 }
 export interface FileRoutesById {
@@ -495,6 +504,7 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/api/public/webhooks/efi': typeof ApiPublicWebhooksEfiRouteWithChildren
   '/api/public/webhooks/stripe': typeof ApiPublicWebhooksStripeRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/webhooks/efi/$': typeof ApiPublicWebhooksEfiSplatRoute
 }
 export interface FileRouteTypes {
@@ -551,6 +561,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
+    | '/lovable/email/transactional/preview'
     | '/api/public/webhooks/efi/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -604,6 +615,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
+    | '/lovable/email/transactional/preview'
     | '/api/public/webhooks/efi/$'
   id:
     | '__root__'
@@ -659,6 +671,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/api/public/webhooks/efi'
     | '/api/public/webhooks/stripe'
+    | '/lovable/email/transactional/preview'
     | '/api/public/webhooks/efi/$'
   fileRoutesById: FileRoutesById
 }
@@ -707,6 +720,7 @@ export interface RootRouteChildren {
   ApiPublicIndexnowRoute: typeof ApiPublicIndexnowRoute
   ApiPublicWebhooksEfiRoute: typeof ApiPublicWebhooksEfiRouteWithChildren
   ApiPublicWebhooksStripeRoute: typeof ApiPublicWebhooksStripeRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1075,6 +1089,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksStripeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/efi/$': {
       id: '/api/public/webhooks/efi/$'
       path: '/$'
@@ -1176,6 +1197,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicIndexnowRoute: ApiPublicIndexnowRoute,
   ApiPublicWebhooksEfiRoute: ApiPublicWebhooksEfiRouteWithChildren,
   ApiPublicWebhooksStripeRoute: ApiPublicWebhooksStripeRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
