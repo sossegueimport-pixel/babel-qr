@@ -1,4 +1,5 @@
 import { EVENT_ENTITIES } from "./events";
+import { EVERYDAY_ENTITIES } from "./everyday";
 import type { ContentEntity } from "./types";
 
 /**
@@ -1519,4 +1520,5 @@ export const CONTENT_ENTITIES: ContentEntity[] = [
   },
 
   ...EVENT_ENTITIES,
+  ...EVERYDAY_ENTITIES,
 ];
