@@ -25,6 +25,7 @@ const ITEMS_PT = [
   ["Limites de uso", "Cada plano define minutos por mês, minutos por dia, duração máxima por sessão e sessões simultâneas."],
   ["Uso adequado", "O serviço não deve ser usado para conteúdo ilícito, assédio ou gravação clandestina de terceiros."],
   ["Disponibilidade", "A tradução depende de conexão à internet e do serviço de voz do provedor; indisponibilidades pontuais podem ocorrer."],
+  ["Vitrine TouristTalk", "A vitrine pública mostra apenas estabelecimentos com minutos ativos, para que o turista sempre encontre o TouristTalk funcionando. Com 50 minutos ou menos o estabelecimento recebe alerta de recarga; com 10 minutos ou menos sai automaticamente da vitrine e volta sozinho após recarregar. A publicação exige aceite destes termos, e a moderação final é da administração."],
 ];
 
 function Terms() {

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMyListing, saveMyListing } from "@/lib/directory.functions";
 import { SEGMENTS } from "@/lib/directory/destinations";
 import { AMENITIES } from "@/lib/directory/listing";
+import { listingBalanceState, listingLang, listingTexts } from "@/lib/directory/visibility";
 
 const AMENITY_LABEL: Record<string, string> = {
   wifi: "Wi-Fi grátis",
@@ -64,6 +65,10 @@ export function ListingEditor() {
   );
   const amenities = (form["amenities"] as string[]) ?? [];
   const moderated = q.data.listing && q.data.listing.moderation_status !== "ok";
+  const minutes = q.data.remainingMinutes;
+  const balance = listingBalanceState(minutes);
+  const tx = listingTexts(listingLang(q.data.merchant.native_language));
+  const termsDone = Boolean(q.data.listing?.terms_accepted_at);
 
   return (
     <div className="grid gap-4 rounded-2xl border border-border p-5">
@@ -76,6 +81,12 @@ export function ListingEditor() {
           Ver a vitrine pública →
         </a>
       </div>
+      {balance !== "ok" ? (
+        <div className={`rounded-xl p-3 text-sm ${balance === "paused" ? "bg-destructive/10 text-destructive" : "bg-accent text-accent-foreground"}`}>
+          <p>{balance === "paused" ? tx.paused(minutes) : tx.low(minutes)}</p>
+          <a href="/pricing" className="mt-2 inline-block font-semibold underline">{tx.recharge} →</a>
+        </div>
+      ) : null}
       {moderated ? (
         <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
           Sua ficha está em revisão pela administração e não aparece na vitrine no momento.
@@ -85,6 +96,15 @@ export function ListingEditor() {
         <input type="checkbox" checked={Boolean(form["published"])} onChange={(e) => set("published", e.target.checked)} />
         Desejo exibir meu comércio na vitrine pública TouristTalk
       </label>
+      {!termsDone ? (
+        <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={Boolean(form["acceptTerms"])} onChange={(e) => set("acceptTerms", e.target.checked)} />
+          <span>
+            {tx.terms}{" "}
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold underline">{tx.termsLink}</a>
+          </span>
+        </label>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         {text("display_name", "Nome na vitrine")}
         <label className="grid gap-1 text-sm">
