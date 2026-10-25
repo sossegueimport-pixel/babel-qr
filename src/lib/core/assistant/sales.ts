@@ -99,5 +99,7 @@ export function refusalFor(text: string): string {
 
 /** Remove links externos que o modelo eventualmente gere. */
 export function scrubOutput(text: string): string {
-  return text.replace(/https?:\/\/(?!(www\.)?touristtalk\.com\.br)[^\s)]+/gi, "").trim();
+  return text
+    .replace(/\[([^\]]*)\]\((\/[^)\s]*)\)/g, "$2")
+    .replace(/https?:\/\/(?!(www\.)?touristtalk\.com\.br)[^\s)]+/gi, "").trim();
 }
