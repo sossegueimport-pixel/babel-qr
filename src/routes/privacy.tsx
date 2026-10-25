@@ -13,6 +13,8 @@ export const Route = createFileRoute("/privacy")({
       },
       { property: "og:title", content: "Privacidade — TouristTalk" },
       { property: "og:description", content: "Política de privacidade e retenção de dados do TouristTalk." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/privacy" }],
   }),

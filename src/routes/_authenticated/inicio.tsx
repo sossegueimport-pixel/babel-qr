@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated/inicio")({
       },
       { property: "og:title", content: "Entrando no seu painel — TouristTalk" },
       { property: "og:description", content: "Redirecionamento automático conforme o seu perfil de acesso." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: InicioPage,

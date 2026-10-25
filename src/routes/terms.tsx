@@ -9,10 +9,12 @@ export const Route = createFileRoute("/terms")({
       {
         name: "description",
         content:
-          "Termos de uso da plataforma TouristTalk: assinatura do comerciante, limites de uso por plano e uso gratuito pelo turista.",
+          "Condições de uso do TouristTalk: minutos pré-pagos para estabelecimentos, atendimento gratuito ao turista e critérios de participação na vitrine pública.",
       },
       { property: "og:title", content: "Termos de uso — TouristTalk" },
-      { property: "og:description", content: "Condições de uso e assinatura da plataforma TouristTalk." },
+      { property: "og:description", content: "Minutos pré-pagos, uso adequado e participação dos estabelecimentos na vitrine TouristTalk." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/terms" }],
   }),
