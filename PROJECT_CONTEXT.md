@@ -110,3 +110,6 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 ## Vitrine — regra de saldo (out/2026)
 - Só aparecem na /vitrine comércios com saldo > 10 min (regra única em src/lib/directory/visibility.ts, aplicada no servidor em listPublicListings). Alerta de recarga com ≤ 50 min; pausa automática com ≤ 10 min; volta sozinho após recarga.
 - Publicar exige aceite dos termos (merchant_listings.terms_accepted_at); cláusula em /terms. Mensagens no idioma nativo do comerciante (pt/en/es). Assistente de vendas conhece a regra.
+
+## Administrador geral
+- Único admin da plataforma: lnbduplo@hotmail.com (travado no banco: índice de admin único + trigger que recusa qualquer outro usuário). Mantém acessos de comerciante e turista.
