@@ -213,4 +213,5 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 - [x] Vitrine fase 1 (/vitrine: destinos, GPS, busca, segmentos)
 - [x] Vitrine fase 2: ficha do comerciante (aba VITRINE) + perfis reais em /vitrine
 - [ ] Vitrine fase 3: avaliações pós-conversa + moderação admin
-- [ ] SEO: corrigir metadados faltantes por página e validar idioma/prévias no HTML entregue; publicação depende de autorização.
+- [x] SEO: completar metadados por página e validar 89 URLs públicas; idioma e OG da home já presentes, dois alertas incorretos não marcados como corrigidos.
+- [ ] SEO: publicar ajustes e reavaliar os alertas de idioma/OG da home — bloqueio: autorização explícita de publicação; Rescan pelo usuário.

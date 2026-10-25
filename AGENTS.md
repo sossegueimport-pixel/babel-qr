@@ -35,3 +35,4 @@ sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sem
 - Authentication emails retain the official managed auth handler and all six action types, with email-safe styling shared in auth-styles.ts. Why: branding must not duplicate verification or affect account access.
 - Partes opcionais da tela (widgets, chat) ficam dentro de `ErrorBoundary` (`src/components/ErrorBoundary.tsx`). Why: falha de um widget nunca pode deixar a página em branco.
 - Vitrine pública vive em src/lib/directory/* e merchant_listings; moderação (moderation_status) só por admin. Why: módulo isolado do fluxo de tradução e cobrança.
+- Keep page-specific SEO metadata in leaf head() declarations and document language in the root shell's pathname mapping. Why: this avoids duplicate canonical/share tags and preserves localized crawler output.
