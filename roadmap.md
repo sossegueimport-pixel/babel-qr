@@ -213,3 +213,4 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 - [x] Vitrine fase 1 (/vitrine: destinos, GPS, busca, segmentos)
 - [x] Vitrine fase 2: ficha do comerciante (aba VITRINE) + perfis reais em /vitrine
 - [ ] Vitrine fase 3: avaliações pós-conversa + moderação admin
+- [ ] SEO: corrigir metadados faltantes por página e validar idioma/prévias no HTML entregue; publicação depende de autorização.
