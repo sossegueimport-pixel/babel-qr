@@ -31,13 +31,15 @@ export const Route = createFileRoute("/_authenticated/painel")({
       { title: "Painel do estabelecimento — TouristTalk" },
       {
         name: "description",
-        content: "Gerencie seu QR Code permanente, atendimento, uso e plano de assinatura.",
+        content: "Gerencie seus QR Codes, equipe, atendimento, vitrine e recargas de minutos pré-pagos no TouristTalk.",
       },
       { property: "og:title", content: "Painel do estabelecimento — TouristTalk" },
       {
         property: "og:description",
         content: "QR Code, atendimento, consumo e cobrança do seu ponto de tradução.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PainelPage,

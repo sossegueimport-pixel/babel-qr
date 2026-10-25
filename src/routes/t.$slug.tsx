@@ -20,6 +20,8 @@ export const Route = createFileRoute("/t/$slug")({
         property: "og:description",
         content: "Tradução de voz em tempo real. Sem instalar aplicativo.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TouristPage,

@@ -422,6 +422,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       },
       { property: "og:title", content: "Administração — TouristTalk" },
       { property: "og:description", content: "Painel administrativo da plataforma de tradução." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminPage,

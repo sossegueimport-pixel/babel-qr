@@ -16,6 +16,8 @@ export const Route = createFileRoute("/how-it-works")({
         property: "og:description",
         content: "Do QR Code à conversa traduzida em tempo real, em seis passos simples.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/how-it-works" }],
   }),

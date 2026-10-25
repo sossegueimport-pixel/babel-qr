@@ -17,6 +17,8 @@ export const Route = createFileRoute("/convite/$token")({
       },
       { property: "og:title", content: "Aceitar convite de atendimento — TouristTalk" },
       { property: "og:description", content: "Ative seu perfil de atendente e comece a receber chamadas." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ConvitePage,

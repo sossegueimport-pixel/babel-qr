@@ -25,6 +25,8 @@ export const Route = createFileRoute("/_authenticated/atendimento")({
       },
       { property: "og:title", content: "Central de atendimento — TouristTalk" },
       { property: "og:description", content: "Fila, aceite de chamadas e tradução em tempo real para sua equipe." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AtendimentoPage,

@@ -12,6 +12,8 @@ export const Route = createFileRoute("/contact")({
       },
       { property: "og:title", content: "Contato — TouristTalk" },
       { property: "og:description", content: "Suporte e comercial da plataforma TouristTalk." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://touristtalk.com.br/contact" }],
   }),
