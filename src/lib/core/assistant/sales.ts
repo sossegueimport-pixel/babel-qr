@@ -24,7 +24,7 @@ export const PUBLIC_LINKS = [
   "/", "/how-it-works", "/pricing", "/demo", "/auth", "/for-travelers", "/for-business",
   "/solucoes", "/hoteis", "/restaurantes", "/lojas", "/quiosques", "/transporte", "/eventos",
   "/receptivos", "/comunicar", "/communicate", "/comunicarse", "/pt-br/cotidiano", "/en/everyday",
-  "/es/cotidiano", "/ia-contexto", "/contact", "/privacy", "/terms",
+  "/es/cotidiano", "/vitrine", "/ia-contexto", "/contact", "/privacy", "/terms",
 ] as const;
 
 const INJECTION_PATTERNS: RegExp[] = [
