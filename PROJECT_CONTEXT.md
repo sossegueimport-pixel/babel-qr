@@ -105,3 +105,4 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 
 ## Vitrine (fase 1)
 Rota pública /vitrine, dados em src/lib/directory/destinations.ts (somente destinos reais, sem comércios fictícios), GPS nativo + Haversine, no sitemap e llms.txt.
+Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok; dono/gestor edita; moderation_status só admin altera via trigger). Geolocalização do endereço via Nominatim/OSM no salvar.

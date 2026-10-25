@@ -3,6 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QrCodesPanel } from "@/components/QrCodesPanel";
 import { TeamPanel } from "@/components/TeamPanel";
+import { ListingEditor } from "@/components/site/ListingEditor";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { OfflineReadiness } from "@/components/OfflineReadiness";
 import {
   getMyMerchant,
@@ -106,7 +108,7 @@ function PainelPage() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("restaurante");
   const [country, setCountry] = useState("BR");
-  const [tab, setTab] = useState<"qr" | "equipe" | "uso" | "plano">("qr");
+  const [tab, setTab] = useState<"qr" | "equipe" | "uso" | "plano" | "vitrine">("qr");
 
   const { data: merchant, isLoading } = useQuery({
     queryKey: ["my-merchant"],
@@ -346,7 +348,7 @@ function PainelPage() {
             </div>
 
             <div className="flex flex-wrap gap-2 print:hidden">
-              {(["qr", "equipe", "uso", "plano"] as const).map((t) => (
+              {(["qr", "equipe", "vitrine", "uso", "plano"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -355,6 +357,8 @@ function PainelPage() {
                 >
                   {t === "qr"
                     ? "QR CODE"
+                    : t === "vitrine"
+                      ? "VITRINE"
                     : t === "equipe"
                       ? "EQUIPE"
                       : t === "uso"
@@ -366,6 +370,12 @@ function PainelPage() {
 
             {tab === "equipe" ? (
               <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} />
+            ) : null}
+
+            {tab === "vitrine" ? (
+              <ErrorBoundary name="vitrine-editor">
+                <ListingEditor />
+              </ErrorBoundary>
             ) : null}
 
             {tab === "qr" ? <QrCodesPanel onSeePlans={() => setTab("plano")} /> : null}

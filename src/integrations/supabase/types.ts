@@ -656,6 +656,89 @@ export type Database = {
           },
         ]
       }
+      merchant_listings: {
+        Row: {
+          address: string | null
+          amenities: string[]
+          city: string
+          country: string
+          created_at: string
+          description: string | null
+          display_name: string
+          instagram: string | null
+          languages: string[]
+          lat: number | null
+          lng: number | null
+          merchant_id: string
+          moderation_status: string
+          neighborhood: string | null
+          phone: string | null
+          published: boolean
+          region: string | null
+          segment: string
+          updated_at: string
+          website: string | null
+          wechat: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          address?: string | null
+          amenities?: string[]
+          city?: string
+          country?: string
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          instagram?: string | null
+          languages?: string[]
+          lat?: number | null
+          lng?: number | null
+          merchant_id: string
+          moderation_status?: string
+          neighborhood?: string | null
+          phone?: string | null
+          published?: boolean
+          region?: string | null
+          segment?: string
+          updated_at?: string
+          website?: string | null
+          wechat?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[]
+          city?: string
+          country?: string
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          instagram?: string | null
+          languages?: string[]
+          lat?: number | null
+          lng?: number | null
+          merchant_id?: string
+          moderation_status?: string
+          neighborhood?: string | null
+          phone?: string | null
+          published?: boolean
+          region?: string | null
+          segment?: string
+          updated_at?: string
+          website?: string | null
+          wechat?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_listings_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: true
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       merchant_members: {
         Row: {
           created_at: string
