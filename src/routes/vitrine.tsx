@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { listPublicListings } from "@/lib/directory.functions";
+import { distanceKm, type Segment } from "@/lib/directory/destinations";
+import { whatsappLink } from "@/lib/directory/listing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SitePage, PageIntro } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
@@ -51,10 +54,12 @@ export const Route = createFileRoute("/vitrine")({
       },
     ],
   }),
+  loader: () => listPublicListings(),
   component: VitrinePage,
 });
 
 function VitrinePage() {
+  const listings = Route.useLoaderData();
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState<string | null>(null);
   const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(null);
@@ -65,6 +70,15 @@ function VitrinePage() {
     if (!origin) return filtered.map((d) => ({ d, km: null as number | null }));
     return sortByDistance(origin, filtered);
   }, [query, origin]);
+
+  const shops = useMemo(() => {
+    const q = query.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const rows = listings
+      .filter((l) => !segment || l.segment === (segment as Segment))
+      .filter((l) => !q || `${l.display_name} ${l.city} ${l.neighborhood ?? ""} ${l.region ?? ""} ${l.country}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q))
+      .map((l) => ({ l, km: origin && l.lat != null && l.lng != null ? distanceKm(origin, { lat: l.lat, lng: l.lng }) : null }));
+    return origin ? rows.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9)) : rows;
+  }, [listings, query, segment, origin]);
 
   function locate() {
     if (!("geolocation" in navigator)) {
@@ -113,6 +127,46 @@ function VitrinePage() {
             </Button>
           ))}
         </div>
+
+        {shops.length > 0 && (
+          <>
+            <h2 className="mt-8 text-xl font-semibold">Estabelecimentos com TouristTalk · Businesses</h2>
+            <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {shops.map(({ l, km }) => (
+                <li key={l.merchant_id} className="rounded-xl border-2 border-primary/40 bg-card p-5 text-card-foreground">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-lg font-semibold">{l.display_name}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {SEGMENTS.find((s) => s.id === l.segment)?.pt} · {[l.neighborhood, l.city, l.country].filter(Boolean).join(", ")}
+                      </p>
+                    </div>
+                    {km !== null && <span className="rounded-full bg-secondary px-2 py-1 text-xs">{formatDistance(km)}</span>}
+                  </div>
+                  {l.description && <p className="mt-2 text-sm">{l.description}</p>}
+                  <p className="mt-2 text-xs text-muted-foreground">✓ Atende turistas no idioma deles com TouristTalk</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {l.whatsapp && (
+                      <Button asChild size="sm">
+                        <a href={whatsappLink(l.whatsapp, "Olá! Encontrei vocês no TouristTalk. / Hi! I found you on TouristTalk.")} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                      </Button>
+                    )}
+                    {l.phone && <Button asChild size="sm" variant="outline"><a href={`tel:${l.phone}`}>Ligar / Call</a></Button>}
+                    {l.lat != null && l.lng != null && (
+                      <Button asChild size="sm" variant="outline">
+                        <a href={mapsUrl({ lat: l.lat, lng: l.lng })} target="_blank" rel="noopener noreferrer">Como chegar</a>
+                      </Button>
+                    )}
+                    {l.website && <Button asChild size="sm" variant="ghost"><a href={l.website} target="_blank" rel="noopener noreferrer nofollow">Site</a></Button>}
+                    {l.instagram && <Button asChild size="sm" variant="ghost"><a href={`https://instagram.com/${l.instagram}`} target="_blank" rel="noopener noreferrer nofollow">Instagram</a></Button>}
+                    {l.wechat && <span className="self-center text-xs text-muted-foreground">WeChat: {l.wechat}</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <h2 className="mt-10 text-xl font-semibold">Destinos · Destinations</h2>
+          </>
+        )}
 
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {results.map(({ d, km }) => (
