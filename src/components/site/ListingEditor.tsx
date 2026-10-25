@@ -62,7 +62,7 @@ export function ListingEditor() {
       />
     </label>
   );
-  const amenities = (form.amenities as string[]) ?? [];
+  const amenities = (form["amenities"] as string[]) ?? [];
   const moderated = q.data.listing && q.data.listing.moderation_status !== "ok";
 
   return (
@@ -79,7 +79,7 @@ export function ListingEditor() {
         </p>
       ) : null}
       <label className="flex items-center gap-3 rounded-xl bg-muted p-3 text-sm font-semibold">
-        <input type="checkbox" checked={Boolean(form.published)} onChange={(e) => set("published", e.target.checked)} />
+        <input type="checkbox" checked={Boolean(form["published"])} onChange={(e) => set("published", e.target.checked)} />
         Desejo exibir meu comércio na vitrine pública TouristTalk
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -87,7 +87,7 @@ export function ListingEditor() {
         <label className="grid gap-1 text-sm">
           <span className="font-semibold text-muted-foreground">Tipo de negócio</span>
           <select
-            value={String(form.segment)}
+            value={String(form["segment"])}
             onChange={(e) => set("segment", e.target.value)}
             className="min-h-11 rounded-xl border border-input bg-background px-3"
           >
@@ -109,7 +109,7 @@ export function ListingEditor() {
       <label className="grid gap-1 text-sm">
         <span className="font-semibold text-muted-foreground">Descrição curta</span>
         <textarea
-          value={String(form.description ?? "")}
+          value={String(form["description"] ?? "")}
           maxLength={500}
           onChange={(e) => set("description", e.target.value)}
           className="min-h-20 rounded-xl border border-input bg-background p-3"
