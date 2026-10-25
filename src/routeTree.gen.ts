@@ -42,6 +42,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TransporteRouteImport } from './routes/transporte'
+import { Route as VitrineRouteImport } from './routes/vitrine'
 import { Route as LocaleSplatRouteImport } from './routes/$locale.$'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated.app'
@@ -232,6 +233,11 @@ const TransporteRoute = TransporteRouteImport.update({
   path: '/transporte',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VitrineRoute = VitrineRouteImport.update({
+  id: '/vitrine',
+  path: '/vitrine',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaleSplatRoute = LocaleSplatRouteImport.update({
   id: '/$locale/$',
   path: '/$locale/$',
@@ -386,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/vitrine': typeof VitrineRoute
   '/$locale/$': typeof LocaleSplatRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
@@ -443,6 +450,7 @@ export interface FileRoutesByTo {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/vitrine': typeof VitrineRoute
   '/$locale/$': typeof LocaleSplatRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/atendimento': typeof AuthenticatedAtendimentoRoute
@@ -501,6 +509,7 @@ export interface FileRoutesById {
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
   '/transporte': typeof TransporteRoute
+  '/vitrine': typeof VitrineRoute
   '/$locale/$': typeof LocaleSplatRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/vitrine'
     | '/$locale/$'
     | '/admin'
     | '/app'
@@ -617,6 +627,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/vitrine'
     | '/$locale/$'
     | '/admin'
     | '/atendimento'
@@ -674,6 +685,7 @@ export interface FileRouteTypes {
     | '/solucoes'
     | '/terms'
     | '/transporte'
+    | '/vitrine'
     | '/$locale/$'
     | '/_authenticated/admin'
     | '/_authenticated/app'
@@ -733,6 +745,7 @@ export interface RootRouteChildren {
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
   TransporteRoute: typeof TransporteRoute
+  VitrineRoute: typeof VitrineRoute
   LocaleSplatRoute: typeof LocaleSplatRoute
   ConviteTokenRoute: typeof ConviteTokenRoute
   DemoCodeRoute: typeof DemoCodeRoute
@@ -982,6 +995,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransporteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vitrine': {
+      id: '/vitrine'
+      path: '/vitrine'
+      fullPath: '/vitrine'
+      preLoaderRoute: typeof VitrineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale/$': {
       id: '/$locale/$'
       path: '/$locale/$'
@@ -1226,6 +1246,7 @@ const rootRouteChildren: RootRouteChildren = {
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
   TransporteRoute: TransporteRoute,
+  VitrineRoute: VitrineRoute,
   LocaleSplatRoute: LocaleSplatRoute,
   ConviteTokenRoute: ConviteTokenRoute,
   DemoCodeRoute: DemoCodeRoute,
