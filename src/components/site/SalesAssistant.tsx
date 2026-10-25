@@ -4,17 +4,20 @@ import { useServerFn } from "@tanstack/react-start";
 import { MessageCircle, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { askSalesAssistant } from "@/lib/assistant.functions";
+import { PUBLIC_LINKS } from "@/lib/core/assistant/sales";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
 const SUGGESTIONS = ["Como funciona para hotéis?", "How can I try it now?", "¿Cuáles son los planes?"];
+const ALLOWED = new Set<string>(PUBLIC_LINKS);
+const FAIL = "Não consegui responder agora. Tente novamente ou escreva para contato@pagcar.com.br.";
 
 function Rich({ text }: { text: string }) {
-  const parts = text.split(/(\/[a-z0-9\-/]*[a-z0-9])/gi);
+  const parts = String(text ?? "").split(/(\/[a-z0-9\-/]*[a-z0-9])/gi);
   return (
     <>
       {parts.map((p, i) =>
-        /^\/[a-z0-9\-/]+$/i.test(p) ? (
+        ALLOWED.has(p) ? (
           <Link key={i} to={p as "/"} className="font-medium text-primary underline">{p}</Link>
         ) : (
           <Fragment key={i}>{p.replace(/\*\*/g, "")}</Fragment>
@@ -42,15 +45,16 @@ export function SalesAssistant() {
     setTurns([...history, { role: "user", content: msg }]);
     setInput("");
     setBusy(true);
+    let reply = FAIL;
     try {
       const r = await ask({ data: { message: msg, history } });
-      const reply = r.reply || (r.error === "rate_limited"
-        ? "Muitas mensagens agora. Tente em alguns minutos. / Too many messages, try again soon."
-        : "Não consegui responder agora. Escreva para contato@pagcar.com.br.");
-      setTurns((t) => [...t, { role: "assistant", content: reply }]);
-    } catch {
-      setTurns((t) => [...t, { role: "assistant", content: "Não consegui responder agora. Tente novamente." }]);
+      if (r && typeof r.reply === "string" && r.reply) reply = r.reply;
+      else if (r?.error === "rate_limited")
+        reply = "Muitas mensagens agora. Tente em alguns minutos. / Too many messages, try again soon.";
+    } catch (e) {
+      console.warn("[assistant] send failed", e);
     } finally {
+      setTurns((t) => [...t, { role: "assistant", content: reply }]);
       setBusy(false);
     }
   }
