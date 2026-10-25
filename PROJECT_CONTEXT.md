@@ -97,3 +97,7 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - 2026-10-24: catálogo ampliado para 27 idiomas Azure (targetCode p/ zh-Hans etc.), busca no seletor /q; demo travada em en-US/es-ES no servidor (DEMO_GUEST_LANGUAGES).
 - 2026-10-24: Etapa 1 SOS — tabela emergency_profiles (RLS só dono; leitura pública só por token aleatório e com ficha ligada; sem consumo de minutos), rotas /app/emergencia e /sos/$token (noindex, bloqueada no robots). Comutador Turista/Comerciante já existia no CORE (account/mode) e foi reutilizado.
 - 2026-10-24: Etapa 2 — Intérprete de bolso (/app/interprete), bloco separado do QR: Google Gemini via Lovable AI (entende pausa/fim de frase, traduz) + voz Gemini TTS; débito por fala em consumeSeconds (mesma carteira, idempotente). Exceção autorizada pelo usuário à regra 'só Azure' APENAS neste modo; atendimento por QR segue 100% Azure. Testado: fala real em inglês → tradução PT correta (~2,4 s). Custo por minuto do Gemini ainda não medido no motor de preços.
+
+## Assistente de vendas multilíngue (2026-10-25)
+- Botão flutuante "Fale comigo no seu idioma" em todas as páginas públicas (SiteShell).
+- Regras puras em src/lib/core/assistant/sales.ts (anti-injection, sanitização, escopo turismo, links só internos); servidor em src/lib/assistant.functions.ts (público, limite 30 msgs/h por visitante, só lê pacotes públicos + llms.txt). Testes: tests/core/sales-assistant.test.ts.
