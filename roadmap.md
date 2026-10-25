@@ -210,3 +210,6 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 - [ ] Gate Stripe Test Mode: relatorio PASS/FAIL de 12 itens antes de LIVE
 - [ ] PAYMENTS_ENABLED / REAL_PAYMENTS_ENABLED permanecem false ate o gate
 - [ ] Planejar vitrine orgânica segmentada (país/região/cidade/bairro/tipo de comércio) com avaliações e suspensão automática revisável pelo admin — aguarda planejamento com o usuário.
+- [x] Vitrine fase 1 (/vitrine: destinos, GPS, busca, segmentos)
+- [ ] Vitrine fase 2: ficha do comerciante + perfis reais
+- [ ] Vitrine fase 3: avaliações pós-conversa + moderação admin

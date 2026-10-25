@@ -27,6 +27,7 @@ const STATIC_TITLES: Record<string, string> = {
   "/transporte": "Transporte e motoristas",
   "/eventos": "Eventos e feiras",
   "/receptivos": "Receptivos e guias",
+  "/vitrine": "Vitrine de destinos e comércios com atendimento multilíngue",
   "/ia-contexto": "Fatos oficiais para assistentes de IA (PT/EN/ES)",
 };
 

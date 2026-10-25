@@ -102,3 +102,6 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - Botão flutuante "Fale comigo no seu idioma" em todas as páginas públicas (SiteShell).
 - Regras puras em src/lib/core/assistant/sales.ts (anti-injection, sanitização, escopo turismo, links só internos); servidor em src/lib/assistant.functions.ts (público, limite 30 msgs/h por visitante, só lê pacotes públicos + llms.txt). Testes: tests/core/sales-assistant.test.ts.
 - 2026-10-25: assistente de vendas blindado — ErrorBoundary genérico (src/components/ErrorBoundary.tsx) isola o chat (falha mostra "Reabrir assistente", página continua); servidor nunca lança erro ao chat; links só de páginas públicas permitidas; prompt com qualificação de intenção (turista x negócio) e próximo passo. Testado celular/desktop + falha de rede simulada; 7 testes.
+
+## Vitrine (fase 1)
+Rota pública /vitrine, dados em src/lib/directory/destinations.ts (somente destinos reais, sem comércios fictícios), GPS nativo + Haversine, no sitemap e llms.txt.
