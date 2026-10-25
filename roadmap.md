@@ -209,3 +209,4 @@ consulta reportada em 28 dias; demais páginas "discovered, not indexed". Corrig
 - [x] Vitrine publica e painel migrados de assinatura para recarga de minutos
 - [ ] Gate Stripe Test Mode: relatorio PASS/FAIL de 12 itens antes de LIVE
 - [ ] PAYMENTS_ENABLED / REAL_PAYMENTS_ENABLED permanecem false ate o gate
+- [ ] Planejar vitrine orgânica segmentada (país/região/cidade/bairro/tipo de comércio) com avaliações e suspensão automática revisável pelo admin — aguarda planejamento com o usuário.
