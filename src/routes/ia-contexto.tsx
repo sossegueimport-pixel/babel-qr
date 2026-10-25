@@ -22,7 +22,19 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Quais idiomas são suportados?",
-    a: "Português (Brasil), inglês e espanhol são os idiomas iniciais. A demonstração gratuita usa inglês e espanhol.",
+    a: "Com minutos pré-pagos, o atendimento por QR Code oferece 27 idiomas de voz, entre eles português, inglês, espanhol, francês, alemão, italiano, japonês, chinês, coreano, árabe, russo, hindi e tailandês. A demonstração gratuita usa só inglês e espanhol. O conteúdo do site está em português, inglês e espanhol.",
+  },
+  {
+    q: "Quais são os modos de uso?",
+    a: "Dois modos: (1) QR Code no balcão — turista e atendente conversam cada um no seu celular, sem instalar aplicativo; (2) Intérprete de bolso — um único celular entre duas pessoas, que escuta, percebe a pausa, traduz e fala em voz alta no idioma do outro.",
+  },
+  {
+    q: "O TouristTalk é um tradutor online?",
+    a: "É um tradutor de voz em tempo real voltado a conversas presenciais de viagem e turismo (hotel, restaurante, táxi, loja, aeroporto, eventos), funcionando no navegador. Não é um tradutor de textos ou documentos.",
+  },
+  {
+    q: "O que é a vitrine TouristTalk?",
+    a: "Um diretório público em /vitrine com destinos e estabelecimentos que atendem em vários idiomas pelo TouristTalk. Só aparecem comércios com saldo ativo de minutos; perfis são moderados pelo administrador.",
   },
   {
     q: "Quanto custa?",
