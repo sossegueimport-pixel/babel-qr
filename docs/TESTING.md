@@ -8,7 +8,7 @@
 | Data | Tipos | Testes |
 |---|---|---|
 | 2026-10-13 | limpo | 251 pass / 0 fail, 840 expects, 29 arquivos |
-| 2026-10-25 (SEO) | build automático, conferir resultado | 9 pass / 0 fail (`seo-foundation` + `directory`) |
+| 2026-10-25 (SEO) | build automático OK às 19:13:07 UTC | 9 pass / 0 fail (`seo-foundation` + `directory`) |
 
 Verificação HTTP de SEO (2026-10-25): 89 URLs do sitemap no preview retornam 200, título/descrição únicos, og:title, og:description, og:type, twitter:card e html lang presentes. Home publicada já entrega lang pt-BR e OG completo; nenhuma publicação efetuada nesta tarefa.
 
