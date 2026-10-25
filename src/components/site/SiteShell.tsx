@@ -5,6 +5,7 @@ import { NICHES } from "@/lib/niches";
 import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
 import { BetaBalloon } from "@/components/site/BetaBalloon";
+import { SalesAssistant } from "@/components/site/SalesAssistant";
 import { useSessionHome } from "@/lib/core/navigation";
 
 function LocaleSwitch() {
@@ -237,6 +238,7 @@ export function SitePage({ children }: { children: ReactNode }) {
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <BetaBalloon />
+      <SalesAssistant />
     </div>
   );
 }
