@@ -1,0 +1,1 @@
+ALTER TABLE public.merchant_listings ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
