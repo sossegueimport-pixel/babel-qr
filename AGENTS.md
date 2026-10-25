@@ -34,3 +34,4 @@ sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sem
 - App emails use only the shared scaffolded sendTemplateEmail helper from feature-specific server handlers; never create email queues, tables or generic send endpoints. Why: managed delivery owns retries, suppression and unsubscribe, avoiding duplicated infrastructure.
 - Authentication emails retain the official managed auth handler and all six action types, with email-safe styling shared in auth-styles.ts. Why: branding must not duplicate verification or affect account access.
 - Partes opcionais da tela (widgets, chat) ficam dentro de `ErrorBoundary` (`src/components/ErrorBoundary.tsx`). Why: falha de um widget nunca pode deixar a página em branco.
+- Vitrine pública vive em src/lib/directory/* e merchant_listings; moderação (moderation_status) só por admin. Why: módulo isolado do fluxo de tradução e cobrança.
