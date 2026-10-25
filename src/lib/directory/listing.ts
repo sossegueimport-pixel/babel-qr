@@ -47,7 +47,8 @@ export function cleanUrl(v: unknown): string | null {
   }
 }
 
-export function sanitizeListing(raw: Record<string, unknown>): ListingInput {
+export function sanitizeListing(input: Record<string, unknown>): ListingInput {
+  const raw = input as { [k: string]: unknown } & Partial<Record<"segment"|"display_name"|"city"|"published"|"description"|"country"|"region"|"neighborhood"|"address"|"phone"|"whatsapp"|"wechat"|"website"|"instagram"|"amenities", unknown>>;
   const segment = LISTING_SEGMENTS.includes(raw.segment as Segment) ? (raw.segment as Segment) : "comercio";
   const name = clean(raw.display_name, 80);
   const city = clean(raw.city, 80);

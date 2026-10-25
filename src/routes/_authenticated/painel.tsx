@@ -373,7 +373,7 @@ function PainelPage() {
             ) : null}
 
             {tab === "vitrine" ? (
-              <ErrorBoundary>
+              <ErrorBoundary name="vitrine-editor">
                 <ListingEditor />
               </ErrorBoundary>
             ) : null}
