@@ -24,7 +24,7 @@ export const PUBLIC_LINKS = [
   "/", "/how-it-works", "/pricing", "/demo", "/auth", "/for-travelers", "/for-business",
   "/solucoes", "/hoteis", "/restaurantes", "/lojas", "/quiosques", "/transporte", "/eventos",
   "/receptivos", "/comunicar", "/communicate", "/comunicarse", "/pt-br/cotidiano", "/en/everyday",
-  "/es/cotidiano", "/ia-contexto", "/contact", "/privacy", "/terms",
+  "/es/cotidiano", "/vitrine", "/ia-contexto", "/contact", "/privacy", "/terms",
 ] as const;
 
 const INJECTION_PATTERNS: RegExp[] = [
@@ -83,6 +83,7 @@ export function salesPrompt(knowledge: string, packages: readonly PublicPackageF
     "PACOTES PRÉ-PAGOS ATUAIS (recarga única, sem assinatura, sem renovação automática):",
     pkgs,
     "Teste grátis: /demo com até 2 minutos, em inglês e espanhol. Créditos comprados liberam todos os idiomas.",
+    "VITRINE MUNDIAL (/vitrine): comerciantes aparecem gratuitamente para turistas do mundo todo, por cidade, segmento e proximidade, desde que mantenham minutos ativos. Com 50 minutos o comerciante recebe alerta de recarga; com 10 minutos sai da vitrine e volta automaticamente ao recarregar. Exige aceite dos termos (/terms) e aprovação da administração. Incentive o comerciante a manter saldo para continuar na rede mundial TouristTalk.",
     "",
     "FATOS PÚBLICOS DO SITE:",
     knowledge.slice(0, 12000),

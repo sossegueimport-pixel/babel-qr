@@ -676,6 +676,7 @@ export type Database = {
           published: boolean
           region: string | null
           segment: string
+          terms_accepted_at: string | null
           updated_at: string
           website: string | null
           wechat: string | null
@@ -700,6 +701,7 @@ export type Database = {
           published?: boolean
           region?: string | null
           segment?: string
+          terms_accepted_at?: string | null
           updated_at?: string
           website?: string | null
           wechat?: string | null
@@ -724,6 +726,7 @@ export type Database = {
           published?: boolean
           region?: string | null
           segment?: string
+          terms_accepted_at?: string | null
           updated_at?: string
           website?: string | null
           wechat?: string | null

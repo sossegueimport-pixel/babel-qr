@@ -10,16 +10,18 @@ export const getMyListing = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data: merchant } = await context.supabase
       .from("merchants")
-      .select("id, name, country")
+      .select("id, name, country, native_language")
       .eq("owner_user_id", context.userId)
       .maybeSingle();
     if (!merchant) return null;
     const { data } = await context.supabase
       .from("merchant_listings")
-      .select(`${PUBLIC_COLUMNS}, published, moderation_status`)
+      .select(`${PUBLIC_COLUMNS}, published, moderation_status, terms_accepted_at`)
       .eq("merchant_id", merchant.id)
       .maybeSingle();
-    return { merchant, listing: data };
+    const { getWallet } = await import("./core/credits/credits.server");
+    const wallet = await getWallet(context.supabase, { userId: context.userId, merchantId: merchant.id });
+    return { merchant, listing: data, remainingMinutes: wallet.remainingMinutes };
   });
 
 async function geocode(q: string): Promise<{ lat: number; lng: number } | null> {
@@ -43,9 +45,10 @@ export const saveMyListing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(async (data: Record<string, unknown>) => {
     const { sanitizeListing } = await import("./directory/listing");
-    return sanitizeListing(data ?? {});
+    return { ...sanitizeListing(data ?? {}), acceptTerms: data?.["acceptTerms"] === true };
   })
   .handler(async ({ data, context }) => {
+    const { acceptTerms, ...fields } = data;
     const { data: merchant } = await context.supabase
       .from("merchants")
       .select("id, native_language, available_languages")
@@ -53,19 +56,33 @@ export const saveMyListing = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!merchant) throw new Error("Crie seu estabelecimento primeiro.");
 
-    const place = [data.address, data.neighborhood, data.city, data.region, data.country].filter(Boolean).join(", ");
-    const coords = data.city ? await geocode(place) : null;
+    const { data: existing } = await context.supabase
+      .from("merchant_listings")
+      .select("terms_accepted_at")
+      .eq("merchant_id", merchant.id)
+      .maybeSingle();
+    const termsAt = existing?.terms_accepted_at ?? (acceptTerms ? new Date().toISOString() : null);
+    if (fields.published && !termsAt) {
+      const { listingTexts, listingLang } = await import("./directory/visibility");
+      throw new Error(listingTexts(listingLang(merchant.native_language)).termsRequired);
+    }
+
+    const place = [fields.address, fields.neighborhood, fields.city, fields.region, fields.country].filter(Boolean).join(", ");
+    const coords = fields.city ? await geocode(place) : null;
     const languages = [merchant.native_language, ...(merchant.available_languages ?? [])];
 
     const { error } = await context.supabase.from("merchant_listings").upsert(
-      { merchant_id: merchant.id, ...data, lat: coords?.lat ?? null, lng: coords?.lng ?? null, languages },
+      { merchant_id: merchant.id, ...fields, terms_accepted_at: termsAt, lat: coords?.lat ?? null, lng: coords?.lng ?? null, languages },
       { onConflict: "merchant_id" },
     );
     if (error) throw new Error("Não foi possível salvar a ficha da vitrine.");
     return { ok: true, located: Boolean(coords) };
   });
 
-/** Leitura pública: somente fichas publicadas e não moderadas (RLS anon). */
+/**
+ * Leitura pública: fichas publicadas, aprovadas e com saldo acima do mínimo
+ * (regra em directory/visibility.ts). O saldo é lido no servidor e nunca sai daqui.
+ */
 export const listPublicListings = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const { createClient } = await import("@supabase/supabase-js");
@@ -88,7 +105,24 @@ export const listPublicListings = createServerFn({ method: "GET" }).handler(asyn
       .eq("moderation_status", "ok")
       .order("updated_at", { ascending: false })
       .limit(300);
-    return data ?? [];
+    const rows = data ?? [];
+    if (rows.length === 0) return [];
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getWallet } = await import("./core/credits/credits.server");
+    const { isListingVisible } = await import("./directory/visibility");
+    const { data: owners } = await supabaseAdmin
+      .from("merchants")
+      .select("id, owner_user_id")
+      .in("id", rows.map((r) => r.merchant_id));
+    const ownerOf = new Map((owners ?? []).map((o) => [o.id, o.owner_user_id as string | null]));
+    const checks = await Promise.all(
+      rows.map(async (r) => {
+        const w = await getWallet(supabaseAdmin, { merchantId: r.merchant_id, userId: ownerOf.get(r.merchant_id) ?? null });
+        return isListingVisible(w.remainingMinutes);
+      }),
+    );
+    return rows.filter((_, i) => checks[i]);
   } catch {
     return [];
   }

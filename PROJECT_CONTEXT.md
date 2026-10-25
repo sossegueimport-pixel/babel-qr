@@ -106,3 +106,7 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 ## Vitrine (fase 1)
 Rota pública /vitrine, dados em src/lib/directory/destinations.ts (somente destinos reais, sem comércios fictícios), GPS nativo + Haversine, no sitemap e llms.txt.
 Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok; dono/gestor edita; moderation_status só admin altera via trigger). Geolocalização do endereço via Nominatim/OSM no salvar.
+
+## Vitrine — regra de saldo (out/2026)
+- Só aparecem na /vitrine comércios com saldo > 10 min (regra única em src/lib/directory/visibility.ts, aplicada no servidor em listPublicListings). Alerta de recarga com ≤ 50 min; pausa automática com ≤ 10 min; volta sozinho após recarga.
+- Publicar exige aceite dos termos (merchant_listings.terms_accepted_at); cláusula em /terms. Mensagens no idioma nativo do comerciante (pt/en/es). Assistente de vendas conhece a regra.
