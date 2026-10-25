@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
 import { BetaBalloon } from "@/components/site/BetaBalloon";
 import { SalesAssistant } from "@/components/site/SalesAssistant";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useSessionHome } from "@/lib/core/navigation";
 
 function LocaleSwitch() {
@@ -238,7 +239,20 @@ export function SitePage({ children }: { children: ReactNode }) {
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <BetaBalloon />
-      <SalesAssistant />
+      <ErrorBoundary
+        name="sales-assistant"
+        fallback={(reset) => (
+          <button
+            type="button"
+            onClick={reset}
+            className="fixed bottom-5 right-5 z-50 rounded-full border border-border bg-background px-4 py-3 text-sm shadow-lg"
+          >
+            Reabrir assistente
+          </button>
+        )}
+      >
+        <SalesAssistant />
+      </ErrorBoundary>
     </div>
   );
 }
