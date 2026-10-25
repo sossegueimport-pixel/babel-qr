@@ -41,6 +41,7 @@ export function SiteHeader() {
   const links = [
     { to: "/how-it-works", label: t("nav.how") },
     { to: "/solucoes", label: "Segmentos" },
+    { to: "/vitrine", label: "Vitrine" },
     { to: "/for-business", label: t("nav.business") },
     { to: "/for-travelers", label: t("nav.travelers") },
     { to: "/pricing", label: t("nav.pricing") },
@@ -145,6 +146,7 @@ export function SiteFooter() {
           <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
             <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
             <li><Link to="/pricing">{t("nav.pricing")}</Link></li>
+            <li><Link to="/vitrine">Vitrine</Link></li>
             <li><Link to="/demo">{t("demo.title")}</Link></li>
             <li><Link to="/auth">Criar meu QR</Link></li>
             <li><Link to="/for-travelers">Para viajantes</Link></li>

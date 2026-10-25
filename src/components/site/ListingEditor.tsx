@@ -72,6 +72,9 @@ export function ListingEditor() {
         <p className="text-sm text-muted-foreground">
           Apareça para turistas que procuram quem atende no idioma deles, perto deles ou no destino da viagem.
         </p>
+        <a href="/vitrine" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-primary underline">
+          Ver a vitrine pública →
+        </a>
       </div>
       {moderated ? (
         <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
