@@ -125,3 +125,4 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Regra única em `src/lib/core/offline/coverage.ts`: pacote pago ≤100 min → 7 dias, >100 min → 15 dias; indicação qualificada (antiabuso GRANT) → +10 dias a quem indicou e +3 ao convidado; saldo máximo 45 dias.
 - Concessões em `offline_coverage_grants` (referência única = idempotente; só o servidor grava). Ganchos: `markOrderPaid` e `evaluateReferral`. Leitura: `getOfflineCoverage`.
 - Minutos online e carteira não são tocados. Painel com contagem regressiva = Etapa 3.
+- Etapa 3: `OfflineCoverageCard` no painel do turista (dias restantes, aviso com ≤3 dias, link de indicação + WhatsApp). Rota `/r/$code` guarda o código e manda para login; o cartão registra a indicação uma vez via `claimReferral`.

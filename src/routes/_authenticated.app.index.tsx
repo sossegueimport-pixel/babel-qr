@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyWorkspace } from "@/lib/account.functions";
 import { getMyCreditActivity } from "@/lib/billing.functions";
 import { modeLabel } from "@/lib/core/account/mode";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { OfflineCoverageCard } from "@/components/OfflineCoverageCard";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({
@@ -98,6 +100,12 @@ function AppDashboard() {
           />
         </section>
       )}
+
+      {!isMerchant ? (
+        <ErrorBoundary name="offline-coverage">
+          <OfflineCoverageCard />
+        </ErrorBoundary>
+      ) : null}
 
       <CreditActivity />
     </main>
