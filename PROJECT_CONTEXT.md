@@ -115,3 +115,6 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 
 ## Administrador geral
 - Único admin da plataforma: lnbduplo@hotmail.com (travado no banco: índice de admin único + trigger que recusa qualquer outro usuário). Mantém acessos de comerciante e turista.
+
+## Monitoramento de uso (2026-10-26)
+- Tabela única `activity_events` (só país ISO, idiomas, tipo, ação). Gravação best-effort em `src/lib/core/metrics/activity.server.ts` nos pontos: criação de demo, início de atendimento QR, fala do intérprete de bolso e cliques de contato na vitrine. Painel: cartão "Monitoramento de uso" no /admin (`getActivityMetrics`). Dados começam a contar a partir desta versão publicada.
