@@ -8,6 +8,16 @@ import { SalesAssistant } from "@/components/site/SalesAssistant";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useSessionHome } from "@/lib/core/navigation";
 
+const NICHE_EN: Record<string, string> = {
+  hoteis: "Hotels & guesthouses",
+  restaurantes: "Restaurants",
+  quiosques: "Kiosks & beach vendors",
+  receptivos: "Tours & local operators",
+  transporte: "Transport & drivers",
+  lojas: "Shops & retail",
+  eventos: "Events",
+};
+
 function LocaleSwitch() {
   const { locale, setLocale } = useI18n();
   return (
@@ -33,14 +43,14 @@ function LocaleSwitch() {
 }
 
 export function SiteHeader() {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const [open, setOpen] = useState(false);
   const { authenticated } = useSessionHome();
 
   const links = [
     { to: "/how-it-works", label: t("nav.how") },
-    { to: "/solucoes", label: "Segmentos" },
-    { to: "/vitrine", label: "Vitrine" },
+    { to: "/solucoes", label: tx("Segmentos", "Industries") },
+    { to: "/vitrine", label: tx("Vitrine", "Directory") },
     { to: "/for-business", label: t("nav.business") },
     { to: "/for-travelers", label: t("nav.travelers") },
     { to: "/pricing", label: t("nav.pricing") },
@@ -70,13 +80,13 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <InstallButton
             surface="header"
-            label="Instalar app"
+            label={tx("Instalar app", "Install app")}
             className="btn-base btn-secondary hidden px-3 py-2 text-sm lg:inline-flex"
           />
           <LocaleSwitch />
           {authenticated ? (
             <Link to="/app" className="btn-base btn-primary hidden px-4 py-2 text-sm sm:inline-flex">
-              Meu painel
+              {tx("Meu painel", "My dashboard")}
             </Link>
           ) : (
             <>
@@ -116,11 +126,11 @@ export function SiteHeader() {
                 onClick={() => setOpen(false)}
                 className="btn-base btn-primary w-full"
               >
-                {authenticated ? "Meu painel" : t("nav.cta")}
+                {authenticated ? tx("Meu painel", "My dashboard") : t("nav.cta")}
               </Link>
             </li>
             <li>
-              <InstallButton surface="mobile_menu" label="Instalar o app" className="btn-base btn-secondary w-full" />
+              <InstallButton surface="mobile_menu" label={tx("Instalar o app", "Install the app")} className="btn-base btn-secondary w-full" />
             </li>
           </ul>
         </nav>
@@ -130,7 +140,7 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   return (
     <footer className="border-t border-border/60 bg-muted/30">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-2 md:grid-cols-5">
@@ -145,12 +155,12 @@ export function SiteFooter() {
           <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
             <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
             <li><Link to="/pricing">{t("nav.pricing")}</Link></li>
-            <li><Link to="/vitrine">Vitrine</Link></li>
-            <li><Link to="/modo-viagem">Modo Viagem e offline</Link></li>
+            <li><Link to="/vitrine">{tx("Vitrine", "Directory")}</Link></li>
+            <li><Link to="/modo-viagem">{tx("Modo Viagem e offline", "Travel & offline mode")}</Link></li>
             <li><Link to="/demo">{t("demo.title")}</Link></li>
-            <li><Link to="/auth">Criar meu QR</Link></li>
-            <li><Link to="/for-travelers">Para viajantes</Link></li>
-            <li><Link to="/comunicar">Como se comunicar em viagem</Link></li>
+            <li><Link to="/auth">{t("nav.cta")}</Link></li>
+            <li><Link to="/for-travelers">{t("nav.travelers")}</Link></li>
+            <li><Link to="/comunicar">Como se comunicar em viagem (PT)</Link></li>
             <li>
               <Link to="/communicate" hrefLang="en">
                 How to communicate abroad (EN)
@@ -165,7 +175,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <p className="text-sm font-semibold">Segmentos</p>
+          <p className="text-sm font-semibold">{tx("Segmentos", "Industries")}</p>
           <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
             {NICHES.map((n) => (
               <li key={n.slug}>
@@ -173,7 +183,7 @@ export function SiteFooter() {
                   to={n.route}
                   onClick={() => track("segment_click", { segment: n.slug, from: "footer" })}
                 >
-                  {n.title}
+                  {tx(n.title, NICHE_EN[n.slug] ?? n.title)}
                 </Link>
               </li>
             ))}
@@ -181,7 +191,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <p className="text-sm font-semibold">Destinos e situações</p>
+          <p className="text-sm font-semibold">{tx("Destinos e situações", "Destinations & situations")}</p>
           <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
             <li>
               <Link to="/$locale/$" params={{ locale: "pt-br", _splat: "paises/brasil" }}>
@@ -235,6 +245,7 @@ export function SiteFooter() {
 }
 
 export function SitePage({ children }: { children: ReactNode }) {
+  const { tx } = useI18n();
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
@@ -248,7 +259,7 @@ export function SitePage({ children }: { children: ReactNode }) {
             onClick={reset}
             className="fixed bottom-5 right-5 z-50 rounded-full border border-border bg-background px-4 py-3 text-sm shadow-lg"
           >
-            Reabrir assistente
+            {tx("Reabrir assistente", "Reopen assistant")}
           </button>
         )}
       >

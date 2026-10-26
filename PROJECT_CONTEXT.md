@@ -132,3 +132,5 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 ## Diárias offline por uso (2026-10-26)
 - Regra em `src/lib/core/offline/coverage.ts` (`computeUsageDays`): concessões valem 12 meses; desconta 1 diária só no dia em que o usuário INICIA uma conversa sem internet (tabela `offline_usage_days`, único por dia). Queda de sinal não desconta.
 - Fila local `tt.offline.pending-days` sincroniza via `syncOfflineUsageDays` ao reconectar.
+
+- 2026-10-26: site público bilíngue via `tx(pt, en)` em useI18n (menu, rodapé, home, cadastro, demo, segmentos-topo, assistente). Pendentes em PT: vitrine, modo-viagem, páginas de cada segmento, painéis logados.

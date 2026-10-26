@@ -5,6 +5,7 @@ import { MessageCircle, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { askSalesAssistant } from "@/lib/assistant.functions";
 import { PUBLIC_LINKS } from "@/lib/core/assistant/sales";
+import { useI18n } from "@/lib/i18n";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
@@ -29,6 +30,7 @@ function Rich({ text }: { text: string }) {
 
 export function SalesAssistant() {
   const ask = useServerFn(askSalesAssistant);
+  const { locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
@@ -66,7 +68,7 @@ export function SalesAssistant() {
         className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg"
         aria-label="Abrir assistente TouristTalk"
       >
-        <MessageCircle className="h-5 w-5" /> Fale comigo no seu idioma
+        <MessageCircle className="h-5 w-5" /> {locale === "en" ? "Chat with me in your language" : "Fale comigo no seu idioma"}
       </button>
     );
 

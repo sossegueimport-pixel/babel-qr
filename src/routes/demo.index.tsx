@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeCanvas } from "qrcode.react";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/demo/")({
 type Room = Awaited<ReturnType<typeof createDemoRoom>>;
 
 function DemoPage() {
+  const { tx } = useI18n();
   const open = useServerFn(createDemoRoom);
   const [guestLanguage, setGuestLanguage] = useState("en-US");
   const [room, setRoom] = useState<Room | null>(null);
@@ -59,29 +61,30 @@ function DemoPage() {
     <main className="surface-gradient min-h-screen">
       <div className="mx-auto max-w-4xl px-5 py-10">
         <Link to="/" className="text-sm font-semibold text-primary">
-          ← Voltar
+          {tx("← Voltar", "← Back")}
         </Link>
         <h1 className="mt-4 font-display text-3xl font-extrabold">
-          Demonstração — conversa entre dois dispositivos
+          {tx("Demonstração — conversa entre dois dispositivos", "Demo — conversation between two devices")}
         </h1>
         <p className="mt-2 text-muted-foreground">
-          A demonstração tem dois papéis distintos: o <strong>comerciante</strong> fala português e o{" "}
-          <strong>turista</strong> ouve e responde no idioma dele. Cada papel abre em um dispositivo.
+          {tx(
+            "A demonstração tem dois papéis: o comerciante fala português e o turista ouve e responde no idioma dele. Cada papel abre em um dispositivo.",
+            "The demo has two roles: the merchant speaks Portuguese and the tourist hears and replies in their own language. Each role opens on its own device.",
+          )}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Estes QR Codes são apenas de teste, temporários e com minutos limitados. O QR Code
-          operacional do estabelecimento é permanente e é criado no painel do comerciante.
+          {tx("Estes QR Codes são apenas de teste, temporários e com minutos limitados. O QR Code operacional do estabelecimento é permanente e é criado no painel do comerciante.", "These QR Codes are for testing only, temporary and with limited minutes. The venue's real QR Code is permanent and created in the merchant dashboard.")}
         </p>
 
         <div className="card-soft mt-6 grid gap-4 p-5">
           <LanguageSelector
-            label="Idioma do turista na demonstração"
+            label={tx("Idioma do turista na demonstração", "Tourist language in the demo")}
             value={guestLanguage}
             onChange={setGuestLanguage}
             options={["en-US", "es-ES"]}
           />
           <button type="button" onClick={newRoom} disabled={loading} className="btn-base btn-primary">
-            {loading ? "ABRINDO..." : room ? "GERAR NOVA DEMONSTRAÇÃO" : "INICIAR DEMONSTRAÇÃO"}
+            {loading ? tx("ABRINDO...", "OPENING...") : room ? tx("GERAR NOVA DEMONSTRAÇÃO", "CREATE NEW DEMO") : tx("INICIAR DEMONSTRAÇÃO", "START DEMO")}
           </button>
           {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
         </div>
@@ -91,14 +94,14 @@ function DemoPage() {
             <div className="mt-8 grid gap-6 md:grid-cols-2">
               <QrPanel
                 emoji="📱"
-                title="QR DEMO — TURISTA"
-                hint="Escaneie no celular do turista para entrar na conversa."
+                title={tx("QR DEMO — TURISTA", "DEMO QR — TOURIST")}
+                hint={tx("Escaneie no celular do turista para entrar na conversa.", "Scan with the tourist's phone to join the conversation.")}
                 url={guestUrl}
               />
               <QrPanel
                 emoji="💻"
-                title="QR DEMO — COMERCIANTE"
-                hint="Abra no dispositivo do atendimento. Na operação real, basta estar disponível no painel."
+                title={tx("QR DEMO — COMERCIANTE", "DEMO QR — MERCHANT")}
+                hint={tx("Abra no dispositivo do atendimento. Na operação real, basta estar disponível no painel.", "Open on the staff device. In real operation, just be available in the dashboard.")}
                 url={hostUrl}
               />
             </div>
