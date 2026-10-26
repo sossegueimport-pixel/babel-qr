@@ -38,3 +38,19 @@ describe("recompensa de indicação", () => {
     expect(eventQualifies("MINIMUM_PURCHASE", { ...f, minimumCents: 1000 })).toBe(false);
   });
 });
+
+describe("bônus escalonado pela 1ª recarga", () => {
+  const q = (m: number | null) => decideReward({ status: "QUALIFIED", rules, referrerRewardedCount: 0, firstPackageMinutes: m });
+  test("pacote de 100 min dá 10 min a cada lado", () => {
+    expect(q(100)).toEqual({ decision: "GRANT", referrerMinutes: 10, referredMinutes: 10 });
+  });
+  test("pacote de 300 min dá 20 min a cada lado", () => {
+    expect(q(300)).toEqual({ decision: "GRANT", referrerMinutes: 20, referredMinutes: 20 });
+  });
+  test("pacote de 1000 min dá 20 min", () => {
+    expect(q(1000)).toEqual({ decision: "GRANT", referrerMinutes: 20, referredMinutes: 20 });
+  });
+  test("sem pedido conhecido usa a regra do admin", () => {
+    expect(q(null)).toEqual({ decision: "GRANT", referrerMinutes: 10, referredMinutes: 5 });
+  });
+});

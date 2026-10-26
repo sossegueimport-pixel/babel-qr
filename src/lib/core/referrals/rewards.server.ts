@@ -133,7 +133,17 @@ export async function rewardReferral(
   const { count } = await db
     .from("referrals").select("id", { count: "exact", head: true })
     .eq("referrer_user_id", ref.referrer_user_id).eq("status", "REWARDED");
-  const decision = decideReward({ status: ref.status, rules, referrerRewardedCount: count ?? 0 });
+  let firstOrder: { minutes?: number } | null = null;
+  try {
+    const r = await db
+      .from("orders").select("minutes").eq("user_id", ref.referred_user_id).eq("status", "PAID")
+      .order("paid_at", { ascending: true }).limit(1).maybeSingle();
+    firstOrder = r?.data ?? null;
+  } catch { firstOrder = null; /* sem pedido legível: usa a regra do admin */ }
+  const decision = decideReward({
+    status: ref.status, rules, referrerRewardedCount: count ?? 0,
+    firstPackageMinutes: firstOrder?.minutes ?? null,
+  });
   if (decision.decision !== "GRANT") return { outcome: decision.decision, reason: decision.reason };
 
   // Etapa 11/12: antiabuso determinístico + sinal auxiliar que só pode escalar.
