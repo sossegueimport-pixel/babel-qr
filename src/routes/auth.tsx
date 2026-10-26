@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/auth")({
 type Mode = "signin" | "signup" | "forgot";
 
 function AuthPage() {
+  const { tx } = useI18n();
   const navigate = useNavigate();
   const { next } = Route.useSearch();
   const go = () => navigate({ to: (next || "/app") as "/app" });
