@@ -300,3 +300,39 @@ export function decidePriceApplication(input: {
   if (!input.autoMarginEnabled) return { apply: false, reason: "auto_margin_disabled" };
   return { apply: false, reason: "not_confirmed" };
 }
+
+/* ─── Alerta de risco de margem (inclui bônus de indicação e taxa de pagamento) ─── */
+export type RiskLevel = "ok" | "attention" | "critical" | "unknown";
+
+export interface PackageRisk {
+  level: RiskLevel;
+  bonusMinutes: number;
+  /** Custo total no pior caso: (minutos + bônus) × custo/min + taxa de pagamento. */
+  worstCaseCostCents: number | null;
+  worstCaseProfitCents: number | null;
+  worstCaseMarginPercent: number | null;
+}
+
+/**
+ * Pior caso de uma venda: o cliente usa todos os minutos + bônus de indicação.
+ * critical: prejuízo ou abaixo da margem mínima; attention: abaixo da margem alvo.
+ */
+export function assessPackageRisk(
+  pkg: { minutes: number; amountCents: number },
+  config: PricingConfig,
+  bonusMinutes: number,
+): PackageRisk {
+  const cpm = resolveCostBreakdown(config).costPerMinuteCents;
+  const revenue = Math.max(0, pkg.amountCents);
+  if (cpm == null || revenue === 0) {
+    return { level: "unknown", bonusMinutes, worstCaseCostCents: null, worstCaseProfitCents: null, worstCaseMarginPercent: null };
+  }
+  const fee = revenue * (config.paymentFeePercent / 100) + config.paymentFeeFixedCents;
+  const cost = Math.round((Math.max(0, pkg.minutes) + Math.max(0, bonusMinutes)) * cpm + fee);
+  const profit = revenue - cost;
+  const margin = Math.round((profit / revenue) * 1000) / 10;
+  const level: RiskLevel =
+    profit <= 0 || margin < config.minimumMarginPercent ? "critical"
+      : margin < config.targetMarginPercent ? "attention" : "ok";
+  return { level, bonusMinutes, worstCaseCostCents: cost, worstCaseProfitCents: profit, worstCaseMarginPercent: margin };
+}

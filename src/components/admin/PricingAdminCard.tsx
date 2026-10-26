@@ -139,6 +139,28 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
       </p>
       {msg ? <p className="mt-2 text-sm text-muted-foreground">{msg}</p> : null}
 
+      <div className="mt-6 rounded-lg border border-border bg-muted/40 p-4">
+        <h3 className="font-semibold text-foreground">Alerta de risco de margem</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Pior caso: o cliente usa todos os minutos + bônus de indicação, já descontada a taxa de pagamento.
+          {" "}Dólar hoje: {data.usdBrl ? `R$ ${data.usdBrl.toFixed(2).replace(".", ",")}` : "indisponível"}
+          {" "}(a Azure cobra em dólar; se ele subir, atualize o custo Azure acima).
+        </p>
+        <ul className="mt-3 space-y-1 text-sm">
+          {data.packages.map((p: Pkg) => {
+            const r = p.risk;
+            const tone = r.level === "critical" ? "text-destructive" : r.level === "attention" ? "text-primary" : "text-foreground";
+            const label = { ok: "Seguro", attention: "Atenção: abaixo da margem alvo", critical: "Risco: abaixo da margem mínima", unknown: "Informe os custos para calcular" }[r.level];
+            return (
+              <li key={p.id} className={tone}>
+                <strong>{p.name}</strong> ({p.minutes} min + {r.bonusMinutes} bônus, {brl(p.amountCents)}): {label}
+                {r.worstCaseMarginPercent != null ? ` · custo ${brl(r.worstCaseCostCents)} · lucro ${brl(r.worstCaseProfitCents)} · margem ${r.worstCaseMarginPercent}%` : ""}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
       <div className="mt-6 space-y-3">
         {data.packages.map((p: Pkg) => (
           <PackageRow key={p.id} pkg={p} />
