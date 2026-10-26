@@ -59,18 +59,38 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = [
-  { n: 1, t: "O cliente escaneia o QR Code", d: "Sem baixar aplicativo e sem cadastro." },
-  { n: 2, t: "Escolhe o idioma dele", d: "O celular sugere o idioma automaticamente." },
-  { n: 3, t: "Sua equipe recebe o atendimento", d: "O chamado vai para quem está disponível." },
-  { n: 4, t: "A conversa acontece em tempo real", d: "Cada pessoa fala e ouve no próprio idioma." },
+  { n: 1, t: "O cliente escaneia o QR Code", d: "Sem baixar aplicativo e sem cadastro.", te: "The customer scans the QR Code", de: "No app download and no sign-up." },
+  { n: 2, t: "Escolhe o idioma dele", d: "O celular sugere o idioma automaticamente.", te: "Picks their language", de: "The phone suggests the language automatically." },
+  { n: 3, t: "Sua equipe recebe o atendimento", d: "O chamado vai para quem está disponível.", te: "Your team takes the call", de: "The call goes to whoever is available." },
+  { n: 4, t: "A conversa acontece em tempo real", d: "Cada pessoa fala e ouve no próprio idioma.", te: "The conversation happens in real time", de: "Each person speaks and hears their own language." },
 ];
+
+const COMPARISON_EN: Record<string, string> = {
+  "Aparelho usado": "Device used", "📱 Smartphone que já existe": "📱 The smartphone you already have",
+  "Equipamento dedicado": "Dedicated device", "Compra de dispositivo": "Device purchase",
+  "Não necessária": "Not required", "Necessária": "Required", "Carregar equipamento": "Carry equipment",
+  "Não": "No", "Sim": "Yes", "Compartilhar aparelho": "Share the device", "Normalmente sim": "Usually yes",
+  "Cada pessoa com seu dispositivo": "Each person on their own device", "QR Code no estabelecimento": "QR Code at the venue",
+  "Atendimento direcionado à equipe": "Calls routed to the team", "Visitante paga": "Visitor pays",
+  "Depende": "Depends", "Tradução em tempo real": "Real-time translation",
+};
+
+const NICHE_CARD_EN: Record<string, { t: string; b: string; c: string }> = {
+  hoteis: { t: "Hotels & guesthouses", b: "Reception, concierge, restaurant and rooms serving guests in any language.", c: "See for hotels" },
+  restaurantes: { t: "Restaurants", b: "Welcome, take orders, answer menu questions and handle payment in the guest's language.", c: "See for restaurants" },
+  quiosques: { t: "Kiosks & beach vendors", b: "Serve international tourists on the beach or at the stand with just a QR Code.", c: "See for kiosks" },
+  receptivos: { t: "Tours & local operators", b: "Guides and tour operators talking to groups from any country.", c: "See for tours" },
+  transporte: { t: "Transport & drivers", b: "Drivers and transfers understanding passengers from anywhere.", c: "See for transport" },
+  lojas: { t: "Shops & retail", b: "Sell to foreign customers explaining products, sizes and prices.", c: "See for shops" },
+  eventos: { t: "Events", b: "Booths, fairs and events serving international visitors.", c: "See for events" },
+};
 
 function money(cents: number, currency: string, locale: string) {
   return new Intl.NumberFormat(locale, { style: "currency", currency }).format(cents / 100);
 }
 
 function Index() {
-  const { locale } = useI18n();
+  const { locale, tx } = useI18n();
   const fetchPlans = useServerFn(listPlansForCountry);
 
   useEffect(() => {
@@ -246,8 +266,8 @@ function Index() {
                 <span className="brand-gradient inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold text-primary-foreground">
                   {s.n}
                 </span>
-                <h3 className="mt-3 font-bold">{s.t}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{s.d}</p>
+                <h3 className="mt-3 font-bold">{tx(s.t, s.te)}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{tx(s.d, s.de)}</p>
               </li>
             ))}
           </ol>
@@ -276,9 +296,9 @@ function Index() {
                 className="card-soft flex h-full flex-col p-6 transition-colors hover:border-primary"
               >
                 <span aria-hidden="true" className="text-3xl">{n.icon}</span>
-                <h3 className="mt-3 font-bold">{n.cardTitle}</h3>
-                <p className="mt-2 flex-1 text-sm text-muted-foreground">{n.cardBody}</p>
-                <span className="mt-4 text-sm font-medium underline">{n.cardCta}</span>
+                <h3 className="mt-3 font-bold">{tx(n.cardTitle, NICHE_CARD_EN[n.slug]?.t ?? n.cardTitle)}</h3>
+                <p className="mt-2 flex-1 text-sm text-muted-foreground">{tx(n.cardBody, NICHE_CARD_EN[n.slug]?.b ?? n.cardBody)}</p>
+                <span className="mt-4 text-sm font-medium underline">{tx(n.cardCta, NICHE_CARD_EN[n.slug]?.c ?? n.cardCta)}</span>
               </Link>
             </li>
           ))}
@@ -388,10 +408,10 @@ function Index() {
               </thead>
               <tbody>
                 {DEVICE_COMPARISON.map((row) => (
-                  <tr key={row.feature} className="border-b border-border/60 align-top">
-                    <td className="py-3 pr-4 font-medium">{row.feature}</td>
-                    <td className="py-3 pr-4 text-muted-foreground">{row.touristtalk}</td>
-                    <td className="py-3 text-muted-foreground">{row.device}</td>
+                  <tr key={tx(row.feature, COMPARISON_EN[row.feature] ?? row.feature)} className="border-b border-border/60 align-top">
+                    <td className="py-3 pr-4 font-medium">{tx(row.feature, COMPARISON_EN[row.feature] ?? row.feature)}</td>
+                    <td className="py-3 pr-4 text-muted-foreground">{tx(row.touristtalk, COMPARISON_EN[row.touristtalk] ?? row.touristtalk)}</td>
+                    <td className="py-3 text-muted-foreground">{tx(row.device, COMPARISON_EN[row.device] ?? row.device)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -66,7 +66,7 @@ export function SalesAssistant() {
         className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-lg"
         aria-label="Abrir assistente TouristTalk"
       >
-        <MessageCircle className="h-5 w-5" /> Fale comigo no seu idioma
+        <MessageCircle className="h-5 w-5" /> {locale === "en" ? "Chat with me in your language" : "Fale comigo no seu idioma"}
       </button>
     );
 
