@@ -27,6 +27,7 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as IaContextoRouteImport } from './routes/ia-contexto'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LojasRouteImport } from './routes/lojas'
+import { Route as ModoViagemRouteImport } from './routes/modo-viagem'
 import { Route as ParaGuiasRouteImport } from './routes/para-guias'
 import { Route as ParaHoteisRouteImport } from './routes/para-hoteis'
 import { Route as ParaMotoristasRouteImport } from './routes/para-motoristas'
@@ -156,6 +157,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const LojasRoute = LojasRouteImport.update({
   id: '/lojas',
   path: '/lojas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModoViagemRoute = ModoViagemRouteImport.update({
+  id: '/modo-viagem',
+  path: '/modo-viagem',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ParaGuiasRoute = ParaGuiasRouteImport.update({
@@ -377,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/ia-contexto': typeof IaContextoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
+  '/modo-viagem': typeof ModoViagemRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
   '/para-motoristas': typeof ParaMotoristasRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByTo {
   '/ia-contexto': typeof IaContextoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
+  '/modo-viagem': typeof ModoViagemRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
   '/para-motoristas': typeof ParaMotoristasRoute
@@ -494,6 +502,7 @@ export interface FileRoutesById {
   '/ia-contexto': typeof IaContextoRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
+  '/modo-viagem': typeof ModoViagemRoute
   '/para-guias': typeof ParaGuiasRoute
   '/para-hoteis': typeof ParaHoteisRoute
   '/para-motoristas': typeof ParaMotoristasRoute
@@ -554,6 +563,7 @@ export interface FileRouteTypes {
     | '/ia-contexto'
     | '/llms.txt'
     | '/lojas'
+    | '/modo-viagem'
     | '/para-guias'
     | '/para-hoteis'
     | '/para-motoristas'
@@ -612,6 +622,7 @@ export interface FileRouteTypes {
     | '/ia-contexto'
     | '/llms.txt'
     | '/lojas'
+    | '/modo-viagem'
     | '/para-guias'
     | '/para-hoteis'
     | '/para-motoristas'
@@ -670,6 +681,7 @@ export interface FileRouteTypes {
     | '/ia-contexto'
     | '/llms.txt'
     | '/lojas'
+    | '/modo-viagem'
     | '/para-guias'
     | '/para-hoteis'
     | '/para-motoristas'
@@ -730,6 +742,7 @@ export interface RootRouteChildren {
   IaContextoRoute: typeof IaContextoRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   LojasRoute: typeof LojasRoute
+  ModoViagemRoute: typeof ModoViagemRoute
   ParaGuiasRoute: typeof ParaGuiasRoute
   ParaHoteisRoute: typeof ParaHoteisRoute
   ParaMotoristasRoute: typeof ParaMotoristasRoute
@@ -888,6 +901,13 @@ declare module '@tanstack/react-router' {
       path: '/lojas'
       fullPath: '/lojas'
       preLoaderRoute: typeof LojasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modo-viagem': {
+      id: '/modo-viagem'
+      path: '/modo-viagem'
+      fullPath: '/modo-viagem'
+      preLoaderRoute: typeof ModoViagemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/para-guias': {
@@ -1231,6 +1251,7 @@ const rootRouteChildren: RootRouteChildren = {
   IaContextoRoute: IaContextoRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   LojasRoute: LojasRoute,
+  ModoViagemRoute: ModoViagemRoute,
   ParaGuiasRoute: ParaGuiasRoute,
   ParaHoteisRoute: ParaHoteisRoute,
   ParaMotoristasRoute: ParaMotoristasRoute,

@@ -3,7 +3,7 @@
 Ponto de entrada para qualquer pessoa ou agente que retome o trabalho.
 Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
 **[NV]** não verificado (declarado em conversa/docs, sem prova técnica) ·
-**[P]** plano futuro. Última verificação: 2026-10-13.
+**[P]** plano futuro. Última verificação: 2026-10-26. Página /modo-viagem (QR primordial, offline 7/15 dias, indicação em dias offline — recursos offline/indicação ainda em implantação).
 
 ## 1. Identidade
 - Plataforma de comunicação/tradução de voz em tempo real para turismo, acessada por QR Code. Domínio: touristtalk.com.br. Contato público: contato@pagcar.com.br. [V]
