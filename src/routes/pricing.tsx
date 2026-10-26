@@ -98,6 +98,11 @@ function Pricing() {
       />
 
       <section className="mx-auto max-w-5xl px-5 py-12">
+        <p className="mb-6 rounded-lg border border-primary/30 bg-primary/10 p-4 text-center text-sm font-medium text-foreground">
+          {pt
+            ? "🎉 Criar conta é grátis: explore o painel e gere seu QR Code. Você só compra minutos quando for atender de verdade."
+            : "🎉 Creating an account is free: explore the dashboard and create your QR Code. Buy minutes only when you start serving guests."}
+        </p>
         <label className="flex flex-wrap items-center gap-3 text-sm">
           <span className="text-muted-foreground">{t("pricing.country")}</span>
           <select
