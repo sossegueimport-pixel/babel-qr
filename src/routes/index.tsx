@@ -23,7 +23,14 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_ORIGIN}/` },
+      { property: "og:image", content: `${SITE_ORIGIN}/touristtalk-real-time-travel-translator-og.jpg` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:alt", content: "TouristTalk — tradução em tempo real por QR Code para turismo no mundo todo" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_ORIGIN}/touristtalk-real-time-travel-translator-og.jpg` },
     ],
     links: [{ rel: "canonical", href: `${SITE_ORIGIN}/` }],
     scripts: [
@@ -127,6 +134,23 @@ function Index() {
             O estabelecimento contrata. O visitante nunca paga e não instala nada.
           </p>
         </div>
+      </section>
+
+      <section className="border-b border-border/60">
+        <figure className="mx-auto max-w-5xl px-5 py-10">
+          <img
+            src="/touristtalk-real-time-travel-translator-worldwide.jpg"
+            alt="TouristTalk: tradução em tempo real por QR Code em viagens, hotéis, transporte, passeios, restaurantes, compras e eventos"
+            title="TouristTalk — Real-time travel translator worldwide"
+            width={1536}
+            height={1024}
+            loading="eager"
+            className="h-auto w-full rounded-2xl border border-border/60 shadow-sm"
+          />
+          <figcaption className="mt-3 text-center text-sm text-muted-foreground">
+            Conectando pessoas sem barreiras: voz, texto e foto em vários idiomas, em tempo real.
+          </figcaption>
+        </figure>
       </section>
 
       {/* SEM APP, SEM EQUIPAMENTO, SEM CADASTRO */}
