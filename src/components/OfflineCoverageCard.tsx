@@ -5,6 +5,40 @@ import { getOfflineCoverage } from "@/lib/offline.functions";
 import { claimReferral, getMyReferrals } from "@/lib/referrals.functions";
 
 export const PENDING_REFERRAL_KEY = "tt.referral.code";
+const TRIP_LANGS_KEY = "tt.offline.trip-languages";
+
+/** Idiomas escolhidos para a viagem, guardados neste aparelho. */
+function TripLanguages() {
+  const [selected, setSelected] = useState<string[]>([]);
+  useEffect(() => {
+    try { setSelected(JSON.parse(window.localStorage.getItem(TRIP_LANGS_KEY) ?? "[]")); } catch { /* ignore */ }
+  }, []);
+  const toggle = (code: string) => {
+    const next = selected.includes(code) ? selected.filter((c) => c !== code) : [...selected, code];
+    setSelected(next);
+    try { window.localStorage.setItem(TRIP_LANGS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
+  return (
+    <div className="mt-4">
+      <p className="text-sm font-semibold text-foreground">Idiomas da sua viagem</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {LANGUAGES.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            onClick={() => toggle(l.code)}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${selected.includes(l.code) ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:bg-muted"}`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {selected.length ? `${selected.length} idioma(s) escolhido(s) neste aparelho.` : "Escolha os idiomas antes de viajar."}
+      </p>
+    </div>
+  );
+}
 
 /** Cobertura offline (dias) separada dos minutos online + convite por WhatsApp. */
 export function OfflineCoverageCard() {
@@ -57,8 +91,8 @@ export function OfflineCoverageCard() {
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               <li>Use quando estiver sem sinal: estrada, voo, barco, trilha.</li>
               <li>Abra o TouristTalk ainda com internet para manter o acesso atualizado.</li>
-              <li>A contagem diminui um dia por dia corrido, mesmo sem uso.</li>
             </ul>
+            <TripLanguages />
           </>
         ) : (
           <>
