@@ -126,3 +126,4 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Concessões em `offline_coverage_grants` (referência única = idempotente; só o servidor grava). Ganchos: `markOrderPaid` e `evaluateReferral`. Leitura: `getOfflineCoverage`.
 - Minutos online e carteira não são tocados. Painel com contagem regressiva = Etapa 3.
 - Etapa 3: `OfflineCoverageCard` no painel do turista (dias restantes, aviso com ≤3 dias, link de indicação + WhatsApp). Rota `/r/$code` guarda o código e manda para login; o cartão registra a indicação uma vez via `claimReferral`.
+- Bônus de indicação escalonado (CORE src/lib/core/referrals/rewards.ts): 1ª recarga de 100 min → 10 min para indicador e convidado; acima de 100 min → 20 min; validade 12 meses; regra base em admin_settings.referral_rules (FIRST_PURCHASE).
