@@ -62,14 +62,14 @@ function Solucoes() {
 
       <section className="border-t border-border/60 bg-muted/30">
         <div className="mx-auto max-w-5xl px-5 py-12">
-          <h2 className="text-2xl font-bold">Alternativas x TouristTalk</h2>
+          <h2 className="text-2xl font-bold">{tx("Alternativas x TouristTalk", "Alternatives vs TouristTalk")}</h2>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="py-3 pr-4 font-semibold">O que o comerciante tenta fazer</th>
-                  <th className="py-3 pr-4 font-semibold">O problema que ele enfrenta</th>
-                  <th className="py-3 font-semibold">Como o TouristTalk resolve</th>
+                  <th className="py-3 pr-4 font-semibold">{tx("O que o comerciante tenta fazer", "What the merchant tries")}</th>
+                  <th className="py-3 pr-4 font-semibold">{tx("O problema que ele enfrenta", "The problem they face")}</th>
+                  <th className="py-3 font-semibold">{tx("Como o TouristTalk resolve", "How TouristTalk solves it")}</th>
                 </tr>
               </thead>
               <tbody>
