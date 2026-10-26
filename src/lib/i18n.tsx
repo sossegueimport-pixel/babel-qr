@@ -191,6 +191,8 @@ interface I18nValue {
   setLocale: (l: SiteLocale) => void;
   t: (key: string) => string;
   list: (key: string) => string[];
+  /** Texto inline bilíngue: devolve `en` quando o site está em inglês. */
+  tx: (pt: string, en: string) => string;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -221,7 +223,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value = useMemo<I18nValue>(() => {
     const dict = DICTS[locale] ?? pt;
     const t = (key: string) => dict[key] ?? DICTS["pt-BR"][key] ?? key;
-    return { locale, setLocale, t, list: (key: string) => t(key).split("|") };
+    return {
+      locale,
+      setLocale,
+      t,
+      list: (key: string) => t(key).split("|"),
+      tx: (ptText: string, enText: string) => (locale === "en" ? enText : ptText),
+    };
   }, [locale, setLocale]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
