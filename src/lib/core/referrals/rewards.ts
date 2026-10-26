@@ -30,6 +30,22 @@ export function parseReferralRules(raw: unknown): ReferralRules | null {
   return rules as ReferralRules;
 }
 
+/**
+ * Bônus escalonado pelo tamanho da 1ª recarga do convidado (decisão do dono):
+ * pacote de 100 min → 10 min; pacotes acima de 100 min → 20 min; abaixo → 0.
+ * Mantém o custo do bônus proporcional à receita do pacote.
+ */
+export const REFERRAL_BONUS_TIERS: readonly { minPackageMinutes: number; bonusMinutes: number }[] = [
+  { minPackageMinutes: 101, bonusMinutes: 20 },
+  { minPackageMinutes: 100, bonusMinutes: 10 },
+];
+
+export function tieredBonusMinutes(firstPackageMinutes: number | null | undefined): number | null {
+  if (firstPackageMinutes == null || !Number.isFinite(firstPackageMinutes)) return null;
+  const tier = REFERRAL_BONUS_TIERS.find((t) => firstPackageMinutes >= t.minPackageMinutes);
+  return tier ? tier.bonusMinutes : 0;
+}
+
 export type RewardDecision =
   | { decision: "GRANT"; referrerMinutes: number; referredMinutes: number }
   | { decision: "HOLD"; reason: "no_rules" | "not_qualified" }
@@ -39,17 +55,22 @@ export function decideReward(input: {
   status: ReferralStatus;
   rules: ReferralRules | null;
   referrerRewardedCount: number;
+  /** Minutos do 1º pacote pago do convidado; quando conhecido, aplica a escada. */
+  firstPackageMinutes?: number | null;
 }): RewardDecision {
   if (input.status === "REWARDED") return { decision: "DENY", reason: "already_rewarded" };
   if (input.status === "REJECTED") return { decision: "DENY", reason: "rejected" };
   if (input.status !== "QUALIFIED") return { decision: "HOLD", reason: "not_qualified" };
   if (!input.rules) return { decision: "HOLD", reason: "no_rules" };
+  const tier = tieredBonusMinutes(input.firstPackageMinutes);
+  const referredBonus = tier ?? input.rules.referredBonusMinutes;
+  const referrerBonus = tier ?? input.rules.referrerBonusMinutes;
   const referrerMinutes =
-    input.referrerRewardedCount >= input.rules.maxRewardsPerReferrer ? 0 : input.rules.referrerBonusMinutes;
-  if (referrerMinutes === 0 && input.rules.referredBonusMinutes === 0) {
+    input.referrerRewardedCount >= input.rules.maxRewardsPerReferrer ? 0 : referrerBonus;
+  if (referrerMinutes === 0 && referredBonus === 0) {
     return { decision: "DENY", reason: "limit_reached" };
   }
-  return { decision: "GRANT", referrerMinutes, referredMinutes: input.rules.referredBonusMinutes };
+  return { decision: "GRANT", referrerMinutes, referredMinutes: referredBonus };
 }
 
 /** O evento ocorrido satisfaz a regra configurada? */
