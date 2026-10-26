@@ -16,6 +16,8 @@ import {
 } from "@/lib/admin.functions";
 import { getAzureHealth } from "@/lib/azure.functions";
 import { PricingAdminCard } from "@/components/admin/PricingAdminCard";
+import { ActivityMetricsCard } from "@/components/admin/ActivityMetricsCard";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 type DemoLimits = Awaited<ReturnType<typeof getDemoSettings>>;
 
@@ -512,6 +514,10 @@ function AdminPage() {
             </div>
           ))}
         </div>
+
+        <ErrorBoundary>
+          <ActivityMetricsCard />
+        </ErrorBoundary>
 
         <div className="card-soft mt-5 p-5">
           <h2 className="text-lg font-bold">Receita e margem</h2>
