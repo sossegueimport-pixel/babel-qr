@@ -128,3 +128,7 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Etapa 3: `OfflineCoverageCard` no painel do turista (dias restantes, aviso com ≤3 dias, link de indicação + WhatsApp). Rota `/r/$code` guarda o código e manda para login; o cartão registra a indicação uma vez via `claimReferral`.
 - Bônus de indicação escalonado (CORE src/lib/core/referrals/rewards.ts): 1ª recarga de 100 min → 10 min para indicador e convidado; acima de 100 min → 20 min; validade 12 meses; regra base em admin_settings.referral_rules (FIRST_PURCHASE).
 - Alerta de risco de margem no /admin (assessPackageRisk em pricing.ts): pior caso com bônus de indicação + taxa de pagamento; dólar do dia informativo.
+
+## Diárias offline por uso (2026-10-26)
+- Regra em `src/lib/core/offline/coverage.ts` (`computeUsageDays`): concessões valem 12 meses; desconta 1 diária só no dia em que o usuário INICIA uma conversa sem internet (tabela `offline_usage_days`, único por dia). Queda de sinal não desconta.
+- Fila local `tt.offline.pending-days` sincroniza via `syncOfflineUsageDays` ao reconectar.
