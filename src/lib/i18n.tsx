@@ -18,7 +18,7 @@ const pt: Dict = {
   "nav.travelers": "Para turistas",
   "nav.pricing": "Planos",
   "nav.login": "Entrar",
-  "nav.cta": "Criar meu QR Code",
+  "nav.cta": "Criar conta grátis",
 
   "hero.title": "Fale com qualquer pessoa. Em qualquer idioma.",
   "hero.subtitle":
@@ -99,7 +99,7 @@ const en: Dict = {
   "nav.travelers": "For travelers",
   "nav.pricing": "Pricing",
   "nav.login": "Log in",
-  "nav.cta": "Create my QR Code",
+  "nav.cta": "Create free account",
 
   "hero.title": "Speak with anyone. In any language.",
   "hero.subtitle": "One simple QR Code turns your business into a multilingual point of service.",
