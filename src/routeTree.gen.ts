@@ -55,6 +55,7 @@ import { Route as ConviteTokenRouteImport } from './routes/convite.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoCodeRouteImport } from './routes/demo.$code'
 import { Route as QCodeRouteImport } from './routes/q.$code'
+import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as SosTokenRouteImport } from './routes/sos.$token'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated.app.index'
@@ -300,6 +301,11 @@ const QCodeRoute = QCodeRouteImport.update({
   path: '/q/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SosTokenRoute = SosTokenRouteImport.update({
   id: '/sos/$token',
   path: '/sos/$token',
@@ -409,6 +415,7 @@ export interface FileRoutesByFullPath {
   '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/sos/$token': typeof SosTokenRoute
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
@@ -467,6 +474,7 @@ export interface FileRoutesByTo {
   '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/sos/$token': typeof SosTokenRoute
   '/t/$slug': typeof TSlugRoute
   '/convite': typeof ConviteIndexRoute
@@ -528,6 +536,7 @@ export interface FileRoutesById {
   '/convite/$token': typeof ConviteTokenRoute
   '/demo/$code': typeof DemoCodeRoute
   '/q/$code': typeof QCodeRoute
+  '/r/$code': typeof RCodeRoute
   '/sos/$token': typeof SosTokenRoute
   '/t/$slug': typeof TSlugRoute
   '/convite/': typeof ConviteIndexRoute
@@ -589,6 +598,7 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
+    | '/r/$code'
     | '/sos/$token'
     | '/t/$slug'
     | '/convite/'
@@ -647,6 +657,7 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
+    | '/r/$code'
     | '/sos/$token'
     | '/t/$slug'
     | '/convite'
@@ -707,6 +718,7 @@ export interface FileRouteTypes {
     | '/convite/$token'
     | '/demo/$code'
     | '/q/$code'
+    | '/r/$code'
     | '/sos/$token'
     | '/t/$slug'
     | '/convite/'
@@ -763,6 +775,7 @@ export interface RootRouteChildren {
   ConviteTokenRoute: typeof ConviteTokenRoute
   DemoCodeRoute: typeof DemoCodeRoute
   QCodeRoute: typeof QCodeRoute
+  RCodeRoute: typeof RCodeRoute
   SosTokenRoute: typeof SosTokenRoute
   TSlugRoute: typeof TSlugRoute
   ConviteIndexRoute: typeof ConviteIndexRoute
@@ -1099,6 +1112,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sos/$token': {
       id: '/sos/$token'
       path: '/sos/$token'
@@ -1272,6 +1292,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConviteTokenRoute: ConviteTokenRoute,
   DemoCodeRoute: DemoCodeRoute,
   QCodeRoute: QCodeRoute,
+  RCodeRoute: RCodeRoute,
   SosTokenRoute: SosTokenRoute,
   TSlugRoute: TSlugRoute,
   ConviteIndexRoute: ConviteIndexRoute,
