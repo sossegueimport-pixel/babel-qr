@@ -107,18 +107,18 @@ function AuthPage() {
         <Link to="/" className="font-display text-2xl font-extrabold tracking-tight">
           Tourist<span className="text-primary">Talk</span>
         </Link>
-        <p className="mt-1 text-sm text-muted-foreground">Converse. Entenda. Seja entendido.</p>
+        <p className="mt-1 text-sm text-muted-foreground">{tx("Converse. Entenda. Seja entendido.", "Talk. Understand. Be understood.")}</p>
 
-        <h1 className="mt-5 text-lg font-bold">Bem-vindo ao TouristTalk</h1>
+        <h1 className="mt-5 text-lg font-bold">{tx("Bem-vindo ao TouristTalk", "Welcome to TouristTalk")}</h1>
         <p className="text-sm text-muted-foreground">Welcome to TouristTalk · Bienvenido a TouristTalk</p>
         <p className="mt-3 text-sm font-semibold text-foreground">
-          {mode === "signin" ? "Entrar" : mode === "signup" ? "Criar minha conta" : "Recuperar acesso"}
+          {mode === "signin" ? tx("Entrar", "Sign in") : mode === "signup" ? tx("Criar minha conta", "Create my account") : tx("Recuperar acesso", "Recover access")}
         </p>
         {mode !== "forgot" ? (
           <div className="mt-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
-            <p className="font-semibold text-primary">🛡️ 100% grátis para começar</p>
+            <p className="font-semibold text-primary">{tx("🛡️ 100% grátis para começar", "🛡️ 100% free to start")}</p>
             <p className="mt-1 text-muted-foreground">
-              Sem cartão de crédito e sem cobrança automática. Conheça o painel e crie seu QR Code.
+              {tx("Sem cartão de crédito e sem cobrança automática. Conheça o painel e crie seu QR Code.", "No credit card and no automatic charges. Explore the dashboard and create your QR Code.")}
             </p>
           </div>
         ) : null}
@@ -127,9 +127,9 @@ function AuthPage() {
         {mode !== "forgot" ? (
           <>
             <button type="button" onClick={google} className="btn-base btn-secondary mt-4 w-full">
-              Continuar com Google
+              {tx("Continuar com Google", "Continue with Google")}
             </button>
-            <p className="my-3 text-center text-sm text-muted-foreground">ou</p>
+            <p className="my-3 text-center text-sm text-muted-foreground">{tx("ou", "or")}</p>
           </>
         ) : null}
 
@@ -149,12 +149,12 @@ function AuthPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Senha"
+              placeholder={tx("Senha", "Password")}
               className="min-h-14 rounded-2xl border border-input bg-background px-4 text-base"
             />
           ) : null}
           <button type="submit" disabled={loading} className="btn-base btn-primary w-full">
-            {mode === "signin" ? "ENTRAR" : mode === "signup" ? "CRIAR CONTA" : "ENVIAR LINK"}
+            {mode === "signin" ? tx("ENTRAR", "SIGN IN") : mode === "signup" ? tx("CRIAR CONTA", "CREATE ACCOUNT") : tx("ENVIAR LINK", "SEND LINK")}
           </button>
         </form>
 
@@ -170,7 +170,7 @@ function AuthPage() {
               }}
               className="text-sm font-semibold text-primary"
             >
-              Esqueci minha senha
+              {tx("Esqueci minha senha", "Forgot my password")}
             </button>
           ) : null}
           <button
@@ -181,7 +181,7 @@ function AuthPage() {
             }}
             className="text-sm font-semibold text-primary"
           >
-            {mode === "signin" ? "Criar minha conta" : "Já tenho conta"}
+            {mode === "signin" ? tx("Criar minha conta", "Create my account") : tx("Já tenho conta", "I already have an account")}
           </button>
         </div>
       </div>
