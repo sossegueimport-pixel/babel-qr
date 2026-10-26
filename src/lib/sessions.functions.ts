@@ -136,6 +136,16 @@ export const createSession = createServerFn({ method: "POST" })
       throw new Error("Não foi possível iniciar a tradução neste momento. Tente novamente.");
     }
 
+    if (merchantId) {
+      const { recordActivity } = await import("./core/metrics/activity.server");
+      await recordActivity({
+        kind: "qr_session",
+        fromLanguage: data.sourceLanguage,
+        toLanguage: data.targetLanguage,
+        merchantId,
+      });
+    }
+
     const { recordAuditEvent } = await import("./core/audit.server");
     await recordAuditEvent({
       action: "SESSION_CREATED",

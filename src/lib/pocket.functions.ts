@@ -65,6 +65,8 @@ export const pocketTurn = createServerFn({ method: "POST" })
     });
 
     const to = result.speaker === "a" ? b.code : a.code;
+    const { recordActivity } = await import("./core/metrics/activity.server");
+    await recordActivity({ kind: "pocket_turn", fromLanguage: a.code, toLanguage: b.code, merchantId: account.merchantId });
     const audio = await synthesize(result.translated);
     return {
       status: "ok" as const,
