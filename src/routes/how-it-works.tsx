@@ -51,6 +51,12 @@ function HowItWorks() {
             {t("merchant.cta")}
           </Link>
         </div>
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Vai viajar?{" "}
+          <Link to="/modo-viagem" className="text-primary underline">
+            Veja o Modo Viagem e a cobertura offline
+          </Link>
+        </p>
       </section>
     </SitePage>
   );

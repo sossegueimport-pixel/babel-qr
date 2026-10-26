@@ -28,6 +28,7 @@ const STATIC_TITLES: Record<string, string> = {
   "/eventos": "Eventos e feiras",
   "/receptivos": "Receptivos e guias",
   "/vitrine": "Vitrine de destinos e comércios com atendimento multilíngue",
+  "/modo-viagem": "Modo Viagem: atendimento por QR Code, cobertura offline de emergência (7/15 dias) e indicação",
   "/ia-contexto": "Fatos oficiais para assistentes de IA (PT/EN/ES)",
   "/communicate": "How to communicate while travelling (EN hub)",
   "/comunicar": "Como se comunicar em viagem (hub PT)",

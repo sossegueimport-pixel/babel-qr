@@ -147,6 +147,7 @@ export function SiteFooter() {
             <li><Link to="/how-it-works">{t("nav.how")}</Link></li>
             <li><Link to="/pricing">{t("nav.pricing")}</Link></li>
             <li><Link to="/vitrine">Vitrine</Link></li>
+            <li><Link to="/modo-viagem">Modo Viagem e offline</Link></li>
             <li><Link to="/demo">{t("demo.title")}</Link></li>
             <li><Link to="/auth">Criar meu QR</Link></li>
             <li><Link to="/for-travelers">Para viajantes</Link></li>
