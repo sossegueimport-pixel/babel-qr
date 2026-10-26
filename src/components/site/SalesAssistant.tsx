@@ -5,6 +5,7 @@ import { MessageCircle, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { askSalesAssistant } from "@/lib/assistant.functions";
 import { PUBLIC_LINKS } from "@/lib/core/assistant/sales";
+import { useI18n } from "@/lib/i18n";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
@@ -29,6 +30,7 @@ function Rich({ text }: { text: string }) {
 
 export function SalesAssistant() {
   const ask = useServerFn(askSalesAssistant);
+  const { locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
