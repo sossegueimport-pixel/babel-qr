@@ -114,6 +114,14 @@ function AuthPage() {
         <p className="mt-3 text-sm font-semibold text-foreground">
           {mode === "signin" ? "Entrar" : mode === "signup" ? "Criar minha conta" : "Recuperar acesso"}
         </p>
+        {mode !== "forgot" ? (
+          <div className="mt-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
+            <p className="font-semibold text-primary">🛡️ 100% grátis para começar</p>
+            <p className="mt-1 text-muted-foreground">
+              Sem cartão de crédito e sem cobrança automática. Conheça o painel e crie seu QR Code.
+            </p>
+          </div>
+        ) : null}
 
 
         {mode !== "forgot" ? (

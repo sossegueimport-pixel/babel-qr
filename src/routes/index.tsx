@@ -95,6 +95,9 @@ function Index() {
       {/* HERO */}
       <section className="surface-gradient border-b border-border/60">
         <div className="mx-auto max-w-5xl px-5 py-16 text-center sm:py-20">
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
+            🎉 Cadastro 100% grátis · Sem cartão · Sem mensalidade
+          </p>
           <p className="font-display text-sm font-bold uppercase tracking-widest text-primary">
             Um QR Code. Qualquer idioma. Atendimento em tempo real.
           </p>
@@ -130,7 +133,11 @@ function Index() {
               Ver segmentos
             </Link>
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">
+          <p className="mx-auto mt-5 max-w-xl text-sm font-medium text-foreground">
+            Crie sua conta grátis em 30 segundos e conheça o painel por dentro: gere seu QR Code e
+            explore todos os recursos antes de comprar qualquer minuto.
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
             O estabelecimento contrata. O visitante nunca paga e não instala nada.
           </p>
         </div>
