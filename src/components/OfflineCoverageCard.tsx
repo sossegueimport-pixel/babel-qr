@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import { ENABLED_LANGUAGES as LANGUAGES } from "@/lib/languages";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { getOfflineCoverage } from "@/lib/offline.functions";
+import { getOfflineUsageDays, syncOfflineUsageDays } from "@/lib/offline.functions";
 import { claimReferral, getMyReferrals } from "@/lib/referrals.functions";
 
 export const PENDING_REFERRAL_KEY = "tt.referral.code";
 const TRIP_LANGS_KEY = "tt.offline.trip-languages";
+const PENDING_DAYS_KEY = "tt.offline.pending-days";
+
+function readPending(): string[] {
+  if (typeof window === "undefined") return [];
+  try { return JSON.parse(window.localStorage.getItem(PENDING_DAYS_KEY) ?? "[]"); } catch { return []; }
+}
 
 /** Idiomas escolhidos para a viagem, guardados neste aparelho. */
 function TripLanguages() {
@@ -67,7 +73,28 @@ function TripLanguages() {
 /** Cobertura offline (dias) separada dos minutos online + convite por WhatsApp. */
 export function OfflineCoverageCard() {
   const qc = useQueryClient();
-  const coverage = useQuery({ queryKey: ["offline-coverage"], queryFn: () => getOfflineCoverage() });
+  const usage = useQuery({ queryKey: ["offline-usage-days"], queryFn: () => getOfflineUsageDays() });
+  const [confirm, setConfirm] = useState(false);
+  const [, force] = useState(0);
+  // Fila local: dias de conversa offline são enviados quando a internet volta.
+  const syncPending = () => {
+    force((n) => n + 1);
+    const dates = readPending();
+    if (!dates.length || !navigator.onLine) return;
+    syncOfflineUsageDays({ data: { dates } })
+      .then((bal) => {
+        try { window.localStorage.removeItem(PENDING_DAYS_KEY); } catch { /* ignore */ }
+        qc.setQueryData(["offline-usage-days"], bal);
+        force((n) => n + 1);
+      })
+      .catch(() => null);
+  };
+  useEffect(() => {
+    syncPending();
+    window.addEventListener("online", syncPending);
+    return () => window.removeEventListener("online", syncPending);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const referrals = useQuery({ queryKey: ["my-referrals"], queryFn: () => getMyReferrals() });
 
   // Código guardado pelo link /r/CODIGO: registra uma única vez após o login.
@@ -160,10 +187,10 @@ export function OfflineCoverageCard() {
         ) : (
           <>
             <p className="mt-3 text-sm text-muted-foreground">
-              {until
-                ? "Sua cobertura terminou. Recarregue minutos para liberar novamente."
-                : "Sem cobertura ativa."}{" "}
-              Recarga de 100 min libera 7 dias; 250 ou 500 min liberam 15 dias. Cada indicação qualificada dá +10 dias.
+              {hadAny
+                ? "Suas diárias acabaram. Recarregue minutos para liberar novamente."
+                : "Nenhuma diária guardada."}{" "}
+              Recarga de 100 min libera 7 diárias; 250 ou 500 min liberam 15. Cada indicação qualificada dá +10. Só desconta nos dias em que você iniciar uma conversa sem internet.
             </p>
             <Link to="/pricing" className="mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
               Recarregar minutos
