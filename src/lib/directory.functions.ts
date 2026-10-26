@@ -127,3 +127,22 @@ export const listPublicListings = createServerFn({ method: "GET" }).handler(asyn
     return [];
   }
 });
+
+/** Clique anônimo em contato da vitrine — só tipo, país e estabelecimento. */
+export const trackListingClick = createServerFn({ method: "POST" })
+  .inputValidator((d: { merchantId: string; action: string }) => {
+    const merchantId = String(d?.merchantId ?? "");
+    const action = String(d?.action ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(merchantId)) throw new Error("invalid");
+    if (!["whatsapp", "call", "map", "website", "instagram"].includes(action)) throw new Error("invalid");
+    return { merchantId, action };
+  })
+  .handler(async ({ data }) => {
+    const { rateLimiter } = await import("./core/rate-limit");
+    const { hashClient, readRequestIp } = await import("./sessions.server");
+    const key = await hashClient(readRequestIp());
+    if (!rateLimiter.check("listing.click", key).allowed) return { ok: false };
+    const { recordActivity } = await import("./core/metrics/activity.server");
+    await recordActivity({ kind: "listing_click", merchantId: data.merchantId, action: data.action });
+    return { ok: true };
+  });

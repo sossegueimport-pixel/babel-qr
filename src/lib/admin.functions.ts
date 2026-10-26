@@ -575,3 +575,41 @@ export const savePackageAdmin = createServerFn({ method: "POST" })
     });
     return { id: planId, economics: econ };
   });
+
+/** Monitoramento: conversas por dia/país/idiomas e cliques da vitrine (só admin). */
+export const getActivityMetrics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { days?: number } | undefined) => ({
+    days: Math.min(Math.max(Math.floor(Number(d?.days ?? 30)) || 30, 1), 90),
+  }))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { summarizeActivity } = await import("./core/metrics/activity");
+    const since = new Date(Date.now() - data.days * 86400000).toISOString();
+    const { data: rows } = await supabaseAdmin
+      .from("activity_events")
+      .select("kind, country, from_language, to_language, action, created_at")
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(20000);
+    const { data: listings } = await supabaseAdmin
+      .from("merchant_listings")
+      .select("merchant_id")
+      .eq("published", true);
+    let alert = 0;
+    let hidden = 0;
+    const { getWallet } = await import("./core/credits/credits.server");
+    for (const l of listings ?? []) {
+      const { data: m } = await supabaseAdmin.from("merchants").select("owner_user_id").eq("id", l.merchant_id).maybeSingle();
+      if (!m?.owner_user_id) continue;
+      const w = await getWallet(supabaseAdmin, { userId: m.owner_user_id, merchantId: l.merchant_id });
+      const min = w.remainingSeconds / 60;
+      if (min <= 10) hidden++;
+      else if (min <= 50) alert++;
+    }
+    return {
+      ...summarizeActivity(rows ?? [], data.days),
+      listings: { published: (listings ?? []).length, alert, hidden },
+    };
+  });

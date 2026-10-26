@@ -35,6 +35,39 @@ export type Database = {
         }
         Relationships: []
       }
+      activity_events: {
+        Row: {
+          action: string | null
+          country: string
+          created_at: string
+          from_language: string | null
+          id: string
+          kind: string
+          merchant_id: string | null
+          to_language: string | null
+        }
+        Insert: {
+          action?: string | null
+          country?: string
+          created_at?: string
+          from_language?: string | null
+          id?: string
+          kind: string
+          merchant_id?: string | null
+          to_language?: string | null
+        }
+        Update: {
+          action?: string | null
+          country?: string
+          created_at?: string
+          from_language?: string | null
+          id?: string
+          kind?: string
+          merchant_id?: string | null
+          to_language?: string | null
+        }
+        Relationships: []
+      }
       admin_settings: {
         Row: {
           key: string

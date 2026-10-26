@@ -48,6 +48,9 @@ export const createDemoRoom = createServerFn({ method: "POST" })
 
     if (error || !room) throw new Error("Não foi possível abrir a demonstração agora.");
 
+    const { recordActivity } = await import("./core/metrics/activity.server");
+    await recordActivity({ kind: "demo_start", fromLanguage: room.host_language, toLanguage: room.guest_language });
+
     return {
       code: room.code,
       hostToken: room.host_token,

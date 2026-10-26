@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { listPublicListings } from "@/lib/directory.functions";
+import { listPublicListings, trackListingClick } from "@/lib/directory.functions";
 import { distanceKm, type Segment } from "@/lib/directory/destinations";
 import { whatsappLink } from "@/lib/directory/listing";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -148,17 +148,17 @@ function VitrinePage() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     {l.whatsapp && (
                       <Button asChild size="sm">
-                        <a href={whatsappLink(l.whatsapp, "Olá! Encontrei vocês no TouristTalk. / Hi! I found you on TouristTalk.")} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                        <a onClick={() => track(l.merchant_id, "whatsapp")} href={whatsappLink(l.whatsapp, "Olá! Encontrei vocês no TouristTalk. / Hi! I found you on TouristTalk.")} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                       </Button>
                     )}
-                    {l.phone && <Button asChild size="sm" variant="outline"><a href={`tel:${l.phone}`}>Ligar / Call</a></Button>}
+                    {l.phone && <Button asChild size="sm" variant="outline"><a onClick={() => track(l.merchant_id, "call")} href={`tel:${l.phone}`}>Ligar / Call</a></Button>}
                     {l.lat != null && l.lng != null && (
                       <Button asChild size="sm" variant="outline">
-                        <a href={mapsUrl({ lat: l.lat, lng: l.lng })} target="_blank" rel="noopener noreferrer">Como chegar</a>
+                        <a onClick={() => track(l.merchant_id, "map")} href={mapsUrl({ lat: l.lat, lng: l.lng })} target="_blank" rel="noopener noreferrer">Como chegar</a>
                       </Button>
                     )}
-                    {l.website && <Button asChild size="sm" variant="ghost"><a href={l.website} target="_blank" rel="noopener noreferrer nofollow">Site</a></Button>}
-                    {l.instagram && <Button asChild size="sm" variant="ghost"><a href={`https://instagram.com/${l.instagram}`} target="_blank" rel="noopener noreferrer nofollow">Instagram</a></Button>}
+                    {l.website && <Button asChild size="sm" variant="ghost"><a onClick={() => track(l.merchant_id, "website")} href={l.website} target="_blank" rel="noopener noreferrer nofollow">Site</a></Button>}
+                    {l.instagram && <Button asChild size="sm" variant="ghost"><a onClick={() => track(l.merchant_id, "instagram")} href={`https://instagram.com/${l.instagram}`} target="_blank" rel="noopener noreferrer nofollow">Instagram</a></Button>}
                     {l.wechat && <span className="self-center text-xs text-muted-foreground">WeChat: {l.wechat}</span>}
                   </div>
                 </li>
@@ -213,4 +213,9 @@ function VitrinePage() {
       </section>
     </SitePage>
   );
+}
+
+/** Métrica anônima e silenciosa: falha nunca afeta o clique. */
+function track(merchantId: string, action: "whatsapp" | "call" | "map" | "website" | "instagram") {
+  void trackListingClick({ data: { merchantId, action } }).catch(() => undefined);
 }
