@@ -47,3 +47,11 @@ export const getOfflineStatus = createServerFn({ method: "GET" })
       source: decision.source as string,
     };
   });
+
+/** Dias restantes de cobertura offline de emergência (pacotes + indicações). */
+export const getOfflineCoverage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { readOfflineCoverage } = await import("./core/offline/coverage.server");
+    return readOfflineCoverage(context.supabase, context.userId);
+  });
