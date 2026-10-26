@@ -138,7 +138,8 @@ export const BillingService = {
       amountCents: pkg.amountCents,
       minutes: pkg.minutes,
       validityHours: pkg.validityHours,
-      offlineAllowed: false,
+      // Pacote pago sempre concede cobertura offline (7/15 dias, core/offline/coverage).
+      offlineAllowed: true,
       correlationId: newCorrelationId(),
     });
 
