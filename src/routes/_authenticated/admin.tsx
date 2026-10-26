@@ -515,7 +515,7 @@ function AdminPage() {
           ))}
         </div>
 
-        <ErrorBoundary>
+        <ErrorBoundary name="admin-activity">
           <ActivityMetricsCard />
         </ErrorBoundary>
 
