@@ -310,9 +310,10 @@ export const getPricingAdmin = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { computeEconomics, projectPackagePricing, resolveCostBreakdown } = await import(
+    const { computeEconomics, projectPackagePricing, resolveCostBreakdown, assessPackageRisk } = await import(
       "./core/packages/pricing"
     );
+    const { tieredBonusMinutes } = await import("./core/referrals/rewards");
     const { listFeatureFlags } = await import("./core/flags.server");
     const { config } = await readPricingConfig(supabaseAdmin);
     const { plans, prices } = await readPassPlansWithPrices(supabaseAdmin);
@@ -332,13 +333,25 @@ export const getPricingAdmin = createServerFn({ method: "GET" })
         sortOrder: Number(p.sort_order ?? 0),
         economics: computeEconomics({ minutes, amountCents }, config),
         projection: projectPackagePricing({ minutes, amountCents }, config),
+        risk: assessPackageRisk({ minutes, amountCents }, config, tieredBonusMinutes(minutes) ?? 0),
       };
     });
+    // Dólar do dia (informativo; a Azure cobra em USD). Falha nunca quebra o painel.
+    let usdBrl: number | null = null;
+    try {
+      const r = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL", {
+        signal: AbortSignal.timeout(3000),
+      });
+      const j = (await r.json()) as { USDBRL?: { bid?: string } };
+      const v = Number(j.USDBRL?.bid);
+      usdBrl = Number.isFinite(v) && v > 0 ? v : null;
+    } catch { usdBrl = null; }
     return {
       config,
       packages,
       costBreakdown: resolveCostBreakdown(config),
       autoMarginEnabled: Boolean(flags.flags?.AUTO_MARGIN_ENABLED),
+      usdBrl,
     };
   });
 

@@ -45,3 +45,19 @@ describe("economia dos pacotes", () => {
     expect(c.minimumMarginPercent).toBe(DEFAULT_PRICING_CONFIG.minimumMarginPercent);
   });
 });
+
+import { assessPackageRisk } from "@/lib/core/packages/pricing";
+describe("alerta de risco de margem", () => {
+  const c = { ...DEFAULT_PRICING_CONFIG, estimatedEffectiveCostPerMinuteCents: 9, minimumMarginPercent: 40, targetMarginPercent: 60, paymentFeePercent: 0, paymentFeeFixedCents: 0 };
+  it("100 min a R$40 com 10 de bônus é seguro", () => {
+    const r = assessPackageRisk({ minutes: 100, amountCents: 4000 }, c, 10);
+    expect(r.worstCaseCostCents).toBe(990);
+    expect(r.level).toBe("ok");
+  });
+  it("prejuízo é crítico", () => {
+    expect(assessPackageRisk({ minutes: 100, amountCents: 500 }, c, 20).level).toBe("critical");
+  });
+  it("sem custo informado não inventa risco", () => {
+    expect(assessPackageRisk({ minutes: 100, amountCents: 4000 }, DEFAULT_PRICING_CONFIG, 10).level).toBe("unknown");
+  });
+});
