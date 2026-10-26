@@ -120,3 +120,8 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Tabela única `activity_events` (só país ISO, idiomas, tipo, ação). Gravação best-effort em `src/lib/core/metrics/activity.server.ts` nos pontos: criação de demo, início de atendimento QR, fala do intérprete de bolso e cliques de contato na vitrine. Painel: cartão "Monitoramento de uso" no /admin (`getActivityMetrics`). Dados começam a contar a partir desta versão publicada.
 
 - /hoteis: imagem oficial da campanha hoteleira (public/touristtalk-hotel-multilingual-communication-*.jpg), OG/Twitter exclusivos, JSON-LD WebPage+ImageObject, 4 ambientes e resumo EN/ES/IT/FR/DE/RU/ZH.
+
+## Cobertura offline por dias (Etapa 2 — 2026-10-26)
+- Regra única em `src/lib/core/offline/coverage.ts`: pacote pago ≤100 min → 7 dias, >100 min → 15 dias; indicação qualificada (antiabuso GRANT) → +10 dias a quem indicou e +3 ao convidado; saldo máximo 45 dias.
+- Concessões em `offline_coverage_grants` (referência única = idempotente; só o servidor grava). Ganchos: `markOrderPaid` e `evaluateReferral`. Leitura: `getOfflineCoverage`.
+- Minutos online e carteira não são tocados. Painel com contagem regressiva = Etapa 3.
