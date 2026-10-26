@@ -36,3 +36,48 @@ export function remainingCoverageDays(end: Date | null, now: Date = new Date()):
   const ms = end.getTime() - now.getTime();
   return ms <= 0 ? 0 : Math.ceil(ms / DAY);
 }
+
+/**
+ * Diárias de uso (regra vigente). Concessões valem 12 meses a partir da
+ * compra/indicação; saldo = soma das concessões válidas (teto 45) menos os
+ * dias em que o usuário INICIOU uma conversa offline. Queda de sinal sem
+ * conversa não desconta nada; várias conversas no mesmo dia = 1 diária.
+ */
+export const OFFLINE_GRANT_VALIDITY_DAYS = 365;
+
+export interface UsageDaysBalance {
+  totalDays: number;
+  usedDays: number;
+  availableDays: number;
+  usedToday: boolean;
+  /** Validade da concessão mais recente (12 meses). */
+  expiresAt: string | null;
+}
+
+export function todayKey(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function computeUsageDays(
+  grants: readonly CoverageGrant[],
+  usedDates: readonly string[],
+  now: Date = new Date(),
+): UsageDaysBalance {
+  const cutoff = now.getTime() - OFFLINE_GRANT_VALIDITY_DAYS * DAY;
+  const valid = grants.filter((g) => {
+    const at = new Date(g.createdAt).getTime();
+    return Number.isFinite(at) && at > cutoff && g.days > 0;
+  });
+  const totalDays = Math.min(OFFLINE_MAX_DAYS, valid.reduce((s, g) => s + g.days, 0));
+  const first = valid.map((g) => g.createdAt.slice(0, 10)).sort()[0];
+  const days = new Set(usedDates.filter((u) => first && u >= first));
+  const usedDays = days.size;
+  const last = valid.map((g) => new Date(g.createdAt).getTime()).sort((a, b) => b - a)[0];
+  return {
+    totalDays,
+    usedDays,
+    availableDays: Math.max(0, totalDays - usedDays),
+    usedToday: days.has(todayKey(now)),
+    expiresAt: last ? new Date(last + OFFLINE_GRANT_VALIDITY_DAYS * DAY).toISOString() : null,
+  };
+}
