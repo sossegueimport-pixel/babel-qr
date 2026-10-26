@@ -8,6 +8,16 @@ import { SalesAssistant } from "@/components/site/SalesAssistant";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useSessionHome } from "@/lib/core/navigation";
 
+const NICHE_EN: Record<string, string> = {
+  hoteis: "Hotels & guesthouses",
+  restaurantes: "Restaurants",
+  quiosques: "Kiosks & beach vendors",
+  receptivos: "Tours & local operators",
+  transporte: "Transport & drivers",
+  lojas: "Shops & retail",
+  eventos: "Events",
+};
+
 function LocaleSwitch() {
   const { locale, setLocale } = useI18n();
   return (
@@ -173,7 +183,7 @@ export function SiteFooter() {
                   to={n.route}
                   onClick={() => track("segment_click", { segment: n.slug, from: "footer" })}
                 >
-                  {n.title}
+                  {tx(n.title, NICHE_EN[n.slug] ?? n.title)}
                 </Link>
               </li>
             ))}
