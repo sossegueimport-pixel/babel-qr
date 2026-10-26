@@ -11,6 +11,7 @@ const TRIP_LANGS_KEY = "tt.offline.trip-languages";
 /** Idiomas escolhidos para a viagem, guardados neste aparelho. */
 function TripLanguages() {
   const [selected, setSelected] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     try { setSelected(JSON.parse(window.localStorage.getItem(TRIP_LANGS_KEY) ?? "[]")); } catch { /* ignore */ }
   }, []);
@@ -19,23 +20,45 @@ function TripLanguages() {
     setSelected(next);
     try { window.localStorage.setItem(TRIP_LANGS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
+  const names = LANGUAGES.filter((l) => selected.includes(l.code)).map((l) => l.label);
   return (
-    <div className="mt-4">
+    <div className="mt-4 rounded-lg border border-border p-3">
       <p className="text-sm font-semibold text-foreground">Idiomas da sua viagem</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {LANGUAGES.map((l) => (
-          <button
-            key={l.code}
-            type="button"
-            onClick={() => toggle(l.code)}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold ${selected.includes(l.code) ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:bg-muted"}`}
-          >
-            {l.label}
-          </button>
-        ))}
+      <p className="mt-1 text-xs text-muted-foreground">
+        {names.length ? `✅ Salvo neste celular: ${names.join(", ")}` : "Nenhum idioma escolhido ainda."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+        >
+          {open ? "Concluir" : "Configurar idiomas da viagem"}
+        </button>
+        <Link
+          to="/app/interprete"
+          className="inline-flex rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+        >
+          Abrir Intérprete de Bolso
+        </Link>
       </div>
+      {open ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {LANGUAGES.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              aria-pressed={selected.includes(l.code)}
+              onClick={() => toggle(l.code)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${selected.includes(l.code) ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:bg-muted"}`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <p className="mt-2 text-xs text-muted-foreground">
-        {selected.length ? `${selected.length} idioma(s) escolhido(s) neste aparelho.` : "Escolha os idiomas antes de viajar."}
+        A tradução de voz precisa de internet. Sem sinal, seu acesso de emergência continua garantido.
       </p>
     </div>
   );
