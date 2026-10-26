@@ -150,7 +150,8 @@ export function PricingAdminCard({ enabled }: { enabled: boolean }) {
           {data.packages.map((p: Pkg) => {
             const r = p.risk;
             const tone = r.level === "critical" ? "text-destructive" : r.level === "attention" ? "text-primary" : "text-foreground";
-            const label = { ok: "Seguro", attention: "Atenção: abaixo da margem alvo", critical: "Risco: abaixo da margem mínima", unknown: "Informe os custos para calcular" }[r.level];
+            const labels: Record<string, string> = { ok: "Seguro", attention: "Atenção: abaixo da margem alvo", critical: "Risco: abaixo da margem mínima", unknown: "Informe os custos para calcular" };
+            const label = labels[String(r.level)];
             return (
               <li key={p.id} className={tone}>
                 <strong>{p.name}</strong> ({p.minutes} min + {r.bonusMinutes} bônus, {brl(p.amountCents)}): {label}
