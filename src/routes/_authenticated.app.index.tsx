@@ -102,7 +102,7 @@ function AppDashboard() {
       )}
 
       {!isMerchant ? (
-        <ErrorBoundary>
+        <ErrorBoundary name="offline-coverage">
           <OfflineCoverageCard />
         </ErrorBoundary>
       ) : null}
