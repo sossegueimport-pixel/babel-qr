@@ -4,7 +4,6 @@ import { SITE_LOCALES, useI18n } from "@/lib/i18n";
 import { NICHES } from "@/lib/niches";
 import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
-import { BetaBalloon } from "@/components/site/BetaBalloon";
 import { SalesAssistant } from "@/components/site/SalesAssistant";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useSessionHome } from "@/lib/core/navigation";
@@ -241,7 +240,6 @@ export function SitePage({ children }: { children: ReactNode }) {
       <SiteHeader />
       <main className="flex-1">{children}</main>
       <SiteFooter />
-      <BetaBalloon />
       <ErrorBoundary
         name="sales-assistant"
         fallback={(reset) => (

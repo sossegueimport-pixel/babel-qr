@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { getOfflineCoverage } from "@/lib/offline.functions";
 import { claimReferral, getMyReferrals } from "@/lib/referrals.functions";
 
@@ -33,8 +34,13 @@ export function OfflineCoverageCard() {
 
   return (
     <section className="mt-8 grid gap-4 md:grid-cols-2">
-      <div className="rounded-xl border border-border bg-card p-5">
-        <p className="text-sm font-semibold text-muted-foreground">Cobertura offline de emergência</p>
+      <div id="modo-offline" className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-muted-foreground">🛡️ Modo offline de emergência</p>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${days > 0 ? "bg-success/15 text-foreground" : "bg-destructive/10 text-destructive"}`}>
+            {coverage.isPending ? "Verificando…" : days > 0 ? "Ativo" : until ? "Expirado" : "Inativo"}
+          </span>
+        </div>
         {days > 0 ? (
           <>
             <p className="mt-3 text-4xl font-black text-foreground">
@@ -44,15 +50,28 @@ export function OfflineCoverageCard() {
               <p className="mt-1 text-xs text-muted-foreground">Até {new Date(until).toLocaleDateString("pt-BR")}</p>
             ) : null}
             {days <= 3 ? (
-              <p className="mt-3 text-sm text-foreground">
+              <p className="mt-3 rounded-lg bg-warning/10 p-2 text-sm text-foreground">
                 Faltam poucos dias. Indique um amigo para ganhar +10 dias ou recarregue minutos quando tiver internet.
               </p>
             ) : null}
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>Use quando estiver sem sinal: estrada, voo, barco, trilha.</li>
+              <li>Abra o TouristTalk ainda com internet para manter o acesso atualizado.</li>
+              <li>A contagem diminui um dia por dia corrido, mesmo sem uso.</li>
+            </ul>
           </>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Sem cobertura ativa. Cada recarga paga libera 7 ou 15 dias, e cada indicação qualificada dá +10 dias.
-          </p>
+          <>
+            <p className="mt-3 text-sm text-muted-foreground">
+              {until
+                ? "Sua cobertura terminou. Recarregue minutos para liberar novamente."
+                : "Sem cobertura ativa."}{" "}
+              Recarga de 100 min libera 7 dias; 250 ou 500 min liberam 15 dias. Cada indicação qualificada dá +10 dias.
+            </p>
+            <Link to="/pricing" className="mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
+              Recarregar minutos
+            </Link>
+          </>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
           Não gasta seus minutos. É só para emergências: o modo online continua sendo o recomendado.
