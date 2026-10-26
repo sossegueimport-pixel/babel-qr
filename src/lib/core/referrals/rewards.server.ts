@@ -63,7 +63,31 @@ export async function evaluateReferral(db: AnyClient, referredUserId: string) {
       .eq("id", ref.id).eq("status", "PENDING").select("id");
     if (moved?.length) await audit(db, "REFERRAL_QUALIFIED", { referral_id: ref.id });
   }
+  await grantReferralOfflineDays(db, ref.id as string);
   return rewardReferral(db, ref.id as string);
+}
+
+/** +10 dias offline a quem indicou e +3 ao convidado (custo zero, idempotente). */
+async function grantReferralOfflineDays(db: AnyClient, referralId: string) {
+  try {
+    const { data: ref } = await db
+      .from("referrals")
+      .select("id, status, referrer_user_id, referred_user_id, created_at, qualified_at")
+      .eq("id", referralId).maybeSingle();
+    if (!ref || (ref.status !== "QUALIFIED" && ref.status !== "REWARDED")) return;
+    const risk = assessReferralRisk(referralId, await loadAbuseFacts(db, ref));
+    if (risk.gate !== "GRANT") return;
+    const { REFERRER_OFFLINE_DAYS, REFERRED_OFFLINE_DAYS } = await import("../offline/coverage");
+    const { grantOfflineDays } = await import("../offline/coverage.server");
+    await grantOfflineDays(db, {
+      userId: ref.referrer_user_id, days: REFERRER_OFFLINE_DAYS,
+      source: "referral", reference: `referral:${referralId}:referrer`,
+    });
+    await grantOfflineDays(db, {
+      userId: ref.referred_user_id, days: REFERRED_OFFLINE_DAYS,
+      source: "referral_welcome", reference: `referral:${referralId}:referred`,
+    });
+  } catch { /* nunca interrompe a avaliação da indicação */ }
 }
 
 /** Fatos oficiais mínimos para o antiabuso (sem dados pessoais). */

@@ -1005,6 +1005,33 @@ export type Database = {
         }
         Relationships: []
       }
+      offline_coverage_grants: {
+        Row: {
+          created_at: string
+          days: number
+          id: string
+          reference: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days: number
+          id?: string
+          reference: string
+          source: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days?: number
+          id?: string
+          reference?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           amount_cents: number
