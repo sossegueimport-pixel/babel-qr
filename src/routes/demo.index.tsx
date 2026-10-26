@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { QRCodeCanvas } from "qrcode.react";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/demo/")({
 type Room = Awaited<ReturnType<typeof createDemoRoom>>;
 
 function DemoPage() {
+  const { tx } = useI18n();
   const open = useServerFn(createDemoRoom);
   const [guestLanguage, setGuestLanguage] = useState("en-US");
   const [room, setRoom] = useState<Room | null>(null);
@@ -65,8 +67,10 @@ function DemoPage() {
           {tx("Demonstração — conversa entre dois dispositivos", "Demo — conversation between two devices")}
         </h1>
         <p className="mt-2 text-muted-foreground">
-          A demonstração tem dois papéis distintos: o <strong>comerciante</strong> fala português e o{" "}
-          <strong>turista</strong> ouve e responde no idioma dele. Cada papel abre em um dispositivo.
+          {tx(
+            "A demonstração tem dois papéis: o comerciante fala português e o turista ouve e responde no idioma dele. Cada papel abre em um dispositivo.",
+            "The demo has two roles: the merchant speaks Portuguese and the tourist hears and replies in their own language. Each role opens on its own device.",
+          )}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           {tx("Estes QR Codes são apenas de teste, temporários e com minutos limitados. O QR Code operacional do estabelecimento é permanente e é criado no painel do comerciante.", "These QR Codes are for testing only, temporary and with limited minutes. The venue's real QR Code is permanent and created in the merchant dashboard.")}

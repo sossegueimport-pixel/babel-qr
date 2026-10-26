@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
 import { COMPARISON, NICHES } from "@/lib/niches";
 import { SITE_ORIGIN } from "@/lib/content/registry";
+import { useI18n } from "@/lib/i18n";
 
 const title = "Segmentos atendidos — TouristTalk";
 const description =
@@ -39,9 +40,13 @@ export const Route = createFileRoute("/solucoes")({
 });
 
 function Solucoes() {
+  const { tx } = useI18n();
   return (
     <SitePage>
-      <PageIntro title="Segmentos atendidos" subtitle={description} />
+      <PageIntro
+        title={tx("Segmentos atendidos", "Industries we serve")}
+        subtitle={tx(description, "Hotels, restaurants, kiosks, tours, transport, shops and events serving tourists in any language.")}
+      />
 
       <section className="mx-auto max-w-5xl px-5 py-12">
         <ul className="grid gap-4 sm:grid-cols-2">
