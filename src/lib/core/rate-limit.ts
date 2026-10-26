@@ -26,6 +26,7 @@ export const RATE_LIMITS = {
   "admin.write": { action: "admin.write", limit: 60, windowMs: 60_000 },
   "pocket.turn": { action: "pocket.turn", limit: 240, windowMs: 60 * 60_000 },
   "assistant.chat": { action: "assistant.chat", limit: 30, windowMs: 60 * 60_000 },
+  "listing.click": { action: "listing.click", limit: 60, windowMs: 60 * 60_000 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
