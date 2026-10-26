@@ -83,39 +83,78 @@ export function OfflineCoverageCard() {
       });
   }, [qc]);
 
-  const days = coverage.data?.remainingDays ?? 0;
-  const until = coverage.data?.validUntil;
+  const pending = readPending();
+  const today = new Date().toISOString().slice(0, 10);
+  const localToday = pending.includes(today);
+  const usedToday = (usage.data?.usedToday ?? false) || localToday;
+  const days = Math.max(0, (usage.data?.availableDays ?? 0) - (localToday && !usage.data?.usedToday ? 1 : 0));
+  const until = usage.data?.expiresAt;
+  const hadAny = (usage.data?.totalDays ?? 0) > 0;
   const ref = referrals.data && referrals.data.enabled ? referrals.data : null;
   const shareText = ref
     ? `Viajando? Uso o TouristTalk para conversar em qualquer idioma pelo celular. Entre pelo meu link: ${ref.link}`
     : "";
+
+  const startOffline = () => {
+    const next = [...new Set([...readPending(), today])];
+    try { window.localStorage.setItem(PENDING_DAYS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    setConfirm(false);
+    syncPending();
+  };
 
   return (
     <section className="mt-8 grid gap-4 md:grid-cols-2">
       <div id="modo-offline" className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold text-muted-foreground">🛡️ Modo offline de emergência</p>
-          <span className={`rounded-full px-3 py-1 text-xs font-bold ${days > 0 ? "bg-success/15 text-foreground" : "bg-destructive/10 text-destructive"}`}>
-            {coverage.isPending ? "Verificando…" : days > 0 ? "Ativo" : until ? "Expirado" : "Inativo"}
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${days > 0 || usedToday ? "bg-success/15 text-foreground" : "bg-destructive/10 text-destructive"}`}>
+            {usage.isPending ? "Verificando…" : usedToday ? "Diária de hoje ativa" : days > 0 ? "Pronto para viajar" : "Inativo"}
           </span>
         </div>
-        {days > 0 ? (
+        {days > 0 || usedToday ? (
           <>
             <p className="mt-3 text-4xl font-black text-foreground">
-              {days} <span className="text-lg font-semibold">{days === 1 ? "dia restante" : "dias restantes"}</span>
+              {days} <span className="text-lg font-semibold">{days === 1 ? "diária guardada" : "diárias guardadas"}</span>
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Só desconta 1 diária quando você <strong>inicia uma conversa sem internet</strong>. Queda de sinal sem
+              conversa não desconta. Dias sem uso não descontam. Várias conversas no mesmo dia = 1 diária.
             </p>
             {until ? (
-              <p className="mt-1 text-xs text-muted-foreground">Até {new Date(until).toLocaleDateString("pt-BR")}</p>
-            ) : null}
-            {days <= 3 ? (
-              <p className="mt-3 rounded-lg bg-warning/10 p-2 text-sm text-foreground">
-                Faltam poucos dias. Indique um amigo para ganhar +10 dias ou recarregue minutos quando tiver internet.
+              <p className="mt-1 text-xs text-muted-foreground">
+                Suas diárias ficam guardadas por 12 meses (até {new Date(until).toLocaleDateString("pt-BR")}).
               </p>
             ) : null}
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>Use quando estiver sem sinal: estrada, voo, barco, trilha.</li>
-              <li>Abra o TouristTalk ainda com internet para manter o acesso atualizado.</li>
-            </ul>
+            {usedToday ? (
+              <p className="mt-3 rounded-lg bg-success/10 p-2 text-sm text-foreground">
+                ✅ Diária de hoje ativa: converse sem internet quantas vezes precisar até 23:59.
+              </p>
+            ) : confirm ? (
+              <div className="mt-3 rounded-lg border border-warning bg-warning/10 p-3 text-sm text-foreground">
+                <p className="font-semibold">Você está sem internet?</p>
+                <p className="mt-1">
+                  Iniciar esta conversa vai usar 1 diária para cobrir todo o dia de hoje (restarão {days - 1}).
+                  As demais conversas de hoje não gastam outra diária.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={startOffline} className="rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground">
+                    Iniciar conversa offline
+                  </button>
+                  <button type="button" onClick={() => setConfirm(false)} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirm(true)} className="mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
+                Iniciar conversa sem internet
+              </button>
+            )}
+            {days <= 3 && !usedToday ? (
+              <p className="mt-3 rounded-lg bg-warning/10 p-2 text-sm text-foreground">
+                Restam poucas diárias. Indique um amigo para ganhar +10 ou recarregue minutos quando tiver internet.
+              </p>
+            ) : null}
             <TripLanguages />
           </>
         ) : (
