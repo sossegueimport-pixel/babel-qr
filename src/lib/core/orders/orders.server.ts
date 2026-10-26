@@ -148,6 +148,18 @@ export async function markOrderPaid(
     metadata: { orderId: order.id, minutes: order.minutes, granted: result.granted },
   });
 
+  // Cobertura offline de emergência (7/15 dias). Nunca bloqueia o pagamento.
+  if (order.offline_allowed) {
+    try {
+      const { packageOfflineDays } = await import("../offline/coverage");
+      const { grantOfflineDays } = await import("../offline/coverage.server");
+      await grantOfflineDays(db, {
+        userId: order.user_id, days: packageOfflineDays(order.minutes),
+        source: "package", reference: `order:${order.id}`,
+      });
+    } catch { /* independente do crédito de minutos */ }
+  }
+
   // Indicação: fatos oficiais (pedido PAID) podem qualificar e recompensar.
   // Nunca bloqueia a confirmação do pagamento.
   try {
