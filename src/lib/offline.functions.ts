@@ -55,3 +55,24 @@ export const getOfflineCoverage = createServerFn({ method: "GET" })
     const { readOfflineCoverage } = await import("./core/offline/coverage.server");
     return readOfflineCoverage(context.supabase, context.userId);
   });
+
+/** Saldo de diárias de uso offline (desconta só dias com conversa iniciada). */
+export const getOfflineUsageDays = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { readUsageDays } = await import("./core/offline/coverage.server");
+    return readUsageDays(context.supabase, context.userId);
+  });
+
+/** Sincroniza dias em que o usuário iniciou conversa offline (fila local). */
+export const syncOfflineUsageDays = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { dates: string[] }) => {
+    const dates = Array.isArray(d?.dates) ? d.dates : [];
+    const ok = dates.filter((x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 60);
+    return { dates: [...new Set(ok)] };
+  })
+  .handler(async ({ data, context }) => {
+    const { recordUsageDays } = await import("./core/offline/coverage.server");
+    return recordUsageDays(context.supabase, context.userId, data.dates);
+  });

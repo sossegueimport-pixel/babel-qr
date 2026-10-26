@@ -1032,6 +1032,27 @@ export type Database = {
         }
         Relationships: []
       }
+      offline_usage_days: {
+        Row: {
+          created_at: string
+          id: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           amount_cents: number
