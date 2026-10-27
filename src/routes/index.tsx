@@ -125,7 +125,7 @@ function Index() {
             {tx("Fale com qualquer pessoa. Em qualquer idioma.", "Talk to anyone. In any language.")}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            {tx("Seu cliente escaneia. Seu funcionário atende. Cada um fala seu idioma.", "Your customer scans. Your staff answers. Everyone speaks their own language.")}
+            {tx("Seja você um viajante explorando o mundo ou um comércio recebendo turistas: converse por voz em tempo real, em mais de 100 idiomas, sem baixar app e sem aparelhos caros.", "Whether you're a traveler exploring the world or a business welcoming guests: talk by voice in real time, in 100+ languages, with no app and no pricey devices.")}
           </p>
           <ul className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2 text-sm font-medium">
             {[
@@ -189,6 +189,44 @@ function Index() {
             {tx("Conectando pessoas sem barreiras: voz, texto e foto em vários idiomas, em tempo real.", "Connecting people without barriers: voice, text and photos in many languages, in real time.")}
           </figcaption>
         </figure>
+      </section>
+
+      {/* VIAJANTE + COMÉRCIO */}
+      <section className="mx-auto max-w-5xl px-5 py-14">
+        <div className="grid gap-5 md:grid-cols-2">
+          <article className="card-soft border-2 border-primary p-6">
+            <p aria-hidden="true" className="text-3xl">🎒</p>
+            <p className="mt-2 text-xs font-bold uppercase tracking-widest text-primary">{tx("Para o viajante", "For travelers")}</p>
+            <h2 className="mt-1 text-xl font-bold sm:text-2xl">{tx("Sua voz em mais de 100 idiomas, do táxi à farmácia", "Your voice in 100+ languages, from taxis to pharmacies")}</h2>
+            <ul className="mt-4 grid gap-3 text-sm text-muted-foreground">
+              <li><strong className="text-foreground">{tx("Seu próprio QR Code no bolso:", "Your own QR Code in your pocket:")}</strong> {tx("mostre na tela do celular para o motorista, garçom, guia ou médico escanear e falar com você no idioma dele.", "show it on your phone so a driver, waiter, guide or doctor scans it and talks to you in their language.")}</li>
+              <li><strong className="text-foreground">{tx("Ao vivo ou sem internet, você escolhe:", "Live or offline, your choice:")}</strong> {tx("use o Intérprete de Bolso em tempo real ou suas diárias offline guardadas quando o sinal falhar.", "use the Pocket Interpreter in real time or your saved offline days when the signal drops.")}</li>
+              <li><strong className="text-foreground">{tx("Prefira quem fala com você:", "Choose places that speak your language:")}</strong> {tx("encontre na Vitrine hotéis, restaurantes e passeios que já usam TouristTalk no seu destino.", "find hotels, restaurants and tours already using TouristTalk at your destination in the Directory.")}</li>
+            </ul>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <Link to="/auth" className="btn-base btn-primary w-full" onClick={() => track("hero_cta_click", { cta: "traveler_qr" })}>
+                {tx("Criar meu QR Code grátis", "Create my free QR Code")}
+              </Link>
+              <Link to="/vitrine" className="btn-base btn-secondary w-full" onClick={() => track("hero_cta_click", { cta: "traveler_directory" })}>
+                {tx("Ver a Vitrine", "See the Directory")}
+              </Link>
+            </div>
+          </article>
+          <article className="card-soft p-6">
+            <p aria-hidden="true" className="text-3xl">🏪</p>
+            <p className="mt-2 text-xs font-bold uppercase tracking-widest text-primary">{tx("Para comércios", "For businesses")}</p>
+            <h2 className="mt-1 text-xl font-bold sm:text-2xl">{tx("Atenda o mundo sem contratar intérpretes", "Serve the world without hiring interpreters")}</h2>
+            <ul className="mt-4 grid gap-3 text-sm text-muted-foreground">
+              <li><strong className="text-foreground">{tx("QR Code no balcão, mesa ou quarto:", "QR Code at the desk, table or room:")}</strong> {tx("o visitante aponta a câmera e fala com sua equipe no idioma dele.", "the visitor points the camera and talks to your team in their language.")}</li>
+              <li><strong className="text-foreground">{tx("Sem aparelho dedicado:", "No dedicated device:")}</strong> {tx("cada pessoa usa o próprio celular, com fila organizada.", "everyone uses their own phone, with an organized queue.")}</li>
+              <li><strong className="text-foreground">{tx("Na Vitrine mundial:", "In the global Directory:")}</strong> {tx("viajantes encontram e preferem seu comércio.", "travelers find and choose your business.")}</li>
+            </ul>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <Link to="/solucoes" className="btn-base btn-secondary w-full">{tx("Ver segmentos", "See industries")}</Link>
+              <Link to="/demo" className="btn-base btn-secondary w-full">{tx("Testar demonstração", "Try the demo")}</Link>
+            </div>
+          </article>
+        </div>
       </section>
 
       {/* SEM APP, SEM EQUIPAMENTO, SEM CADASTRO */}
