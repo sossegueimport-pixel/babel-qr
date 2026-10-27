@@ -14,7 +14,7 @@
 
 ## Instruções para a próxima sessão
 - Anúncios (2026-10-27): objetivo confirmado = cadastros gratuitos de comércios brasileiros em cidades turísticas internacionais; pesquisa em Files `marketing/competitor_research.html`. Próxima decisão: canal. Depois confirmar cidades, configurar conta e validar cadastro/conversão/consentimento; corrigir promessas do destino somente com aceite. Não anunciar >100 idiomas/offline sem prova. Nenhum orçamento ou gasto autorizado.
-- SEO (2026-10-25): publicar os ajustes de metadados somente após autorização e executar Rescan na aba SEO & AI search. Idioma e OG da home já existem no HTML publicado; os dois alertas da revisão precisam ser reavaliados, não de duplicação de tags na raiz.
+- SEO (2026-10-27): publicado com 90 URLs 200; textos corrigidos (27 idiomas, pré-pago sem mensalidade). IndexNow respondeu 429 (limite temporário) — reenviar mais tarde. Google: enviar sitemap.xml no Search Console (ação do responsável).
  - E-mails: acompanhar DNS de notify.touristtalk.com.br em More → Emails; após publicação autorizada, validar envio/link dos seis e-mails de autenticação. Para e-mails do app, definir avisos antes de conectar templates/gatilhos.
 1. Ler `PROJECT_CONTEXT.md` e `AGENTS.md`.
 2. Rodar `bunx tsgo --noEmit` e `bun test` para confirmar a linha de base.
