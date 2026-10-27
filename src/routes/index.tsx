@@ -125,7 +125,7 @@ function Index() {
             {tx("Fale com qualquer pessoa. Em qualquer idioma.", "Talk to anyone. In any language.")}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            {tx("Seja você um viajante explorando o mundo ou um comércio recebendo turistas: converse por voz em tempo real, em mais de 100 idiomas, sem baixar app e sem aparelhos caros.", "Whether you're a traveler exploring the world or a business welcoming guests: talk by voice in real time, in 100+ languages, with no app and no pricey devices.")}
+            {tx("Seja você um viajante explorando o mundo ou um comércio recebendo turistas: converse por voz em tempo real, em 27 idiomas, sem baixar app e sem aparelhos caros.", "Whether you're a traveler exploring the world or a business welcoming guests: talk by voice in real time, in 27 languages, with no app and no pricey devices.")}
           </p>
           <ul className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2 text-sm font-medium">
             {[
@@ -197,7 +197,7 @@ function Index() {
           <article className="card-soft border-2 border-primary p-6">
             <p aria-hidden="true" className="text-3xl">🎒</p>
             <p className="mt-2 text-xs font-bold uppercase tracking-widest text-primary">{tx("Para o viajante", "For travelers")}</p>
-            <h2 className="mt-1 text-xl font-bold sm:text-2xl">{tx("Sua voz em mais de 100 idiomas, do táxi à farmácia", "Your voice in 100+ languages, from taxis to pharmacies")}</h2>
+            <h2 className="mt-1 text-xl font-bold sm:text-2xl">{tx("Sua voz em 27 idiomas, do táxi à farmácia", "Your voice in 27 languages, from taxis to pharmacies")}</h2>
             <ul className="mt-4 grid gap-3 text-sm text-muted-foreground">
               <li><strong className="text-foreground">{tx("Seu próprio QR Code no bolso:", "Your own QR Code in your pocket:")}</strong> {tx("mostre na tela do celular para o motorista, garçom, guia ou médico escanear e falar com você no idioma dele.", "show it on your phone so a driver, waiter, guide or doctor scans it and talks to you in their language.")}</li>
               <li><strong className="text-foreground">{tx("Ao vivo ou sem internet, você escolhe:", "Live or offline, your choice:")}</strong> {tx("use o Intérprete de Bolso em tempo real ou suas diárias offline guardadas quando o sinal falhar.", "use the Pocket Interpreter in real time or your saved offline days when the signal drops.")}</li>
