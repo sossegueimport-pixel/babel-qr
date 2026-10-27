@@ -1,5 +1,13 @@
 # TouristTalk — Homologação (Fase A → C)
 
+## Primeira campanha — preparação (2026-10-27)
+- [x] Confirmar objetivo: cadastros gratuitos de comércios brasileiros em cidades com turistas estrangeiros.
+- [x] Pesquisar amostra de anúncios/páginas e demanda; salvar relatório com limitações.
+- [ ] Escolher canal e confirmar cidades — aguarda decisão do usuário.
+- [ ] Configurar conta, aprovar criativos e validar cadastro/conversão/consentimento — dependem do canal escolhido e acesso.
+- [ ] Validar/corrigir promessas de idiomas, offline e pré-pago no destino — alterações aguardam aceite específico.
+- [ ] Confirmar orçamento e obter aprovação de criação/gasto — nenhum valor autorizado.
+
 ## Concluído
 
 - [x] EntitlementService central (`core/capabilities.ts` + `core/entitlement.server.ts`)

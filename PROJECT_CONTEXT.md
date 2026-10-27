@@ -24,6 +24,7 @@ Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
 | GTM GTM-P8LK6DLJ | Instalado em `__root.tsx` [V] |
 | E-mails | Base Lovable Emails + seis templates de autenticação PT-BR com marca TouristTalk [V 2026-10-24]; domínio notify.touristtalk.com.br em verificação DNS; entrega ainda [NV]; sem gatilhos de e-mails do app |
 | SEO — metadados | 89 URLs públicas entregam título/descrição únicos, Open Graph, Twitter card e idioma no HTML [V 2026-10-25]; ajustes desta tarefa aguardam publicação |
+| Primeira campanha de anúncios | Preparação: cadastros gratuitos de comércios brasileiros em cidades com turistas estrangeiros; pesquisa salva em Files; canal/cidades finais pendentes. Google Ads e Facebook/Instagram sem conexão [V leitura de status 2026-10-27]; nenhum gasto iniciado |
 
 Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: seção 11.
 
@@ -76,6 +77,7 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - **Regressão**: `src/routeTree.gen.ts` e `src/integrations/supabase/*` são gerados — nunca editar.
 
 ## 12. Histórico de alterações (sucinto)
+- 2026-10-27: pesquisa da primeira campanha (Files marketing/competitor_research.html): amostra Google Vasco, páginas Vasco/KUDO, Semrush BR e cadastro publicado inspecionados. Identificadas promessas >100 idiomas/offline sem comprovação e mensalidade em /hoteis divergente do pré-pago; sem alterar site. Cadastro não submetido e medição ainda NV; próximo passo é escolher canal, depois validar promessas, conta e conversão antes de gastar.
 - 2026-10-25: revisão SEO — completados og:type/twitter:card em 13 páginas; descrições de /terms e /painel alinhadas ao pré-pago. Verificadas 89 URLs públicas sem metadados faltantes ou duplicados, 9 testes passaram. Alertas atuais de idioma ausente e OG da home contradizem o HTML do preview e domínio publicado; mantidos sem marcar como corrigidos até nova revisão. Sem publicação ou alteração operacional.
 - 2026-10-24: seis e-mails de autenticação gerados pelo scaffold oficial (signup, invite, magiclink, recovery, email_change, reauthentication), identidade TouristTalk e estilos compartilhados; preview e webhook rejeitam chamadas não autorizadas (401). Todos os templates renderizados; confirmação inspecionada visualmente. Publicação/DNS/entrega pendentes; regras de login inalteradas.
 - 2026-10-24: configurada base de e-mails gerenciados (registry, send-email, preview autenticado); nome TouristTalk; compatibilidade de renderização e passagem /lovable no middleware. Sem tabelas, filas, alteração de tradução/billing ou publicação. DNS e entrega pendentes.
