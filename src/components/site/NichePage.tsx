@@ -54,8 +54,8 @@ export function NichePageView({ niche }: { niche: Niche }) {
         </ul>
 
         <p className="mt-8 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-          Quem paga é o estabelecimento, por passe diário ou plano mensal. O turista nunca paga e
-          não precisa instalar nenhum aplicativo.{" "}
+          Cadastro grátis. O estabelecimento compra pacotes de minutos pré-pagos, sem mensalidade
+          nem renovação automática. O turista nunca paga e não precisa instalar nenhum aplicativo.{" "}
           <Link to="/pricing" className="underline">
             Ver preços
           </Link>
