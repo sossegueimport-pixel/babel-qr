@@ -39,6 +39,17 @@ function money(cents: number, currency: string, locale: string) {
 function Pricing() {
   const { t, locale } = useI18n();
   const [country, setCountry] = useState<string>("BR");
+  // Sugere o país pelo navegador (o visitante pode trocar). Fora da lista → USD.
+  useEffect(() => {
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    for (const l of langs) {
+      const region = l.split("-")[1]?.toUpperCase();
+      if (region && (COUNTRIES as readonly string[]).includes(region)) return setCountry(region);
+    }
+    const base = (langs[0] ?? "pt").slice(0, 2).toLowerCase();
+    const map: Record<string, string> = { pt: "BR", en: "US", es: "ES", fr: "FR", it: "IT", de: "DE" };
+    setCountry(map[base] ?? "US");
+  }, []);
   const fetchPackages = useServerFn(listMinutePackagesForCountry);
   const pt = locale.startsWith("pt");
 
