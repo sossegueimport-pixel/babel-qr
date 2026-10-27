@@ -103,8 +103,8 @@ function Pricing() {
         title={pt ? "Recarga de minutos" : "Minute top-ups"}
         subtitle={
           pt
-            ? "Você compra minutos de tradução quando precisar. Sem assinatura, sem mensalidade e sem renovação automática."
-            : "Buy translation minutes whenever you need them. No subscription, no monthly fee, no auto-renewal."
+            ? "Você compra minutos de tradução quando precisar. Sem assinatura, sem mensalidade e sem renovação automática. Preço na sua moeda, pague com Pix, cartão, Apple Pay ou Google Pay."
+            : "Buy translation minutes whenever you need them. No subscription, no monthly fee, no auto-renewal. Prices in your currency; pay by card, Apple Pay or Google Pay."
         }
       />
 

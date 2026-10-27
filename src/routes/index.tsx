@@ -127,6 +127,18 @@ function Index() {
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
             {tx("Seu cliente escaneia. Seu funcionário atende. Cada um fala seu idioma.", "Your customer scans. Your staff answers. Everyone speaks their own language.")}
           </p>
+          <ul className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2 text-sm font-medium">
+            {[
+              tx("Sem aparelho tradutor caro", "No pricey translator device"),
+              tx("Sem baixar aplicativo", "No app to download"),
+              tx("Na voz, em tempo real", "Voice, in real time"),
+              tx("Do hotel à barraca de rua", "From hotels to street stalls"),
+            ].map((s) => (
+              <li key={s} className="rounded-full border border-border bg-background/70 px-3 py-1 text-foreground">
+                ✓ {s}
+              </li>
+            ))}
+          </ul>
           <div className="mx-auto mt-8 grid max-w-lg gap-3 sm:grid-cols-3">
             <Link
               to="/auth"
