@@ -434,6 +434,47 @@ export const DEVICE_COMPARISON: { feature: string; touristtalk: string; device: 
   { feature: "Tradução em tempo real", touristtalk: "Sim", device: "Sim" },
 ];
 
+/**
+ * Reposicionamento por categoria: respeita os tradutores convencionais de bolso
+ * (ótimos para uso pessoal e pontual) e diferencia o TouristTalk como
+ * infraestrutura de atendimento do negócio. Bloco genérico, sem segmento.
+ */
+export const CATEGORY_POSITIONING = {
+  heading: "Apps de tradução são ótimos. O TouristTalk é outra coisa.",
+  headingEn: "Translation apps are great. TouristTalk is something else.",
+  intro:
+    "Tradutores convencionais de bolso resolvem muito bem a dúvida rápida, cara a cara. O TouristTalk é a infraestrutura de atendimento do seu negócio — feita para situações em que um app de bolso não foi pensado.",
+  introEn:
+    "Conventional pocket translators handle the quick, face-to-face question very well. TouristTalk is your business's service infrastructure — built for situations a pocket app was never designed for.",
+  pillars: [
+    {
+      icon: "📍",
+      title: "À distância, de qualquer lugar",
+      titleEn: "From a distance, anywhere",
+      body: "O hóspede escaneia o QR Code do quarto, da mesa ou do estande e fala com a recepção — sem descer, sem esperar, sem ninguém por perto.",
+      bodyEn: "The guest scans the QR Code in the room, at the table or at the booth and talks to the front desk — no walking down, no waiting, no one nearby needed.",
+    },
+    {
+      icon: "🤝",
+      title: "Privacidade e higiene",
+      titleEn: "Privacy and hygiene",
+      body: "Cada pessoa fala no próprio celular. Nada de passar o aparelho de mão em mão com um desconhecido.",
+      bodyEn: "Each person speaks on their own phone. No passing a device back and forth with a stranger.",
+    },
+    {
+      icon: "🏨",
+      title: "Infraestrutura de atendimento",
+      titleEn: "Service infrastructure",
+      body: "Fila organizada, equipe com disponibilidade e vários pontos de atendimento. É um canal do seu negócio, não um app pessoal.",
+      bodyEn: "An organized queue, team availability and multiple service points. It's a channel of your business, not a personal app.",
+    },
+  ],
+  closing:
+    "Para uma pergunta rápida na rua, um app de bolso resolve. Para atender bem um cliente — no quarto, na mesa ou numa emergência às 3h da manhã — existe o TouristTalk.",
+  closingEn:
+    "For a quick question on the street, a pocket app does the job. To serve a customer well — in the room, at the table or in a 3 a.m. emergency — there's TouristTalk.",
+};
+
 export function nicheJsonLd(niche: Niche, origin = SITE_ORIGIN) {
   return {
     "@context": "https://schema.org",

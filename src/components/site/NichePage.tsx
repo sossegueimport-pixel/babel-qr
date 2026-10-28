@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { COMPARISON, NICHES, type Niche } from "@/lib/niches";
 import { track } from "@/lib/analytics";
+import { CategoryPositioning } from "@/components/site/CategoryPositioning";
 
 export function NichePageView({ niche }: { niche: Niche }) {
   const related = NICHES.filter((n) => n.slug !== niche.slug).slice(0, 4);
@@ -62,6 +63,8 @@ export function NichePageView({ niche }: { niche: Niche }) {
           .
         </p>
       </section>
+
+      <CategoryPositioning />
 
       <section className="border-y border-border/60 bg-muted/30">
         <div className="mx-auto max-w-5xl px-5 py-12">
