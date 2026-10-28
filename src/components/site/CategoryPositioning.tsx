@@ -36,12 +36,12 @@ export function CategoryPositioning() {
           )}
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
+          {([
             ["🏖️", "Quiosque e barraca de praia", "Beach kiosks", "QR no crachá do garçom", "QR on the waiter's badge"],
             ["🚕", "Táxi, transfer e van", "Taxis & transfers", "Adesivo no encosto do banco", "Sticker on the seat back"],
             ["⛵", "Barco, guia e passeio", "Boats, guides & tours", "Crachá ou cordão no peito", "Badge or lanyard"],
             ["🌭", "Food truck, artesanato e ambulante", "Food trucks & street stalls", "Display no balcão", "Counter display"],
-          ].map(([icon, t, tEn, f, fEn]) => (
+          ] as const).map(([icon, t, tEn, f, fEn]) => (
             <li key={t} className="card-soft p-4">
               <p aria-hidden="true" className="text-2xl">{icon}</p>
               <p className="mt-2 font-semibold">{tx(t, tEn)}</p>
