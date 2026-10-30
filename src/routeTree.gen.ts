@@ -19,12 +19,14 @@ import { Route as ComunicarRouteImport } from './routes/comunicar'
 import { Route as ComunicarseRouteImport } from './routes/comunicarse'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EventosRouteImport } from './routes/eventos'
+import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as ForBusinessRouteImport } from './routes/for-business'
 import { Route as ForTravelersRouteImport } from './routes/for-travelers'
 import { Route as Googlef9b8e973c2365389DothtmlRouteImport } from './routes/googlef9b8e973c2365389[.]html'
 import { Route as HoteisRouteImport } from './routes/hoteis'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as IaContextoRouteImport } from './routes/ia-contexto'
+import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as LojasRouteImport } from './routes/lojas'
 import { Route as ModoViagemRouteImport } from './routes/modo-viagem'
@@ -119,6 +121,11 @@ const EventosRoute = EventosRouteImport.update({
   path: '/eventos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
+  id: '/feed.xml',
+  path: '/feed.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForBusinessRoute = ForBusinessRouteImport.update({
   id: '/for-business',
   path: '/for-business',
@@ -148,6 +155,11 @@ const HowItWorksRoute = HowItWorksRouteImport.update({
 const IaContextoRoute = IaContextoRouteImport.update({
   id: '/ia-contexto',
   path: '/ia-contexto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
+  id: '/llms-full.txt',
+  path: '/llms-full.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -381,12 +393,14 @@ export interface FileRoutesByFullPath {
   '/comunicarse': typeof ComunicarseRoute
   '/contact': typeof ContactRoute
   '/eventos': typeof EventosRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
   '/ia-contexto': typeof IaContextoRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/modo-viagem': typeof ModoViagemRoute
@@ -441,12 +455,14 @@ export interface FileRoutesByTo {
   '/comunicarse': typeof ComunicarseRoute
   '/contact': typeof ContactRoute
   '/eventos': typeof EventosRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
   '/ia-contexto': typeof IaContextoRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/modo-viagem': typeof ModoViagemRoute
@@ -502,12 +518,14 @@ export interface FileRoutesById {
   '/comunicarse': typeof ComunicarseRoute
   '/contact': typeof ContactRoute
   '/eventos': typeof EventosRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/for-business': typeof ForBusinessRoute
   '/for-travelers': typeof ForTravelersRoute
   '/googlef9b8e973c2365389.html': typeof Googlef9b8e973c2365389DothtmlRoute
   '/hoteis': typeof HoteisRoute
   '/how-it-works': typeof HowItWorksRoute
   '/ia-contexto': typeof IaContextoRoute
+  '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/lojas': typeof LojasRoute
   '/modo-viagem': typeof ModoViagemRoute
@@ -564,12 +582,14 @@ export interface FileRouteTypes {
     | '/comunicarse'
     | '/contact'
     | '/eventos'
+    | '/feed.xml'
     | '/for-business'
     | '/for-travelers'
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
     | '/ia-contexto'
+    | '/llms-full.txt'
     | '/llms.txt'
     | '/lojas'
     | '/modo-viagem'
@@ -624,12 +644,14 @@ export interface FileRouteTypes {
     | '/comunicarse'
     | '/contact'
     | '/eventos'
+    | '/feed.xml'
     | '/for-business'
     | '/for-travelers'
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
     | '/ia-contexto'
+    | '/llms-full.txt'
     | '/llms.txt'
     | '/lojas'
     | '/modo-viagem'
@@ -684,12 +706,14 @@ export interface FileRouteTypes {
     | '/comunicarse'
     | '/contact'
     | '/eventos'
+    | '/feed.xml'
     | '/for-business'
     | '/for-travelers'
     | '/googlef9b8e973c2365389.html'
     | '/hoteis'
     | '/how-it-works'
     | '/ia-contexto'
+    | '/llms-full.txt'
     | '/llms.txt'
     | '/lojas'
     | '/modo-viagem'
@@ -746,12 +770,14 @@ export interface RootRouteChildren {
   ComunicarseRoute: typeof ComunicarseRoute
   ContactRoute: typeof ContactRoute
   EventosRoute: typeof EventosRoute
+  FeedDotxmlRoute: typeof FeedDotxmlRoute
   ForBusinessRoute: typeof ForBusinessRoute
   ForTravelersRoute: typeof ForTravelersRoute
   Googlef9b8e973c2365389DothtmlRoute: typeof Googlef9b8e973c2365389DothtmlRoute
   HoteisRoute: typeof HoteisRoute
   HowItWorksRoute: typeof HowItWorksRoute
   IaContextoRoute: typeof IaContextoRoute
+  LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   LojasRoute: typeof LojasRoute
   ModoViagemRoute: typeof ModoViagemRoute
@@ -860,6 +886,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/feed.xml': {
+      id: '/feed.xml'
+      path: '/feed.xml'
+      fullPath: '/feed.xml'
+      preLoaderRoute: typeof FeedDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/for-business': {
       id: '/for-business'
       path: '/for-business'
@@ -900,6 +933,13 @@ declare module '@tanstack/react-router' {
       path: '/ia-contexto'
       fullPath: '/ia-contexto'
       preLoaderRoute: typeof IaContextoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms-full.txt': {
+      id: '/llms-full.txt'
+      path: '/llms-full.txt'
+      fullPath: '/llms-full.txt'
+      preLoaderRoute: typeof LlmsFullDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -1263,12 +1303,14 @@ const rootRouteChildren: RootRouteChildren = {
   ComunicarseRoute: ComunicarseRoute,
   ContactRoute: ContactRoute,
   EventosRoute: EventosRoute,
+  FeedDotxmlRoute: FeedDotxmlRoute,
   ForBusinessRoute: ForBusinessRoute,
   ForTravelersRoute: ForTravelersRoute,
   Googlef9b8e973c2365389DothtmlRoute: Googlef9b8e973c2365389DothtmlRoute,
   HoteisRoute: HoteisRoute,
   HowItWorksRoute: HowItWorksRoute,
   IaContextoRoute: IaContextoRoute,
+  LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   LojasRoute: LojasRoute,
   ModoViagemRoute: ModoViagemRoute,
