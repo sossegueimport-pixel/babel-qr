@@ -96,6 +96,15 @@ export function ActivityMetricsCard() {
                 )) : <li className="text-muted-foreground">Sem cliques ainda.</li>}
               </ul>
             </div>
+            <div className="sm:col-span-2">
+              <h3 className="text-sm font-semibold">Visitas de robôs de IA e buscadores</h3>
+              <p className="text-xs text-muted-foreground">Total no período · últimas 24h. Só o nome do robô é guardado.</p>
+              <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2 sm:gap-x-6">
+                {data.bots.length ? data.bots.map((b) => (
+                  <li key={b.bot} className="flex justify-between"><span>{b.bot}</span><b>{b.count} <span className="font-normal text-muted-foreground">· {b.last24h}</span></b></li>
+                )) : <li className="text-muted-foreground">Nenhuma visita registrada ainda.</li>}
+              </ul>
+            </div>
             <div>
               <h3 className="text-sm font-semibold">Saúde da vitrine</h3>
               <ul className="mt-2 grid gap-1 text-sm">

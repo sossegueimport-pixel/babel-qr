@@ -137,3 +137,4 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Fila local `tt.offline.pending-days` sincroniza via `syncOfflineUsageDays` ao reconectar.
 
 - 2026-10-26: site público bilíngue via `tx(pt, en)` em useI18n (menu, rodapé, home, cadastro, demo, segmentos-topo, assistente). Pendentes em PT: vitrine, modo-viagem, páginas de cada segmento, painéis logados.
+- llms-full.txt, feed.xml (Atom) e contagem de robôs de IA no admin (activity_events kind ai_bot, só nome do robô).

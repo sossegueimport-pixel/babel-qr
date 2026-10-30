@@ -28,6 +28,8 @@ export interface ActivitySummary {
   countries: { country: string; count: number }[];
   pairs: { pair: string; count: number }[];
   clicks: { action: string; count: number }[];
+  /** Visitas de robôs de IA/buscadores por nome. */
+  bots: { bot: string; count: number; last24h: number }[];
 }
 
 const top = (m: Map<string, number>, n: number) =>
@@ -43,7 +45,16 @@ export function summarizeActivity(rows: ActivityRow[], days: number, now = new D
   const countries = new Map<string, number>();
   const pairs = new Map<string, number>();
   const clicks = new Map<string, number>();
+  const bots = new Map<string, { count: number; last24h: number }>();
+  const dayAgo = now.getTime() - 86400000;
   for (const r of rows) {
+    if (r.kind === "ai_bot") {
+      const b = bots.get(r.action ?? "?") ?? { count: 0, last24h: 0 };
+      b.count++;
+      if (new Date(r.created_at).getTime() >= dayAgo) b.last24h++;
+      bots.set(r.action ?? "?", b);
+      continue;
+    }
     if (!(ACTIVITY_KINDS as readonly string[]).includes(r.kind)) continue;
     const day = daily.get(r.created_at.slice(0, 10));
     if (day) day[r.kind as ActivityKind]++;
@@ -62,5 +73,6 @@ export function summarizeActivity(rows: ActivityRow[], days: number, now = new D
     countries: top(countries, 20).map(([country, count]) => ({ country, count })),
     pairs: top(pairs, 10).map(([pair, count]) => ({ pair, count })),
     clicks: top(clicks, 10).map(([action, count]) => ({ action, count })),
+    bots: [...bots.entries()].sort((a, b) => b[1].count - a[1].count).map(([bot, v]) => ({ bot, ...v })),
   };
 }

@@ -88,6 +88,8 @@ export function buildLlmsTxt(): string {
     "",
     `- [Sitemap XML](${absoluteUrl("/sitemap.xml")})`,
     `- [robots.txt](${absoluteUrl("/robots.txt")})`,
+    `- [llms-full.txt — conteúdo completo](${absoluteUrl("/llms-full.txt")})`,
+    `- [Feed Atom](${absoluteUrl("/feed.xml")})`,
     "",
     "## Fora do escopo público",
     "",
@@ -97,4 +99,20 @@ export function buildLlmsTxt(): string {
   );
 
   return lines.join("\n");
+}
+
+/** llms-full.txt — base pública completa (resumo, seções e FAQ) em um só arquivo. */
+export function buildLlmsFullTxt(): string {
+  const out: string[] = [buildLlmsTxt(), "", "---", "", "# Conteúdo completo", ""];
+  for (const { entity, locale, url } of allContentUrls()) {
+    const p = localized(entity, locale);
+    out.push(`## ${p.h1}`, "", `URL: ${absoluteUrl(url)} (${locale})`, "", p.summary, "");
+    for (const s of p.sections) out.push(`### ${s.heading}`, "", s.body, "");
+    if (p.faq.length) {
+      out.push("### FAQ", "");
+      for (const f of p.faq) out.push(`- **${f.q}** ${f.a}`);
+      out.push("");
+    }
+  }
+  return out.join("\n");
 }

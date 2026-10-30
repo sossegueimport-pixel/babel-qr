@@ -109,6 +109,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
       { rel: "alternate", type: "text/plain", title: "LLMs", href: "/llms.txt" },
+      { rel: "alternate", type: "text/plain", title: "LLMs full", href: "/llms-full.txt" },
+      { rel: "alternate", type: "application/atom+xml", title: "TouristTalk", href: "/feed.xml" },
       { rel: "help", href: "/ia-contexto" },
     ],
   }),

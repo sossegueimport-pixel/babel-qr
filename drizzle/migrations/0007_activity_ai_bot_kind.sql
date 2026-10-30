@@ -1,0 +1,2 @@
+ALTER TABLE public.activity_events DROP CONSTRAINT IF EXISTS activity_events_kind_check;
+ALTER TABLE public.activity_events ADD CONSTRAINT activity_events_kind_check CHECK (kind = ANY (ARRAY['demo_start','qr_session','pocket_turn','listing_click','ai_bot']));
