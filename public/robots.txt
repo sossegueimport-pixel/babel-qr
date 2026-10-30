@@ -1,6 +1,8 @@
 Sitemap: https://touristtalk.com.br/sitemap.xml
 
 # Resumo legível por máquinas: https://touristtalk.com.br/llms.txt
+# Conteúdo completo para IAs: https://touristtalk.com.br/llms-full.txt
+# Feed Atom: https://touristtalk.com.br/feed.xml
 #
 # Política única: conteúdo público liberado, áreas privadas fora do índice.
 # Grupos por user-agent foram removidos de propósito: um bloco contendo apenas
