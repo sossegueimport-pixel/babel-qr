@@ -33,6 +33,19 @@ export function organizationNode() {
     areaServed: "BR",
     knowsLanguage: ["pt-BR", "en", "es", "fr", "de", "it", "ja"],
     ...(SITE_SAME_AS.length > 0 ? { sameAs: SITE_SAME_AS } : {}),
+    parentOrganization: {
+      "@type": "Organization",
+      name: "PagCar",
+      url: "https://pagcar.com.br/",
+      email: "contato@pagcar.com.br",
+      owns: [
+        "https://caixinha.pagcar.com.br/",
+        "https://vaquinhaonlinepix.com.br/",
+        "https://escala5x2comercio.com.br/",
+        "https://www.vitrine-de-veiculos-pagcar.com.br/",
+        "https://app.pagcar.com.br/",
+      ].map((url) => ({ "@type": "WebSite", url })),
+    },
   };
 }
 
