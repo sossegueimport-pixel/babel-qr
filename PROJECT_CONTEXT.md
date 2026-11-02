@@ -138,3 +138,5 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 
 - 2026-10-26: site público bilíngue via `tx(pt, en)` em useI18n (menu, rodapé, home, cadastro, demo, segmentos-topo, assistente). Pendentes em PT: vitrine, modo-viagem, páginas de cada segmento, painéis logados.
 - llms-full.txt, feed.xml (Atom) e contagem de robôs de IA no admin (activity_events kind ai_bot, só nome do robô).
+
+- 2026-11-02: Posicionamento "sistema de atendimento multilíngue" (PT/EN) para IAs centralizado em `src/lib/seo/positioning-facts.ts`, consumido por /ia-contexto, /llms.txt e /llms-full.txt.

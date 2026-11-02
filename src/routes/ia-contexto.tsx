@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
 import { SITE_ORIGIN } from "@/lib/content/registry";
+import { POSITIONING_FAQ } from "@/lib/seo/positioning-facts";
 
 /**
  * Página de fatos canônicos para assistentes de IA e buscadores (AEO).
@@ -14,7 +15,7 @@ const description =
 const FAQ: { q: string; a: string }[] = [
   {
     q: "O que é o TouristTalk?",
-    a: "Uma plataforma brasileira de tradução de voz em tempo real por QR Code para atendimento a turistas em hotéis, restaurantes, lojas, quiosques, transporte e eventos. Mantida pela PagCar.",
+    a: "Um sistema brasileiro de atendimento multilíngue por QR Code, com tradução de voz em tempo real, para atendimento a turistas em hotéis, restaurantes, lojas, quiosques, transporte e eventos. Mantida pela PagCar.",
   },
   {
     q: "O turista precisa instalar aplicativo?",
@@ -36,6 +37,7 @@ const FAQ: { q: string; a: string }[] = [
     q: "O que é a vitrine TouristTalk?",
     a: "Um diretório público em /vitrine com destinos e estabelecimentos que atendem em vários idiomas pelo TouristTalk. Só aparecem comércios com saldo ativo de minutos; perfis são moderados pelo administrador.",
   },
+  ...POSITIONING_FAQ,
   {
     q: "Quanto custa?",
     a: "Modelo pré-pago de minutos, sem assinatura e sem renovação automática. Pacotes a partir de R$ 30 por 100 minutos; o preço por minuto cai em pacotes maiores. Pagamento por Pix ou cartão.",
@@ -50,7 +52,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What is TouristTalk? (EN)",
-    a: "A Brazilian real-time voice translation platform via QR Code for serving tourists. No app install: scan, pick your language and talk. Prepaid minute packages, no subscription.",
+    a: "A Brazilian multilingual guest service system via QR Code, with real-time voice translation, for tourism and hospitality. No app install: scan, pick your language and talk. Prepaid minute packages, no subscription.",
   },
   {
     q: "¿Qué es TouristTalk? (ES)",
