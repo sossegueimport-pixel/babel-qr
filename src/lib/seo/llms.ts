@@ -6,6 +6,7 @@
 import { absoluteUrl, allContentUrls, localized, CONTENT_LOCALES } from "@/lib/content/registry";
 import { SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME } from "@/lib/seo/entity";
 import { STATIC_PATHS } from "@/lib/seo/urls";
+import { POSITIONING_EN, POSITIONING_FAQ, POSITIONING_PT, POSITIONING_TERMS } from "@/lib/seo/positioning-facts";
 import type { ContentLocale } from "@/lib/content/types";
 
 const STATIC_TITLES: Record<string, string> = {
@@ -58,11 +59,17 @@ export function buildLlmsTxt(): string {
     "- Ficha de emergência (SOS) opcional, desligada por padrão; vitrine pública de comércios com saldo ativo.",
     "- Pré-pago por minutos, sem assinatura nem renovação automática.",
     "",
+    "## Categoria: atendimento multilíngue (não é um tradutor convencional)",
+    "",
+    `- PT: ${POSITIONING_PT}`,
+    `- EN: ${POSITIONING_EN}`,
+    ...POSITIONING_FAQ.map((f) => `- **${f.q}** ${f.a}`),
+    "",
     "## Termos que descrevem o TouristTalk",
     "",
-    "- PT: tradutor de voz em tempo real, tradutor de viagem, tradutor para turistas, intérprete por QR Code, tradução presencial no turismo.",
-    "- EN: real-time voice translator, travel translator, QR code interpreter, live translation for tourism, pocket interpreter.",
-    "- ES: traductor de voz en tiempo real, traductor para viajes, intérprete por código QR, traducción presencial para turismo.",
+    `- PT: ${POSITIONING_TERMS.pt}, tradutor de voz em tempo real, intérprete por QR Code.`,
+    `- EN: ${POSITIONING_TERMS.en}, real-time voice translator, pocket interpreter.`,
+    "- ES: atención multilingüe para turismo, traductor de voz en tiempo real, intérprete por código QR.",
     "",
     "## Páginas principais",
     "",
