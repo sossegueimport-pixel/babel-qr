@@ -139,6 +139,15 @@ export function SiteHeader() {
   );
 }
 
+const PAGCAR_SERVICES = [
+  { pt: "PagCar (site oficial)", en: "PagCar (official site)", url: "https://pagcar.com.br/" },
+  { pt: "Caixinha PagCar", en: "Caixinha PagCar (tips)", url: "https://caixinha.pagcar.com.br/" },
+  { pt: "Vaquinha Online Pix", en: "Vaquinha Online Pix (crowdfunding)", url: "https://vaquinhaonlinepix.com.br/" },
+  { pt: "Escala 5x2 Comércio", en: "Escala 5x2 (work schedules)", url: "https://escala5x2comercio.com.br/" },
+  { pt: "Vitrine de Veículos PagCar", en: "PagCar Vehicle Showcase", url: "https://www.vitrine-de-veiculos-pagcar.com.br/" },
+  { pt: "App ID Guardian", en: "ID Guardian App", url: "https://app.pagcar.com.br/" },
+];
+
 export function SiteFooter() {
   const { t, tx } = useI18n();
   return (
@@ -236,6 +245,24 @@ export function SiteFooter() {
             <li><Link to="/terms">{t("page.terms.title")}</Link></li>
           </ul>
         </div>
+      </div>
+      <div className="mx-auto max-w-6xl border-t border-border/60 px-5 py-6">
+        <p className="text-sm font-semibold">{tx("Ecossistema PagCar", "PagCar Ecosystem")}</p>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          {PAGCAR_SERVICES.map((s) => (
+            <li key={s.url}>
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+                {tx(s.pt, s.en)}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {tx(
+            "TouristTalk é uma solução de atendimento multilíngue desenvolvida pela PagCar.",
+            "TouristTalk is a multilingual guest service solution developed by PagCar.",
+          )}
+        </p>
       </div>
       <p className="px-5 pb-8 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} PagCar · TouristTalk. {t("footer.rights")}
