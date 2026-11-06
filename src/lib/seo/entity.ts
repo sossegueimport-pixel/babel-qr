@@ -30,7 +30,10 @@ export function organizationNode() {
     description: SITE_DESCRIPTION,
     logo: `${SITE_ORIGIN}/icons/icon-512.png`,
     email: "contato@pagcar.com.br",
-    areaServed: "BR",
+    areaServed: [
+      { "@type": "Country", name: "Brasil" },
+      { "@type": "Place", name: "Worldwide" },
+    ],
     knowsLanguage: ["pt-BR", "en", "es", "fr", "de", "it", "ja"],
     ...(SITE_SAME_AS.length > 0 ? { sameAs: SITE_SAME_AS } : {}),
     parentOrganization: {
