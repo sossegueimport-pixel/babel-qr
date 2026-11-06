@@ -140,3 +140,5 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - llms-full.txt, feed.xml (Atom) e contagem de robôs de IA no admin (activity_events kind ai_bot, só nome do robô).
 
 - 2026-11-02: Posicionamento "sistema de atendimento multilíngue" (PT/EN) para IAs centralizado em `src/lib/seo/positioning-facts.ts`, consumido por /ia-contexto, /llms.txt e /llms-full.txt.
+
+- 2026-11-05: sitemap com `<loc>`/`<lastmod>` em linhas separadas (leitores colavam a data na URL, gerando 404 como `/how-it-works2026-09-27`); `src/server.ts` redireciona 301 URLs terminadas em data para a versão limpa; entidade com `areaServed` Brasil + Worldwide.
