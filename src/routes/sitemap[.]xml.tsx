@@ -14,7 +14,7 @@ function escapeXml(value: string): string {
 export function buildSitemap(): string {
   const staticEntries = STATIC_PATHS.map(
     (path) =>
-      `  <url><loc>${escapeXml(absoluteUrl(path))}</loc><lastmod>${staticLastmod(path)}</lastmod></url>`,
+      `  <url>\n    <loc>${escapeXml(absoluteUrl(path))}</loc>\n    <lastmod>${staticLastmod(path)}</lastmod>\n  </url>`,
   );
 
   const contentEntries = allContentUrls().map(({ entity, url }) => {
@@ -24,7 +24,7 @@ export function buildSitemap(): string {
           `\n    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${escapeXml(a.href)}"/>`,
       )
       .join("");
-    return `  <url><loc>${escapeXml(absoluteUrl(url))}</loc><lastmod>${
+    return `  <url>\n    <loc>${escapeXml(absoluteUrl(url))}</loc>\n    <lastmod>${
       entity.updated ?? CONTENT_LASTMOD
     }</lastmod>${alternates}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(
       xDefaultFor(entity),

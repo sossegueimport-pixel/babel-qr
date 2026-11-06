@@ -92,9 +92,27 @@ function applyIndexingHeaders(request: Request, response: Response): Response {
   });
 }
 
+/**
+ * URLs quebradas por leitores de sitemap antigos colavam a data no fim
+ * (ex.: /how-it-works2026-09-27). Redireciona 301 para a URL limpa.
+ */
+function legacyDateSuffixRedirect(request: Request): Response | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const url = new URL(request.url);
+  const match = url.pathname.match(/^(.*?)\d{4}-\d{2}-\d{2}\/?$/);
+  if (!match) return null;
+  const clean = match[1] || "/";
+  return new Response(null, {
+    status: 301,
+    headers: { Location: `${url.origin}${clean}${url.search}` },
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const legacy = legacyDateSuffixRedirect(request);
+      if (legacy) return legacy;
       trackBot(request, ctx);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
