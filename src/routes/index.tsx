@@ -121,20 +121,34 @@ function Index() {
             {tx("🎉 Cadastro 100% grátis · Sem cartão · Sem mensalidade", "🎉 100% free sign-up · No card · No monthly fee")}
           </p>
           <p className="font-display text-sm font-bold uppercase tracking-widest text-primary">
-            {tx("Um QR Code. Qualquer idioma. Atendimento em tempo real.", "One QR Code. Any language. Real-time service.")}
+            {tx("Sistema de multiatendimento multilíngue via QR Code", "Multilingual multi-service system via QR Code")}
           </p>
           <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-            {tx("Fale com qualquer pessoa. Em qualquer idioma.", "Talk to anyone. In any language.")}
+            {tx("Atenda vários turistas ao mesmo tempo, no idioma deles — mesmo à distância.", "Serve many tourists at once, in their language — even from far away.")}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            {tx("Seja você um viajante explorando o mundo ou um comércio recebendo turistas: converse por voz em tempo real, em 27 idiomas, sem baixar app e sem aparelhos caros.", "Whether you're a traveler exploring the world or a business welcoming guests: talk by voice in real time, in 27 languages, with no app and no pricey devices.")}
+            {tx("Você e sua equipe usam o celular que já têm; o turista usa o dele. Ele escaneia o QR Code e vocês conversam por voz em tempo real, em 27 idiomas — você no balcão, em casa ou na rua, ele no quarto, na mesa ou no imóvel alugado.", "You and your team use the phones you already have; the tourist uses theirs. They scan the QR Code and you talk by voice in real time, in 27 languages — you at the counter, at home or on the move, they in the room, at the table or in the rental.")}
           </p>
+          <div className="mx-auto mt-6 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { i: "🏡", t: tx("Airbnb e temporada", "Airbnb & rentals"), d: tx("O hóspede tira dúvidas no imóvel; o anfitrião responde de casa, em tempo real.", "The guest asks questions at the rental; the host answers from home, in real time.") },
+              { i: "🏨", t: tx("Hotel com vários quartos", "Hotels, many rooms"), d: tx("Um QR em cada quarto: vários hóspedes chamam a recepção ao mesmo tempo.", "A QR in every room: many guests can call reception at the same time.") },
+              { i: "🍽️", t: tx("Restaurantes e quiosques", "Restaurants & kiosks"), d: tx("QR na mesa: o turista fala no celular dele, sem pegar o seu.", "QR on the table: the tourist speaks on their phone, never yours.") },
+              { i: "📍", t: tx("Equipe longe do balcão", "Team away from the desk"), d: tx("Você e seus funcionários atendem de onde estiverem.", "You and your staff answer from wherever you are.") },
+            ].map((c) => (
+              <div key={c.t} className="card-soft p-4">
+                <p aria-hidden="true" className="text-2xl">{c.i}</p>
+                <p className="mt-1 font-bold text-foreground">{c.t}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{c.d}</p>
+              </div>
+            ))}
+          </div>
           <ul className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2 text-sm font-medium">
             {[
-              tx("Sem aparelho tradutor caro", "No pricey translator device"),
+              tx("Cada um no seu celular", "Everyone on their own phone"),
+              tx("Atendimento local ou à distância", "On-site or remote service"),
               tx("Sem baixar aplicativo", "No app to download"),
-              tx("Na voz, em tempo real", "Voice, in real time"),
-              tx("Do hotel à barraca de rua", "From hotels to street stalls"),
+              tx("Grátis para o turista", "Free for the tourist"),
             ].map((s) => (
               <li key={s} className="rounded-full border border-border bg-background/70 px-3 py-1 text-foreground">
                 ✓ {s}
