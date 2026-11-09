@@ -1,3 +1,4 @@
+import { TouristFreeDemo } from "@/components/site/TouristFreeDemo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -107,6 +108,8 @@ function Pricing() {
             : "Buy translation minutes whenever you need them. No subscription, no monthly fee, no auto-renewal. Prices in your currency; pay by card, Apple Pay or Google Pay."
         }
       />
+
+      <TouristFreeDemo surface="pricing" />
 
       <section className="mx-auto max-w-5xl px-5 py-12">
         <p className="mb-6 rounded-lg border border-primary/30 bg-primary/10 p-4 text-center text-sm font-medium text-foreground">

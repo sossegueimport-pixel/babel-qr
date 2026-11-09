@@ -8,6 +8,7 @@ import { DEVICE_COMPARISON, NICHES } from "@/lib/niches";
 import { listPlansForCountry } from "@/lib/billing.functions";
 import { track } from "@/lib/analytics";
 import { InstallButton } from "@/components/pwa/InstallPwa";
+import { TouristFreeDemo } from "@/components/site/TouristFreeDemo";
 import { CategoryPositioning } from "@/components/site/CategoryPositioning";
 import { SITE_ORIGIN } from "@/lib/content/registry";
 import { siteEntityGraph } from "@/lib/seo/entity";
@@ -174,6 +175,8 @@ function Index() {
           </p>
         </div>
       </section>
+
+      <TouristFreeDemo surface="home" />
 
       <section className="border-b border-border/60">
         <figure className="mx-auto max-w-5xl px-5 py-10">
