@@ -24,6 +24,10 @@ async function answer(data: { message: unknown; history?: unknown }): Promise<As
   const message = core.sanitizeInput(data?.message);
   if (!message) return { reply: "", error: "empty" };
   if (core.looksLikeInjection(message)) return { reply: core.refusalFor(message), error: null };
+  // Nível 1: respostas fixas, custo zero de tokens.
+  const { quickReply } = await import("./core/assistant/quick-replies");
+  const quick = quickReply(message);
+  if (quick) return { reply: quick, error: null };
 
   const { rateLimiter, hashRateLimitScope } = await import("./core/rate-limit");
   const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? "anon";
