@@ -7,8 +7,8 @@
 export type QuickLang = "pt" | "en" | "es";
 
 export function detectLang(text: string): QuickLang {
-  if (/[ñ¿¡]|\b(hola|gracias|cuánto|cuanto|cómo|precio|turista)\b/i.test(text)) return "es";
-  if (/[ãõçáéêíóú]|\b(oi|olá|ola|obrigad|quanto|como|preço|preco|você|voce|não)\b/i.test(text)) return "pt";
+  if (/[ñ¿¡]|\b(hola|gracias|cuánto|cuanto|cómo|precio|quiero|tengo)\b/i.test(text)) return "es";
+  if (/[ãõçáéêíóú]|\b(oi|olá|ola|obrigad|quanto|como|preço|preco|você|voce|não|quero|testar|paga|alguma|coisa|tenho|meu|minha|tem)\b/i.test(text)) return "pt";
   return "en";
 }
 
