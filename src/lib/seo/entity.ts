@@ -66,8 +66,10 @@ export function webSiteNode() {
 
 export function softwareApplicationNode() {
   return {
-    "@type": "SoftwareApplication",
+    "@type": ["SoftwareApplication", "WebApplication"],
     "@id": SOFTWARE_ID,
+    browserRequirements: "Requires a modern web browser with microphone access",
+    isAccessibleForFree: true,
     name: SITE_NAME,
     url: `${SITE_ORIGIN}/`,
     applicationCategory: "TravelApplication",
@@ -81,7 +83,7 @@ export function softwareApplicationNode() {
       { "@type": "Audience", audienceType: "Estabelecimento de turismo" },
     ],
     featureList: [
-      "Tradução de voz em tempo real entre turista e atendente",
+      "Atendimento multilíngue por QR Code entre turista e atendente",
       "Acesso por QR Code, sem instalar aplicativo",
       "Atendimento por ponto e por canal do estabelecimento",
       "Gratuito para o turista; contratado pelo estabelecimento",
