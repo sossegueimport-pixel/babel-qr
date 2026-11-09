@@ -5,7 +5,9 @@
  */
 
 export const ASSISTANT_MAX_INPUT = 600;
-export const ASSISTANT_MAX_TURNS = 12;
+export const ASSISTANT_MAX_TURNS = 6;
+/** Base factual enxuta enviada à IA (economia de tokens). */
+export const ASSISTANT_KNOWLEDGE_CHARS = 4000;
 
 export interface AssistantTurn {
   role: "user" | "assistant";
@@ -82,11 +84,12 @@ export function salesPrompt(knowledge: string, packages: readonly PublicPackageF
     "",
     "PACOTES PRÉ-PAGOS ATUAIS (recarga única, sem assinatura, sem renovação automática):",
     pkgs,
+    "TURISTA NÃO PAGA: o atendimento pelo QR Code do estabelecimento é 100% gratuito para o turista, sem cadastro e sem app. Quem compra minutos é o estabelecimento (ou o turista que quiser o intérprete de bolso particular).",
     "Teste grátis: /demo com até 2 minutos, em inglês e espanhol. Créditos comprados liberam todos os idiomas.",
     "VITRINE MUNDIAL (/vitrine): comerciantes aparecem gratuitamente para turistas do mundo todo, por cidade, segmento e proximidade, desde que mantenham minutos ativos. Com 50 minutos o comerciante recebe alerta de recarga; com 10 minutos sai da vitrine e volta automaticamente ao recarregar. Exige aceite dos termos (/terms) e aprovação da administração. Incentive o comerciante a manter saldo para continuar na rede mundial TouristTalk.",
     "",
     "FATOS PÚBLICOS DO SITE:",
-    knowledge.slice(0, 12000),
+    knowledge.slice(0, ASSISTANT_KNOWLEDGE_CHARS),
   ].join("\n");
 }
 

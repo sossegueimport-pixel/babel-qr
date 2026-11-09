@@ -300,6 +300,30 @@ function PainelPage() {
           </div>
         ) : (
           <div className="mt-6 grid gap-5">
+            {!merchant.is_available ? (
+              <div className="card-soft border-2 border-primary p-5 print:hidden">
+                <p className="font-extrabold text-foreground">⚪ Seu ponto está offline — os turistas ainda não conseguem chamar você.</p>
+                <button
+                  type="button"
+                  onClick={() => availability.mutate(true)}
+                  className="btn-base btn-primary mt-3 w-full"
+                >
+                  🟢 Ficar disponível agora
+                </button>
+                <Link to="/atendimento" className="btn-base btn-secondary mt-2 w-full">
+                  🎧 Abrir a Central de Atendimento
+                </Link>
+              </div>
+            ) : null}
+            <div className="card-soft p-5 print:hidden">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary">Guia de boas-vindas</p>
+              <ol className="mt-2 grid gap-2 text-sm text-foreground">
+                <li><strong>1.</strong> Teste com um colega em dois celulares: <Link to="/demo" className="font-semibold text-primary underline">simular conversa</Link>.</li>
+                <li><strong>2.</strong> Imprima ou mostre seu QR Code (aba QR Codes abaixo) no balcão, mesa, quarto, crachá ou carro.</li>
+                <li><strong>3.</strong> Fique disponível e abra a Central de Atendimento para receber os turistas.</li>
+              </ol>
+              <p className="mt-2 text-xs text-muted-foreground">Para o turista é sempre grátis. Você só usa minutos quando atende.</p>
+            </div>
             <div className="card-soft p-5 print:hidden">
               <h1 className="text-2xl font-extrabold">{merchant.name}</h1>
               <p className="mt-1 text-sm text-muted-foreground">

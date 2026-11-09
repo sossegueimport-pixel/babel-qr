@@ -147,3 +147,4 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Sitemap com changefreq weekly e priority (home 1.0, institucionais 0.8, conteúdo 0.7).
 - Entidade como SoftwareApplication+WebApplication gratuita (isAccessibleForFree).
 - FAQPage não adicionado: rich result do Google foi descontinuado para a maioria dos sites; FAQ segue em /ia-contexto e llms.
+- 2026-11-09: assistente com respostas rápidas (quick-replies.ts) e base factual de 4000 caracteres; bloco TouristFreeDemo na Home/Preços; guia de boas-vindas e ativação direta no painel.
