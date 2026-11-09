@@ -40,7 +40,7 @@ describe("SEO — fundação técnica", () => {
     expect(graph.map((n) => n["@type"])).toEqual([
       "Organization",
       "WebSite",
-      "SoftwareApplication",
+      ["SoftwareApplication", "WebApplication"],
     ]);
     expect(graph[0]!["@id"]).toBe("https://touristtalk.com.br/#organization");
   });
