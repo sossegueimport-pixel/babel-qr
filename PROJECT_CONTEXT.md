@@ -142,3 +142,8 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - 2026-11-02: Posicionamento "sistema de atendimento multilíngue" (PT/EN) para IAs centralizado em `src/lib/seo/positioning-facts.ts`, consumido por /ia-contexto, /llms.txt e /llms-full.txt.
 
 - 2026-11-05: sitemap com `<loc>`/`<lastmod>` em linhas separadas (leitores colavam a data na URL, gerando 404 como `/how-it-works2026-09-27`); `src/server.ts` redireciona 301 URLs terminadas em data para a versão limpa; entidade com `areaServed` Brasil + Worldwide.
+
+## 2026-11-09 — Checklist SEO/GEO
+- Sitemap com changefreq weekly e priority (home 1.0, institucionais 0.8, conteúdo 0.7).
+- Entidade como SoftwareApplication+WebApplication gratuita (isAccessibleForFree).
+- FAQPage não adicionado: rich result do Google foi descontinuado para a maioria dos sites; FAQ segue em /ia-contexto e llms.
