@@ -157,3 +157,5 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - 2026-11-14: Home com quatro links de contexto; /airbnb no catálogo, sitemap e LLMs; dados editoriais PT/EN compartilhados em segment-context para temporada, hotéis e restaurantes; /how-it-works#atendimento-remoto explica disponibilidade e fila sem prometer simultaneidade ilimitada. CORE, pagamentos e tradução inalterados. 312 testes bun passando; 5 testes SEO Vitest passando; build automático OK; Chromium sem erros, celular sem overflow. Não publicado; indexação externa não verificada.
 
 - 2026-11-14: Assistente Opção B (2 turnos, 1200 chars, max_tokens 180); meta GEO no root e hreflang na Home.
+
+- Alcance mundial (SEO/IA): sem meta tags geo de país; Schema.org areaServed Worldwide, ofertas USD/EUR/GBP/BRL; posicionamento EN global em positioning-facts.ts.

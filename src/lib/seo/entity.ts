@@ -8,10 +8,10 @@ import { SITE_ORIGIN } from "@/lib/content/registry";
 export const SITE_NAME = "TouristTalk";
 
 export const SITE_DESCRIPTION =
-  "TouristTalk é uma plataforma de comunicação e tradução de voz em tempo real para atendimento turístico presencial: o visitante escaneia um QR Code, escolhe seu idioma e conversa com o atendente em dois aparelhos.";
+  "TouristTalk é um sistema global de atendimento multilíngue por QR Code, em 27 idiomas, para hotéis, Airbnb, restaurantes e turismo em qualquer país: o visitante escaneia, escolhe seu idioma e conversa com a equipe, cada um no próprio celular.";
 
 export const SITE_DESCRIPTION_EN =
-  "TouristTalk is a real-time voice communication and translation layer for in-person tourism service: the visitor scans a QR code, picks a language and talks with the local attendant on two phones.";
+  "TouristTalk is a worldwide multilingual guest service system by QR code, in 27 languages, for hotels, vacation rentals, Airbnb hosts, restaurants and tourism businesses in any country: the guest scans, picks a language and talks with staff, each on their own phone.";
 
 /** Perfis e páginas oficiais que reforçam a entidade. Nunca inventar URLs. */
 export const SITE_SAME_AS: string[] = [];
@@ -30,10 +30,7 @@ export function organizationNode() {
     description: SITE_DESCRIPTION,
     logo: `${SITE_ORIGIN}/icons/icon-512.png`,
     email: "contato@pagcar.com.br",
-    areaServed: [
-      { "@type": "Country", name: "Brasil" },
-      { "@type": "Place", name: "Worldwide" },
-    ],
+    areaServed: { "@type": "Place", name: "Worldwide" },
     knowsLanguage: ["pt-BR", "en", "es", "fr", "de", "it", "ja"],
     ...(SITE_SAME_AS.length > 0 ? { sameAs: SITE_SAME_AS } : {}),
     parentOrganization: {
@@ -74,8 +71,9 @@ export function softwareApplicationNode() {
     url: `${SITE_ORIGIN}/`,
     applicationCategory: "TravelApplication",
     operatingSystem: "Web (iOS, Android, desktop)",
-    description: SITE_DESCRIPTION,
-    inLanguage: ["pt-BR", "en", "es"],
+    description: SITE_DESCRIPTION_EN,
+    areaServed: { "@type": "Place", name: "Worldwide" },
+    inLanguage: ["en", "pt-BR", "es"],
     availableOnDevice: "Smartphone",
     publisher: { "@id": ORGANIZATION_ID },
     audience: [
@@ -88,12 +86,12 @@ export function softwareApplicationNode() {
       "Atendimento por ponto e por canal do estabelecimento",
       "Gratuito para o turista; contratado pelo estabelecimento",
     ],
-    offers: {
+    offers: ["USD", "EUR", "GBP", "BRL"].map((priceCurrency) => ({
       "@type": "Offer",
       price: "0",
-      priceCurrency: "BRL",
-      description: "Gratuito para o turista. O estabelecimento contrata minutos pré-pagos.",
-    },
+      priceCurrency,
+      description: "Free for travelers worldwide. Businesses buy prepaid minutes.",
+    })),
   };
 }
 

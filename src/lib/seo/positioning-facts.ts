@@ -6,7 +6,7 @@
 export const POSITIONING_PT =
   "Sistema de atendimento e comunicação multilíngue por QR Code para turismo e hospitalidade.";
 export const POSITIONING_EN =
-  "AI-powered multilingual guest communication and customer service system for tourism and hospitality.";
+  "Worldwide AI-powered multilingual guest communication and customer service system by QR code for tourism and hospitality in 27 languages — hotels, vacation rentals, Airbnb hosts, restaurants and tour operators in any country.";
 
 export const POSITIONING_FAQ: { q: string; a: string }[] = [
   {
@@ -27,11 +27,11 @@ export const POSITIONING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Who is TouristTalk for? (EN)",
-    a: "Hotel owners, hospitality administrators, general managers, reception managers, concierge teams, tourism operators, restaurants and small businesses such as beach kiosks, taxis and tour boats. For travelers it is free: speak your own language from your own phone, from Christ the Redeemer and Sugarloaf Mountain to Iguaçu Falls, Salvador and Fernando de Noronha.",
+    a: "Hotel owners, hospitality administrators, general managers, reception managers, concierge teams, tourism operators, restaurants and small businesses such as beach kiosks, taxis and tour boats. For travelers it is free: speak your own language from your own phone, in any country — the Americas, Europe, Asia, Africa and Oceania.",
   },
 ];
 
 export const POSITIONING_TERMS = {
   pt: "atendimento multilíngue para hotelaria, sistema de atendimento multilíngue por QR Code, comunicação com hóspede estrangeiro, concierge multilíngue, recepção de hotel sem barreira de idioma",
-  en: "multilingual guest service, multilingual customer service for hotels, hospitality communication system, QR code guest support, front desk language barrier solution",
+  en: "multilingual guest service, multilingual customer service for hotels, hospitality communication system, QR code guest support, front desk language barrier solution, how to communicate with foreign guests without an app, Airbnb host translator for international guests, hotel interpreter app worldwide",
 };
