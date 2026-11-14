@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageIntro, SitePage } from "@/components/site/SiteShell";
-import { COMPARISON, NICHES } from "@/lib/niches";
+import { COMPARISON, NICHES, SEGMENT_LINK_LABELS } from "@/lib/niches";
+import { ArrowRight } from "lucide-react";
 import { SITE_ORIGIN } from "@/lib/content/registry";
 import { useI18n } from "@/lib/i18n";
 
@@ -51,14 +52,16 @@ function Solucoes() {
       <section className="mx-auto max-w-5xl px-5 py-12">
         <ul className="grid gap-4 sm:grid-cols-2">
           {NICHES.map((n) => (
-            <li key={n.slug} className="card-soft p-5">
+            <li key={n.slug}>
+              <Link to={n.route} className="card-soft flex h-full flex-col p-5 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring">
               <h2 className="text-lg font-bold">
                 <span aria-hidden="true" className="mr-2">{n.icon}</span>
-                {n.title}
+                {tx(n.title, SEGMENT_LINK_LABELS[n.slug]?.title ?? n.title)}
               </h2>
-              <p className="mt-2 text-sm text-muted-foreground">{n.intent}</p>
-              <Link to={n.route} className="mt-4 inline-flex text-sm font-medium underline">
-                {n.cta}
+              <p className="mt-2 text-sm text-muted-foreground">{tx(n.cardTitle, SEGMENT_LINK_LABELS[n.slug]?.summary ?? n.cardTitle)}</p>
+              <span className="mt-auto flex items-center gap-2 pt-4 text-sm font-semibold text-primary">
+                {tx(n.cardCta, SEGMENT_LINK_LABELS[n.slug]?.cta ?? n.cardCta)}<ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </span>
               </Link>
             </li>
           ))}

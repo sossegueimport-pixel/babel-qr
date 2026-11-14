@@ -1,6 +1,7 @@
 # Testes e validações
 
 ## Como reproduzir
+- 2026-11-14 CTAs: 319 testes Bun passaram; build automático OK 12:09:42 UTC. Chromium verificou HTTP 200 e oito links/estado atual em cada segmento; cliques Airbnb→quiosques→transporte e catálogo→Airbnb; inglês e celular 390×844 sem overflow ou pageerror. Capturas desktop/celular inspecionadas. Nenhuma página duplicada, alteração operacional ou publicação.
 - Tipos: `bunx tsgo --noEmit`
 - Unitários: `bun test` (suítes em `tests/core/*` e `tests/security/secrets.test.ts`)
 

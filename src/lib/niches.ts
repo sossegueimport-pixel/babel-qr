@@ -400,6 +400,18 @@ export function nicheBySlug(slug: string): Niche {
   return niche;
 }
 
+/** Bilingual navigation labels; operational flows stay in CORE. */
+export const SEGMENT_LINK_LABELS: Record<string, { title: string; summary: string; cta: string }> = {
+  airbnb: { title: "Airbnb & vacation rentals", summary: "Your guest at the property. You answer from home.", cta: "Explore vacation rental service" },
+  hoteis: { title: "Hotels & inns", summary: "Connect rooms, reception and your available team.", cta: "Explore hotel service" },
+  restaurantes: { title: "Restaurants", summary: "Answer menu questions and serve guests at their table.", cta: "Explore restaurant service" },
+  quiosques: { title: "Beach kiosks & stalls", summary: "Serve beach visitors using a badge or counter QR code.", cta: "Explore beach service" },
+  receptivos: { title: "Guides, boats & tours", summary: "Welcome visitors and explain your tour in their language.", cta: "Explore tour service" },
+  transporte: { title: "Taxis, transfers & drivers", summary: "Talk about destinations, stops and passenger questions.", cta: "Explore transport service" },
+  lojas: { title: "Shops & street vendors", summary: "Help international customers at your shop or mobile stall.", cta: "Explore retail service" },
+  eventos: { title: "Events", summary: "Connect visitors to your available event team.", cta: "Explore event service" },
+};
+
 export const COMPARISON: { attempt: string; problem: string; solution: string }[] = [
   {
     attempt: "Contratar equipe bilíngue",

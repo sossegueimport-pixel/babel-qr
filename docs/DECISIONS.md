@@ -2,6 +2,8 @@
 
 Formato: decisão · porquê · alternativas · consequência. Nunca apagar; marcar "Substituída por ADR-n".
 
+- **Navegação de segmentos pelo catálogo compartilhado** (2026-11-14) · reutilizar as oito páginas existentes e centralizar rótulos PT/EN no catálogo · evita rotas duplicadas e permite links para todos os outros segmentos na página genérica.
+
 1. **Azure Speech como único tradutor** · requisito do produto e privacidade · OpenAI/GPT rejeitados · todo áudio passa por `TranslationService`.
 2. **CORE único (anti-hidra)** · evitar serviços duplicados por segmento · módulos por nicho rejeitados · novas capacidades entram parametrizadas por `context`.
 3. **Servidor autoritativo para conversa** · consistência entre duas pontas · estado só no cliente/broadcast rejeitado · máquina em `core/conversation/machine.ts`, sequência server-side.

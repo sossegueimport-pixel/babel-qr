@@ -13,6 +13,7 @@
 | 9 | Marketing: contato com pousadas/hotéis, respostas em comunidades (plano em `/mnt/documents/marketing/`) | Ação do responsável |
 
 ## Instruções para a próxima sessão
+- 2026-11-14: navegação cruzada dos oito segmentos completa e validada localmente (PT/EN, desktop/celular). Publicação aguarda autorização; não há página faltante para os quatro cenários — /quiosques, /transporte, /receptivos e /lojas já existentes foram reutilizadas.
 - Anúncios (2026-10-27): objetivo confirmado = cadastros gratuitos de comércios brasileiros em cidades turísticas internacionais; pesquisa em Files `marketing/competitor_research.html`. Próxima decisão: canal. Depois confirmar cidades, configurar conta e validar cadastro/conversão/consentimento; corrigir promessas do destino somente com aceite. Não anunciar >100 idiomas/offline sem prova. Nenhum orçamento ou gasto autorizado.
 - SEO (2026-10-27): publicado com 90 URLs 200; textos corrigidos (27 idiomas, pré-pago sem mensalidade). IndexNow respondeu 429 (limite temporário) — reenviar mais tarde. Google: enviar sitemap.xml no Search Console (ação do responsável).
  - E-mails: acompanhar DNS de notify.touristtalk.com.br em More → Emails; após publicação autorizada, validar envio/link dos seis e-mails de autenticação. Para e-mails do app, definir avisos antes de conectar templates/gatilhos.

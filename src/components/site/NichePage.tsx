@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { COMPARISON, NICHES, type Niche } from "@/lib/niches";
+import { COMPARISON, NICHES, SEGMENT_LINK_LABELS, type Niche } from "@/lib/niches";
+import { ArrowRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { SEGMENT_CONTEXT } from "@/lib/seo/segment-context";
@@ -9,11 +10,14 @@ export function NichePageView({ niche: original }: { niche: Niche }) {
   const { locale, tx } = useI18n();
   const niche = locale === "en" ? { ...original, ...original.en } : original;
   const context = SEGMENT_CONTEXT[niche.slug];
-  const related = NICHES.filter((n) => n.slug !== niche.slug).slice(0, 4);
+  const related = NICHES.filter((n) => n.slug !== niche.slug);
   return (
     <>
       <section className="surface-gradient border-b border-border/60">
         <div className="mx-auto max-w-4xl px-5 py-14">
+          <nav aria-label={tx("Segmentos de atendimento", "Service industries")} className="mb-8 flex flex-wrap gap-x-4 gap-y-3 border-b border-border pb-5 text-sm">
+            {NICHES.map((n) => <Link key={n.slug} to={n.route} aria-current={n.slug === niche.slug ? "page" : undefined} className={n.slug === niche.slug ? "font-bold text-primary underline underline-offset-4" : "text-muted-foreground hover:text-primary hover:underline"}>{tx(n.title, SEGMENT_LINK_LABELS[n.slug]?.title ?? n.title)}</Link>)}
+          </nav>
           <p className="font-display text-sm font-bold uppercase tracking-widest text-primary">
             {niche.title}
           </p>
@@ -152,8 +156,9 @@ export function NichePageView({ niche: original }: { niche: Niche }) {
                   className="card-soft flex h-full flex-col gap-1 p-4 transition-colors hover:border-primary"
                 >
                   <span aria-hidden="true" className="text-2xl">{n.icon}</span>
-                  <span className="font-bold">{n.title}</span>
-                  <span className="text-sm text-muted-foreground">{n.cardTitle}</span>
+                  <span className="font-bold">{tx(n.title, SEGMENT_LINK_LABELS[n.slug]?.title ?? n.title)}</span>
+                  <span className="text-sm text-muted-foreground">{tx(n.cardTitle, SEGMENT_LINK_LABELS[n.slug]?.summary ?? n.cardTitle)}</span>
+                  <span className="mt-auto flex items-center gap-2 pt-4 text-sm font-semibold text-primary">{tx(n.cardCta, SEGMENT_LINK_LABELS[n.slug]?.cta ?? n.cardCta)}<ArrowRight aria-hidden="true" className="size-4 shrink-0" /></span>
                 </Link>
               </li>
             ))}

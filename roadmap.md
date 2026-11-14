@@ -1,6 +1,7 @@
 # TouristTalk — Homologação (Fase A → C)
 
 ## Atendimento remoto e descoberta (2026-11-14)
+- [x] Completar CTAs dos cenários, atalhos e navegação cruzada entre os oito segmentos existentes; validar PT/EN e celular.
 - [x] Conectar os quatro cartões da Home e criar /airbnb com a estrutura compartilhada.
 - [x] Ampliar hotéis, restaurantes e funcionamento com conteúdo factual PT/EN.
 - [x] Incluir temporada no sitemap/LLMs, verificar navegação e registrar validações.

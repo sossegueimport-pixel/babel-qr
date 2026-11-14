@@ -1,5 +1,7 @@
 import { CATEGORY_POSITIONING } from "@/lib/niches";
 import { useI18n } from "@/lib/i18n";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 
 /**
  * Bloco genérico de reposicionamento por categoria: respeita os tradutores
@@ -37,15 +39,18 @@ export function CategoryPositioning() {
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {([
-            ["🏖️", "Quiosque e barraca de praia", "Beach kiosks", "QR no crachá do garçom", "QR on the waiter's badge"],
-            ["🚕", "Táxi, transfer e van", "Taxis & transfers", "Adesivo no encosto do banco", "Sticker on the seat back"],
-            ["⛵", "Barco, guia e passeio", "Boats, guides & tours", "Crachá ou cordão no peito", "Badge or lanyard"],
-            ["🌭", "Food truck, artesanato e ambulante", "Food trucks & street stalls", "Display no balcão", "Counter display"],
-          ] as const).map(([icon, t, tEn, f, fEn]) => (
-            <li key={t} className="card-soft p-4">
+            ["🏖️", "Quiosque e barraca de praia", "Beach kiosks", "QR no crachá do garçom", "QR on the waiter's badge", "/quiosques", "Atender na praia", "Serve beach visitors"],
+            ["🚕", "Táxi, transfer e van", "Taxis & transfers", "Adesivo no encosto do banco", "Sticker on the seat back", "/transporte", "Atender passageiros", "Serve passengers"],
+            ["⛵", "Barco, guia e passeio", "Boats, guides & tours", "Crachá ou cordão no peito", "Badge or lanyard", "/receptivos", "Atender em passeios", "Serve tour guests"],
+            ["🌭", "Food truck, artesanato e ambulante", "Food trucks & street stalls", "Display no balcão", "Counter display", "/lojas", "Atender no comércio", "Serve retail customers"],
+          ] as const).map(([icon, t, tEn, f, fEn, to, cta, ctaEn]) => (
+            <li key={t}>
+              <Link to={to} className="card-soft flex h-full flex-col p-4 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring">
               <p aria-hidden="true" className="text-2xl">{icon}</p>
               <p className="mt-2 font-semibold">{tx(t, tEn)}</p>
               <p className="text-xs text-muted-foreground">{tx(f, fEn)}</p>
+              <span className="mt-auto flex items-center gap-2 pt-4 text-sm font-semibold text-primary">{tx(cta, ctaEn)}<ArrowRight aria-hidden="true" className="size-4 shrink-0" /></span>
+              </Link>
             </li>
           ))}
         </ul>
