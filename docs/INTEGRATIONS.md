@@ -14,3 +14,7 @@
 | Lovable Emails Auth | Seis e-mails de autenticação com marca TouristTalk e textos PT-BR | `src/routes/lovable/email/auth/{webhook,preview}.ts`, templates e `auth-styles.ts` | `LOVABLE_API_KEY` (gerenciada), `LOVABLE_SEND_URL` | Templates renderizados [V 2026-10-24]; publicação, DNS e entrega pendentes [NV] |
 
 Regras: provedor de pagamento decidido apenas em `provider-resolver.ts`; webhooks em `/api/public/*` validam assinatura no handler; Stripe Connect **não** se aplica (sem contas conectadas).
+
+### Segurança verificada em 2026-11-14
+- Efí: `webhookHmacSecret` obrigatório no handler compartilhado, inclusive sufixos `/pix`; ausência ou prova incorreta retorna 401 antes de processar pagamentos. Allowlist permanece opcional como defesa adicional. Efí continua desativada.
+- Azure: atendente atribuído à sessão precisa manter vínculo atual no mesmo estabelecimento para receber novas credenciais; remoção bloqueia novas emissões e operações pela autorização compartilhada. Token já emitido continua válido até expirar (540 segundos); não foi implementada revogação no provedor.

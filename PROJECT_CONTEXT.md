@@ -24,6 +24,7 @@ Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
 | GTM GTM-P8LK6DLJ | Instalado em `__root.tsx` [V] |
 | E-mails | Base Lovable Emails + seis templates de autenticação PT-BR com marca TouristTalk [V 2026-10-24]; domínio notify.touristtalk.com.br em verificação DNS; entrega ainda [NV]; sem gatilhos de e-mails do app |
 | Atendimento remoto — segmentos | /airbnb reutiliza NichePageView; Home conectada, respostas diretas PT/EN e sitemap com 91 URLs [V 2026-11-14 local]; publicação pendente |
+| Segurança — quatro alertas selecionados | Convites sem interpolação, Efí rejeita webhook sem segredo, atendente removido não renova credenciais [V 2026-11-14 testes]; publicação pendente |
 | SEO — metadados | 89 URLs públicas entregam título/descrição únicos, Open Graph, Twitter card e idioma no HTML [V 2026-10-25]; ajustes desta tarefa aguardam publicação |
 | Primeira campanha de anúncios | Preparação: cadastros gratuitos de comércios brasileiros em cidades com turistas estrangeiros; pesquisa salva em Files; canal/cidades finais pendentes. Google Ads e Facebook/Instagram sem conexão [V leitura de status 2026-10-27]; nenhum gasto iniciado |
 
@@ -78,6 +79,7 @@ Detalhes de pendências: [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) · Problemas: 
 - **Regressão**: `src/routeTree.gen.ts` e `src/integrations/supabase/*` são gerados — nunca editar.
 
 ## 12. Histórico de alterações (sucinto)
+- 2026-11-14: corrigidos somente quatro alertas selecionados: parser CORE de convites + filtros eq em team.functions, segredo obrigatório no webhook Efí, vínculo atual em authorization.server. 319 testes Bun e 62 Vitest passaram; verificação básica sem alertas (não cobre análise profunda). Quatro registros marcados corrigidos; demais intactos. Sem publicação, migração ou ativação de pagamentos.
 - 2026-10-28: bloco de reposicionamento por categoria (`CATEGORY_POSITIONING` em `niches.ts` + `CategoryPositioning.tsx`) na Home e nas páginas de segmento — respeita tradutores convencionais e diferencia o TouristTalk como infraestrutura de atendimento (distância, privacidade, fila/equipe). 301 testes passando.
 - 2026-10-27: pesquisa da primeira campanha (Files marketing/competitor_research.html): amostra Google Vasco, páginas Vasco/KUDO, Semrush BR e cadastro publicado inspecionados. Identificadas promessas >100 idiomas/offline sem comprovação e mensalidade em /hoteis divergente do pré-pago; sem alterar site. Cadastro não submetido e medição ainda NV; próximo passo é escolher canal, depois validar promessas, conta e conversão antes de gastar.
 - 2026-10-25: revisão SEO — completados og:type/twitter:card em 13 páginas; descrições de /terms e /painel alinhadas ao pré-pago. Verificadas 89 URLs públicas sem metadados faltantes ou duplicados, 9 testes passaram. Alertas atuais de idioma ausente e OG da home contradizem o HTML do preview e domínio publicado; mantidos sem marcar como corrigidos até nova revisão. Sem publicação ou alteração operacional.

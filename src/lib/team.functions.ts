@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { LANGUAGES } from "./languages";
 import { logEvent } from "./logging";
+import { parseInviteKey } from "./core/invites";
 
 const MANAGER_ROLES = ["owner", "admin", "manager"] as const;
 export type MerchantRole = "owner" | "admin" | "manager" | "attendant";
@@ -348,25 +349,20 @@ export const updateAttendant = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-function normalizeInviteKey(raw: unknown) {
-  return String(raw ?? "").trim().slice(0, 64);
-}
-
 /**
  * Pré-visualização pública do convite (link, QR ou código curto).
  * Expõe apenas o mínimo necessário para o convidado reconhecer o convite.
  */
 export const getInvitePreview = createServerFn({ method: "GET" })
-  .inputValidator((data: { key: string }) => ({ key: normalizeInviteKey(data?.key) }))
+  .inputValidator((data: { key: string }) => ({ key: parseInviteKey(data?.key) }))
   .handler(async ({ data }) => {
     if (!data.key) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const upper = data.key.toUpperCase();
 
     const { data: invite } = await supabaseAdmin
       .from("member_invites")
       .select("id, merchant_id, display_name, role, department, status, expires_at, email, location_id")
-      .or(`token.eq.${data.key},code.eq.${upper}`)
+      .eq(data.key.column, data.key.value)
       .maybeSingle();
 
     if (!invite) return null;
@@ -402,13 +398,17 @@ export const getInvitePreview = createServerFn({ method: "GET" })
 /** Aceite de convite: o próprio convidado ativa seu perfil de atendente. */
 export const acceptInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { token: string }) => ({ token: normalizeInviteKey(data?.token) }))
+  .inputValidator((data: { token: string }) => {
+    const token = parseInviteKey(data?.token);
+    if (!token) throw new Error("Convite inválido ou expirado.");
+    return { token };
+  })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: invite } = await supabaseAdmin
       .from("member_invites")
       .select("id, merchant_id, email, display_name, role, department, languages, status, expires_at, location_id")
-      .or(`token.eq.${data.token},code.eq.${data.token.toUpperCase()}`)
+      .eq(data.token.column, data.token.value)
       .maybeSingle();
 
     if (!invite || invite.status !== "pending" || new Date(invite.expires_at).getTime() < Date.now()) {

@@ -31,3 +31,11 @@ autorização, RBAC, capacidades, entitlements, flags/admin, máquina de convers
 - Build automático OK (11:57:38 UTC); nenhuma checagem manual de tipos/build.
 - Chromium: navegação Home → /airbnb, alternância PT/EN, hotéis/restaurantes/funcionamento com um H1, sem pageerror; celular 390×844 sem overflow horizontal.
 - sitemap XML 200, 91 URLs incluindo /airbnb; llms-full.txt 200 com contexto de temporada. Nada publicado; nova indexação e conversação bilateral não testadas nesta tarefa editorial.
+
+## 2026-11-14 — Quatro alertas de segurança selecionados
+- `bun test`: 319 pass / 0 fail, 41 arquivos. Teste com mocks Vitest isolado como `.vitest.ts`, incluído na configuração Vitest para não quebrar Bun.
+- `bunx vitest run tests/core/invite-security.test.ts tests/core/efi-webhook-auth.vitest.ts tests/core/azure-token-access.test.ts tests/core/authorization.test.ts tests/core/efi-gateway.test.ts tests/core/billing.test.ts tests/security/secrets.test.ts`: 62 pass / 0 fail, 7 arquivos.
+- Cobertura: injeção PostgREST em prévia/aceite, formatos válidos e limites; webhook Efí sem segredo/prova; atendente atual versus removido ou membro de outro estabelecimento; cobrança e segredos.
+- Verificação básica de segurança concluída sem alertas; não executa análise profunda de código. Somente quatro registros selecionados marcados corrigidos, demais preservados.
+- Metadados de todas as páginas inspecionados: nenhum head ausente em página de conteúdo; layout autenticado e verificação Google não são páginas de conteúdo. Sem alterações SEO.
+- Sem build/typecheck manual (harness automático), publicação ou chamadas a provedores reais. Tokens Azure previamente emitidos expiram em até 540 segundos; revogação antecipada e testes em aparelhos reais [NV].

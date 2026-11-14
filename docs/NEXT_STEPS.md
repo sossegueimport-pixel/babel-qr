@@ -21,3 +21,4 @@
 3. Escolher a tarefa de maior prioridade sem bloqueio; ao terminar, seguir o procedimento de manutenção.
 
 - 2026-11-14: melhorias de atendimento remoto e /airbnb verificadas no preview; aguardam autorização de publicação. Após publicar, conferir sitemap de 91 URLs e cobertura de indexação sem prometer posição ou inclusão automática.
+- 2026-11-14: quatro correções de segurança selecionadas implementadas e testadas; aguardam publicação autorizada. Demais alertas não alterados. Após publicar, reavaliar por análise profunda; teste live Efí e revogação em aparelhos reais continuam [NV].

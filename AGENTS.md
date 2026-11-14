@@ -37,3 +37,7 @@ sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sem
 - Vitrine pública vive em src/lib/directory/* e merchant_listings; moderação (moderation_status) só por admin. Why: módulo isolado do fluxo de tradução e cobrança.
 - Keep page-specific SEO metadata in leaf head() declarations and document language in the root shell's pathname mapping. Why: this avoids duplicate canonical/share tags and preserves localized crawler output.
 - Model segment-specific editorial context as bilingual data consumed by the existing NichePageView and LLM summaries; keep operational capabilities in CORE. Why: new marketing segments must not duplicate service or payment flows.
+- Validate invite keys through CORE and use equality filters, never interpolated query syntax. Why: invite capabilities must not select unrelated records.
+- Require a current merchant membership for assigned attendants in the shared session authorization gate. Why: removing a team member must revoke future session credentials and operations.
+- Reject Efí webhooks without a configured authentication secret in the shared handler. Why: optional network checks cannot authorize payment changes.
+- Use *.vitest.ts for suites requiring Vitest-specific module mocks. Why: the legacy Bun test runner must not execute incompatible mocking APIs.

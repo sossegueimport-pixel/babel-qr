@@ -120,6 +120,13 @@ describe("assertSessionOwnership", () => {
       assertSessionOwnership(db(null), "s404", { userId: "u1", clientHash: null }),
     ).rejects.toMatchObject({ code: "forbidden" });
   });
+
+  it("shared session operations deny removed attendants and preserve current members", async () => {
+    const { assertSessionOwnership } = await import("@/lib/core/authorization.server");
+    const session = { id: "s1", status: "active", merchant_id: "m1", user_id: null, attendant_user_id: "u1", client_hash: null };
+    await expect(assertSessionOwnership(db(session, [], [{ id: "member", merchant_id: "m1", user_id: "u1" }]), "s1", { userId: "u1", clientHash: null })).resolves.toMatchObject({ id: "s1" });
+    await expect(assertSessionOwnership(db(session), "s1", { userId: "u1", clientHash: null })).rejects.toMatchObject({ code: "forbidden" });
+  });
 });
 
 describe("assertDemoSessionOwnership", () => {

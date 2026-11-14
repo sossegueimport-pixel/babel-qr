@@ -42,7 +42,8 @@ function timingSafeEqualStr(a: string, b: string) {
 /**
  * Camadas adicionais recomendadas pela Efí quando não há mTLS de borda:
  * HMAC na query string da URL cadastrada + allowlist de IP de origem.
- * Ambas são opcionais por configuração; quando o segredo existe, o HMAC é exigido.
+ * O segredo é obrigatório: sem autenticação configurada, falha fechada.
+ * Allowlist de IP é apenas uma camada extra, nunca substitui o segredo.
  */
 async function checkEfiRequestOrigin(
   request: Request,
@@ -50,11 +51,10 @@ async function checkEfiRequestOrigin(
   const { loadEfiConfig } = await import("./providers/efi-credentials.server");
   const config = await loadEfiConfig();
   const secret = config.webhookHmacSecret;
-  if (secret) {
-    const provided = new URL(request.url).searchParams.get("hmac") ?? "";
-    if (!provided || !timingSafeEqualStr(secret, provided)) {
-      return { ok: false, reason: "invalid_hmac" };
-    }
+  if (!secret) return { ok: false, reason: "webhook_secret_missing" };
+  const provided = new URL(request.url).searchParams.get("hmac") ?? "";
+  if (!provided || !timingSafeEqualStr(secret, provided)) {
+    return { ok: false, reason: "invalid_hmac" };
   }
   if (config.enforceIpAllowlist) {
     const ip = (

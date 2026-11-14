@@ -72,7 +72,18 @@ export async function getFeatureFlags(db: AnyClient) {
 }
 
 async function sessionOwner(db: AnyClient, session: any, userId: string): Promise<boolean> {
-  if (session.user_id === userId || session.attendant_user_id === userId) return true;
+  // A historical attendant assignment is not a current team authorization.
+  if (session.attendant_user_id === userId) {
+    if (!session.merchant_id) return false;
+    const { data: member, error } = await db
+      .from("merchant_members")
+      .select("id")
+      .eq("merchant_id", session.merchant_id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    return !error && Boolean(member);
+  }
+  if (session.user_id === userId) return true;
   if (!session.merchant_id) return false;
   const context = await resolveMerchantContext(db, userId);
   return context.merchantId === session.merchant_id;

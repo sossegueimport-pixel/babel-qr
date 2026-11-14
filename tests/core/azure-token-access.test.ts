@@ -19,6 +19,7 @@ interface Fixture {
   translationEnabled: boolean;
   paidAt: string | null;
   grants: Array<Record<string, unknown>>;
+  member?: { merchant_id: string; user_id: string; role: string };
 }
 
 function makeDb(fixture: Fixture) {
@@ -49,7 +50,9 @@ function makeDb(fixture: Fixture) {
           ? { id: MERCHANT_A, owner_user_id: fixture.ownerUserId }
           : null;
       case "merchant_members":
-        return null;
+        return fixture.member && filters["user_id"] === fixture.member.user_id &&
+          (!filters["merchant_id"] || filters["merchant_id"] === fixture.member.merchant_id)
+          ? { id: "member-1", ...fixture.member } : null;
       case "merchant_subscriptions":
         return null;
       case "payments":
@@ -116,6 +119,28 @@ describe("getAzureToken — raiz única de autorização", () => {
 
   it("nega quando a sessão não existe (usuário autenticado sem sessão válida)", async () => {
     await expect(attempt(baseFixture({ session: null }))).rejects.toBeInstanceOf(AppError);
+  });
+
+  it("revokes access when an assigned attendant loses merchant membership", async () => {
+    const fixture = baseFixture({ member: { merchant_id: MERCHANT_A, user_id: USER_B, role: "attendant" } });
+    fixture.session!.attendant_user_id = USER_B;
+    await expect(attempt(fixture, USER_B)).resolves.toMatchObject({ merchantId: MERCHANT_A });
+    fixture.member = undefined;
+    await expect(attempt(fixture, USER_B)).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("denies a stale assignment even when the user has a personal wallet", async () => {
+    const fixture = baseFixture({ ownerUserId: null });
+    fixture.session!.attendant_user_id = USER_B;
+    // A second session identity cannot override revoked team authorization.
+    fixture.session!.user_id = USER_B;
+    await expect(attempt(fixture, USER_B)).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("membership of a different merchant does not authorize the old assignment", async () => {
+    const fixture = baseFixture({ member: { merchant_id: "another-merchant", user_id: USER_B, role: "attendant" } });
+    fixture.session!.attendant_user_id = USER_B;
+    await expect(attempt(fixture, USER_B)).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("nega quando a sessão não está ativa", async () => {
