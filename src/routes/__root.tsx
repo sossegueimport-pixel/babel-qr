@@ -82,6 +82,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "geo.region", content: "BR" },
+      { name: "geo.placename", content: "Brasil" },
+      { name: "geo.position", content: "-14.235;-51.9253" },
+      { name: "ICBM", content: "-14.235, -51.9253" },
+      { property: "og:locale", content: "pt_BR" },
+      { property: "og:locale:alternate", content: "en_US" },
+      { property: "og:locale:alternate", content: "es_ES" },
+      { property: "og:country-name", content: "Brazil" },
       { title: "TouristTalk — Tradução de voz por QR Code" },
       {
         name: "description",

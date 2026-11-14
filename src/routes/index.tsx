@@ -34,7 +34,13 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: `${SITE_ORIGIN}/touristtalk-real-time-travel-translator-og.jpg` },
     ],
-    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/` }],
+    links: [
+      { rel: "canonical", href: `${SITE_ORIGIN}/` },
+      { rel: "alternate", hrefLang: "pt-BR", href: `${SITE_ORIGIN}/` },
+      { rel: "alternate", hrefLang: "en", href: `${SITE_ORIGIN}/for-travelers` },
+      { rel: "alternate", hrefLang: "es", href: `${SITE_ORIGIN}/comunicarse` },
+      { rel: "alternate", hrefLang: "x-default", href: `${SITE_ORIGIN}/` },
+    ],
     scripts: [
       {
         type: "application/ld+json",

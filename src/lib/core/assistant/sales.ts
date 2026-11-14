@@ -5,9 +5,9 @@
  */
 
 export const ASSISTANT_MAX_INPUT = 600;
-export const ASSISTANT_MAX_TURNS = 6;
+export const ASSISTANT_MAX_TURNS = 2;
 /** Base factual enxuta enviada à IA (economia de tokens). */
-export const ASSISTANT_KNOWLEDGE_CHARS = 4000;
+export const ASSISTANT_KNOWLEDGE_CHARS = 1200;
 
 export interface AssistantTurn {
   role: "user" | "assistant";

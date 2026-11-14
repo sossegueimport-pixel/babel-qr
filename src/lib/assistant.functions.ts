@@ -55,6 +55,7 @@ async function answer(data: { message: unknown; history?: unknown }): Promise<As
     body: JSON.stringify({
       model: "google/gemini-3.8-flash",
       stream: true,
+      max_tokens: 180,
       messages: [
         { role: "system", content: core.salesPrompt(buildLlmsTxt(), packages) },
         ...history,
