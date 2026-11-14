@@ -1,5 +1,10 @@
 # TouristTalk — Homologação (Fase A → C)
 
+## Atendimento remoto e descoberta (2026-11-14)
+- [x] Conectar os quatro cartões da Home e criar /airbnb com a estrutura compartilhada.
+- [x] Ampliar hotéis, restaurantes e funcionamento com conteúdo factual PT/EN.
+- [x] Incluir temporada no sitemap/LLMs, verificar navegação e registrar validações.
+
 ## Primeira campanha — preparação (2026-10-27)
 - [x] Confirmar objetivo: cadastros gratuitos de comércios brasileiros em cidades com turistas estrangeiros.
 - [x] Pesquisar amostra de anúncios/páginas e demanda; salvar relatório com limitações.

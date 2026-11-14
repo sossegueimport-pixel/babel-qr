@@ -9,6 +9,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useSessionHome } from "@/lib/core/navigation";
 
 const NICHE_EN: Record<string, string> = {
+  airbnb: "Airbnb & vacation rentals",
   hoteis: "Hotels & guesthouses",
   restaurantes: "Restaurants",
   quiosques: "Kiosks & beach vendors",

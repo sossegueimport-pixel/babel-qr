@@ -91,6 +91,7 @@ export const Route = createFileRoute("/hoteis")({
   }),
   component: () => (
     <SitePage>
+      <NichePageView niche={niche} />
       <section className="mx-auto max-w-6xl px-4 pt-8">
         <figure className="overflow-hidden rounded-2xl border border-border bg-card">
           <img
@@ -116,7 +117,6 @@ export const Route = createFileRoute("/hoteis")({
           ))}
         </div>
       </section>
-      <NichePageView niche={niche} />
       <section className="mx-auto max-w-6xl px-4 pb-12">
         <h2 className="text-xl font-semibold text-foreground">For international hotels</h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">

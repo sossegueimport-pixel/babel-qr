@@ -22,6 +22,7 @@ export const STATIC_PATHS = [
   "/communicate",
   "/comunicar",
   "/comunicarse",
+  "/airbnb",
   "/hoteis",
   "/restaurantes",
   "/lojas",
@@ -64,7 +65,8 @@ export function isIndexablePath(pathname: string): boolean {
   );
 }
 
-export function staticLastmod(_path: string): string {
+export function staticLastmod(path: string): string {
+  if (["/", "/airbnb", "/hoteis", "/restaurantes", "/how-it-works"].includes(path)) return "2026-11-14";
   return CONTENT_LASTMOD;
 }
 

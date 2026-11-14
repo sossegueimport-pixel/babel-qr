@@ -36,3 +36,4 @@ sempre via `LocalCommunicationService` (nunca Bluetooth direto) e tradução sem
 - Partes opcionais da tela (widgets, chat) ficam dentro de `ErrorBoundary` (`src/components/ErrorBoundary.tsx`). Why: falha de um widget nunca pode deixar a página em branco.
 - Vitrine pública vive em src/lib/directory/* e merchant_listings; moderação (moderation_status) só por admin. Why: módulo isolado do fluxo de tradução e cobrança.
 - Keep page-specific SEO metadata in leaf head() declarations and document language in the root shell's pathname mapping. Why: this avoids duplicate canonical/share tags and preserves localized crawler output.
+- Model segment-specific editorial context as bilingual data consumed by the existing NichePageView and LLM summaries; keep operational capabilities in CORE. Why: new marketing segments must not duplicate service or payment flows.

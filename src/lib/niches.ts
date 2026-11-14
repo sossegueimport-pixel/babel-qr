@@ -1,3 +1,4 @@
+import { AIRBNB_NICHE } from "@/lib/seo/segment-context";
 import { SITE_ORIGIN } from "@/lib/content/registry";
 
 export type Niche = {
@@ -19,9 +20,11 @@ export type Niche = {
   faq: { q: string; a: string }[];
   serviceType: string;
   audience: string;
+  en?: Partial<Niche>;
 };
 
 export const NICHES: Niche[] = [
+  AIRBNB_NICHE,
   {
     slug: "hoteis",
     route: "/hoteis",
@@ -392,7 +395,9 @@ export const NICHES: Niche[] = [
 ];
 
 export function nicheBySlug(slug: string): Niche {
-  return NICHES.find((n) => n.slug === slug) ?? NICHES[0]!;
+  const niche = NICHES.find((n) => n.slug === slug) ?? NICHES[0];
+  if (!niche) throw new Error("Missing niche catalog");
+  return niche;
 }
 
 export const COMPARISON: { attempt: string; problem: string; solution: string }[] = [

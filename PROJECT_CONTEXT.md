@@ -23,6 +23,7 @@ Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
 | Offline | Arquitetura e licença implementadas [V]; uso real em campo [NV] |
 | GTM GTM-P8LK6DLJ | Instalado em `__root.tsx` [V] |
 | E-mails | Base Lovable Emails + seis templates de autenticação PT-BR com marca TouristTalk [V 2026-10-24]; domínio notify.touristtalk.com.br em verificação DNS; entrega ainda [NV]; sem gatilhos de e-mails do app |
+| Atendimento remoto — segmentos | /airbnb reutiliza NichePageView; Home conectada, respostas diretas PT/EN e sitemap com 91 URLs [V 2026-11-14 local]; publicação pendente |
 | SEO — metadados | 89 URLs públicas entregam título/descrição únicos, Open Graph, Twitter card e idioma no HTML [V 2026-10-25]; ajustes desta tarefa aguardam publicação |
 | Primeira campanha de anúncios | Preparação: cadastros gratuitos de comércios brasileiros em cidades com turistas estrangeiros; pesquisa salva em Files; canal/cidades finais pendentes. Google Ads e Facebook/Instagram sem conexão [V leitura de status 2026-10-27]; nenhum gasto iniciado |
 
@@ -148,3 +149,5 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - Entidade como SoftwareApplication+WebApplication gratuita (isAccessibleForFree).
 - FAQPage não adicionado: rich result do Google foi descontinuado para a maioria dos sites; FAQ segue em /ia-contexto e llms.
 - 2026-11-09: assistente com respostas rápidas (quick-replies.ts) e base factual de 4000 caracteres; bloco TouristFreeDemo na Home/Preços; guia de boas-vindas e ativação direta no painel.
+
+- 2026-11-14: Home com quatro links de contexto; /airbnb no catálogo, sitemap e LLMs; dados editoriais PT/EN compartilhados em segment-context para temporada, hotéis e restaurantes; /how-it-works#atendimento-remoto explica disponibilidade e fila sem prometer simultaneidade ilimitada. CORE, pagamentos e tradução inalterados. 312 testes bun passando; 5 testes SEO Vitest passando; build automático OK; Chromium sem erros, celular sem overflow. Não publicado; indexação externa não verificada.

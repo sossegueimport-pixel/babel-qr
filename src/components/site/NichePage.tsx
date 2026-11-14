@@ -1,9 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { COMPARISON, NICHES, type Niche } from "@/lib/niches";
 import { track } from "@/lib/analytics";
+import { useI18n } from "@/lib/i18n";
+import { SEGMENT_CONTEXT } from "@/lib/seo/segment-context";
 import { CategoryPositioning } from "@/components/site/CategoryPositioning";
 
-export function NichePageView({ niche }: { niche: Niche }) {
+export function NichePageView({ niche: original }: { niche: Niche }) {
+  const { locale, tx } = useI18n();
+  const niche = locale === "en" ? { ...original, ...original.en } : original;
+  const context = SEGMENT_CONTEXT[niche.slug];
   const related = NICHES.filter((n) => n.slug !== niche.slug).slice(0, 4);
   return (
     <>
@@ -13,13 +18,13 @@ export function NichePageView({ niche }: { niche: Niche }) {
             {niche.title}
           </p>
           <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{niche.h1}</h1>
-          <p className="mt-4 text-lg text-muted-foreground">{niche.metaDescription}</p>
+          <p className="mt-4 text-lg text-muted-foreground">{context ? tx(context.intro.pt, context.intro.en) : niche.metaDescription}</p>
           <div className="mt-8 grid max-w-md gap-3 sm:grid-cols-2">
             <Link to="/auth" className="btn-base btn-primary w-full">
               {niche.cta}
             </Link>
             <Link to="/demo" className="btn-base btn-secondary w-full">
-              Testar a demonstração
+              {tx("Testar a demonstração", "Try the demo")}
             </Link>
           </div>
         </div>
@@ -55,34 +60,46 @@ export function NichePageView({ niche }: { niche: Niche }) {
         </ul>
 
         <p className="mt-8 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-          Cadastro grátis. O estabelecimento compra pacotes de minutos pré-pagos, sem mensalidade
-          nem renovação automática. O turista nunca paga e não precisa instalar nenhum aplicativo.{" "}
+          {tx("Cadastro grátis. O estabelecimento compra minutos pré-pagos, sem mensalidade nem renovação automática. O atendimento por QR é gratuito para o turista e não exige aplicativo.", "Free sign-up. The business buys prepaid minutes, with no subscription or automatic renewal. QR-code service is free for guests and requires no app.")}{" "}
           <Link to="/pricing" className="underline">
-            Ver preços
+            {tx("Ver preços", "See pricing")}
           </Link>
           .
         </p>
       </section>
 
+      {context && (
+        <section className="border-y border-border/60">
+          <div className="mx-auto max-w-4xl px-5 py-12">
+            <h2 className="text-2xl font-bold">{tx("Onde colocar seu QR Code", "Where to place your QR code")}</h2>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+              {context.placements.map((item) => <li key={item.pt} className="border-l-2 border-primary pl-4 text-muted-foreground">{tx(item.pt, item.en)}</li>)}
+            </ul>
+            <p className="mt-6 text-sm text-muted-foreground">{tx("As duas pontas precisam de internet. O atendimento começa quando alguém disponível aceita o chamado; o sistema não garante atendimento 24 horas nem conversas ilimitadas por atendente.", "Both sides need internet. Service starts when an available person accepts the request; the system does not guarantee 24-hour service or unlimited conversations per staff member.")}</p>
+            <Link to="/how-it-works" hash="atendimento-remoto" className="mt-4 inline-block font-medium text-primary underline">{tx("Como funciona o atendimento remoto", "How remote service works")}</Link>
+          </div>
+        </section>
+      )}
+
       <CategoryPositioning />
 
       <section className="border-y border-border/60 bg-muted/30">
         <div className="mx-auto max-w-5xl px-5 py-12">
-          <h2 className="text-2xl font-bold">Alternativas x TouristTalk</h2>
+          <h2 className="text-2xl font-bold">{tx("Alternativas e TouristTalk", "Alternatives and TouristTalk")}</h2>
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="py-3 pr-4 font-semibold">O que o comerciante tenta fazer</th>
-                  <th className="py-3 pr-4 font-semibold">O problema que ele enfrenta</th>
-                  <th className="py-3 font-semibold">Como o TouristTalk resolve</th>
+                  <th className="py-3 pr-4 font-semibold">{tx("Alternativa", "Alternative")}</th>
+                  {!context && <th className="py-3 pr-4 font-semibold">O problema que ele enfrenta</th>}
+                  <th className="py-3 font-semibold">{tx("Como o TouristTalk complementa", "How TouristTalk complements it")}</th>
                 </tr>
               </thead>
               <tbody>
-                {COMPARISON.map((row) => (
+                {(context ? context.comparison.map((row) => ({ attempt: tx(row.alternative.pt, row.alternative.en), problem: "", solution: tx(row.difference.pt, row.difference.en) })) : COMPARISON).map((row) => (
                   <tr key={row.attempt} className="border-b border-border/60 align-top">
                     <td className="py-3 pr-4 font-medium">{row.attempt}</td>
-                    <td className="py-3 pr-4 text-muted-foreground">{row.problem}</td>
+                    {!context && <td className="py-3 pr-4 text-muted-foreground">{row.problem}</td>}
                     <td className="py-3 text-muted-foreground">{row.solution}</td>
                   </tr>
                 ))}
@@ -93,7 +110,7 @@ export function NichePageView({ niche }: { niche: Niche }) {
       </section>
 
       <section className="mx-auto max-w-3xl px-5 py-12">
-        <h2 className="text-2xl font-bold">Perguntas frequentes</h2>
+        <h2 className="text-2xl font-bold">{tx("Perguntas frequentes", "Frequently asked questions")}</h2>
         <dl className="mt-6 grid gap-4">
           {niche.faq.map((f) => (
             <div key={f.q} className="card-soft p-5">
@@ -108,23 +125,23 @@ export function NichePageView({ niche }: { niche: Niche }) {
             className="btn-base btn-primary w-full"
             onClick={() => track("qr_creation_start", { from: `niche:${niche.slug}` })}
           >
-            Criar meu TouristTalk
+            {tx("Criar meu TouristTalk", "Create my TouristTalk")}
           </Link>
           <Link
             to="/for-travelers"
             className="btn-base btn-secondary w-full"
             onClick={() => track("segment_click", { to: "travelers", from: niche.slug })}
           >
-            Sou viajante
+            {tx("Sou viajante", "I am a traveler")}
           </Link>
         </div>
       </section>
 
       <section className="border-t border-border/60 bg-muted/30">
         <div className="mx-auto max-w-5xl px-5 py-12">
-          <h2 className="text-2xl font-bold">Seu negócio é diferente?</h2>
+          <h2 className="text-2xl font-bold">{tx("Seu negócio é diferente?", "Does your business work differently?")}</h2>
           <p className="mt-2 text-muted-foreground">
-            O TouristTalk funciona em qualquer atendimento presencial. Veja outros segmentos:
+            {tx("Conheça outros contextos de atendimento local ou remoto:", "Explore other on-site or remote service contexts:")}
           </p>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((n) => (
@@ -142,7 +159,7 @@ export function NichePageView({ niche }: { niche: Niche }) {
             ))}
           </ul>
           <Link to="/solucoes" className="mt-6 inline-flex text-sm font-medium underline">
-            Ver todos os segmentos
+            {tx("Ver todos os segmentos", "See all industries")}
           </Link>
         </div>
       </section>

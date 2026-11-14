@@ -7,6 +7,7 @@ import { absoluteUrl, allContentUrls, localized, CONTENT_LOCALES } from "@/lib/c
 import { SITE_DESCRIPTION, SITE_DESCRIPTION_EN, SITE_NAME } from "@/lib/seo/entity";
 import { STATIC_PATHS } from "@/lib/seo/urls";
 import { POSITIONING_EN, POSITIONING_FAQ, POSITIONING_PT, POSITIONING_TERMS } from "@/lib/seo/positioning-facts";
+import { SEGMENT_CONTEXT } from "@/lib/seo/segment-context";
 import type { ContentLocale } from "@/lib/content/types";
 
 const STATIC_TITLES: Record<string, string> = {
@@ -21,6 +22,7 @@ const STATIC_TITLES: Record<string, string> = {
   "/privacy": "Política de privacidade",
   "/terms": "Termos de uso",
   "/demo": "Demonstração",
+  "/airbnb": "Airbnb e temporada — atendimento remoto / remote guest service",
   "/hoteis": "Hotéis e pousadas",
   "/restaurantes": "Restaurantes e bares",
   "/lojas": "Lojas e comércio",
@@ -70,6 +72,11 @@ export function buildLlmsTxt(): string {
     `- PT: ${POSITIONING_TERMS.pt}, tradutor de voz em tempo real, intérprete por QR Code.`,
     `- EN: ${POSITIONING_TERMS.en}, real-time voice translator, pocket interpreter.`,
     "- ES: atención multilingüe para turismo, traductor de voz en tiempo real, intérprete por código QR.",
+    "",
+    "## Atendimento remoto por contexto / Remote guest service",
+    ...Object.entries(SEGMENT_CONTEXT).flatMap(([slug, context]) => [
+      `### ${absoluteUrl(`/${slug}`)}`, context.intro.pt, context.intro.en,
+    ]),
     "",
     "## Páginas principais",
     "",

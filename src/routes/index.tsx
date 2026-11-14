@@ -13,7 +13,7 @@ import { CategoryPositioning } from "@/components/site/CategoryPositioning";
 import { SITE_ORIGIN } from "@/lib/content/registry";
 import { siteEntityGraph } from "@/lib/seo/entity";
 
-const title = "TouristTalk — Um QR Code. Qualquer idioma. Atendimento em tempo real.";
+const title = "TouristTalk — Multiatendimento multilíngue por QR Code";
 const description =
   "Seu cliente escaneia, sua equipe atende e cada um fala o próprio idioma. Atendimento multilíngue por QR Code para hotéis, restaurantes, quiosques, lojas, transporte e eventos.";
 
@@ -78,6 +78,7 @@ const COMPARISON_EN: Record<string, string> = {
 };
 
 const NICHE_CARD_EN: Record<string, { t: string; b: string; c: string }> = {
+  airbnb: { t: "Airbnb & vacation rentals", b: "Guests at the rental, hosts answering remotely on their own phone.", c: "See for rentals" },
   hoteis: { t: "Hotels & guesthouses", b: "Reception, concierge, restaurant and rooms serving guests in any language.", c: "See for hotels" },
   restaurantes: { t: "Restaurants", b: "Welcome, take orders, answer menu questions and handle payment in the guest's language.", c: "See for restaurants" },
   quiosques: { t: "Kiosks & beach vendors", b: "Serve international tourists on the beach or at the stand with just a QR Code.", c: "See for kiosks" },
@@ -130,17 +131,18 @@ function Index() {
             {tx("Você e sua equipe usam o celular que já têm; o turista usa o dele. Ele escaneia o QR Code e vocês conversam por voz em tempo real, em 27 idiomas — você no balcão, em casa ou na rua, ele no quarto, na mesa ou no imóvel alugado.", "You and your team use the phones you already have; the tourist uses theirs. They scan the QR Code and you talk by voice in real time, in 27 languages — you at the counter, at home or on the move, they in the room, at the table or in the rental.")}
           </p>
           <div className="mx-auto mt-6 grid max-w-4xl gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { i: "🏡", t: tx("Airbnb e temporada", "Airbnb & rentals"), d: tx("O hóspede tira dúvidas no imóvel; o anfitrião responde de casa, em tempo real.", "The guest asks questions at the rental; the host answers from home, in real time.") },
-              { i: "🏨", t: tx("Hotel com vários quartos", "Hotels, many rooms"), d: tx("Um QR em cada quarto: vários hóspedes chamam a recepção ao mesmo tempo.", "A QR in every room: many guests can call reception at the same time.") },
-              { i: "🍽️", t: tx("Restaurantes e quiosques", "Restaurants & kiosks"), d: tx("QR na mesa: o turista fala no celular dele, sem pegar o seu.", "QR on the table: the tourist speaks on their phone, never yours.") },
-              { i: "📍", t: tx("Equipe longe do balcão", "Team away from the desk"), d: tx("Você e seus funcionários atendem de onde estiverem.", "You and your staff answer from wherever you are.") },
-            ].map((c) => (
-              <div key={c.t} className="card-soft p-4">
+            {([
+              { to: "/airbnb", i: "🏡", t: tx("Airbnb e temporada", "Airbnb & rentals"), d: tx("O hóspede tira dúvidas no imóvel; o anfitrião responde de casa, em tempo real.", "The guest asks questions at the rental; the host answers from home, in real time.") },
+              { to: "/hoteis", i: "🏨", t: tx("Hotel com vários quartos", "Hotels, many rooms"), d: tx("Um QR em cada quarto: vários hóspedes chamam a recepção ao mesmo tempo.", "A QR in every room: many guests can call reception at the same time.") },
+              { to: "/restaurantes", i: "🍽️", t: tx("Restaurantes e quiosques", "Restaurants & kiosks"), d: tx("QR na mesa: o turista fala no celular dele, sem pegar o seu.", "QR on the table: the tourist speaks on their phone, never yours.") },
+              { to: "/how-it-works", hash: "atendimento-remoto", i: "📍", t: tx("Equipe longe do balcão", "Team away from the desk"), d: tx("Você e seus funcionários atendem de onde estiverem.", "You and your staff answer from wherever you are.") },
+            ] as const).map((c) => (
+              <Link to={c.to} {...("hash" in c ? { hash: c.hash } : {})} key={c.t} className="card-soft p-4 transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <p aria-hidden="true" className="text-2xl">{c.i}</p>
                 <p className="mt-1 font-bold text-foreground">{c.t}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{c.d}</p>
-              </div>
+                <span className="mt-3 inline-block text-sm font-medium text-primary">{tx("Ver atendimento →", "Explore guest service →")}</span>
+              </Link>
             ))}
           </div>
           <ul className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2 text-sm font-medium">
@@ -185,7 +187,7 @@ function Index() {
             {tx("Crie sua conta grátis em 30 segundos e conheça o painel por dentro: gere seu QR Code e explore todos os recursos antes de comprar qualquer minuto.", "Create your free account in 30 seconds and explore the dashboard: generate your QR Code and try every feature before buying any minutes.")}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            {tx("O estabelecimento contrata. O visitante nunca paga e não instala nada.", "The business subscribes. The visitor never pays and installs nothing.")}
+            {tx("O estabelecimento contrata. O visitante nunca paga e não instala nada.", "The business buys prepaid minutes. The visitor never pays and installs nothing.")}
           </p>
         </div>
       </section>

@@ -19,3 +19,5 @@
 1. Ler `PROJECT_CONTEXT.md` e `AGENTS.md`.
 2. Rodar `bunx tsgo --noEmit` e `bun test` para confirmar a linha de base.
 3. Escolher a tarefa de maior prioridade sem bloqueio; ao terminar, seguir o procedimento de manutenção.
+
+- 2026-11-14: melhorias de atendimento remoto e /airbnb verificadas no preview; aguardam autorização de publicação. Após publicar, conferir sitemap de 91 URLs e cobertura de indexação sem prometer posição ou inclusão automática.

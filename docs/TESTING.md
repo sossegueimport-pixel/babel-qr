@@ -25,3 +25,9 @@ autorização, RBAC, capacidades, entitlements, flags/admin, máquina de convers
 - Jornada bilateral completa em dois navegadores/celulares reais.
 - Pagamento live de baixo valor.
 - Responsividade da tela de atendimento em Android/iPhone.
+
+## 2026-11-14 — Atendimento remoto e descoberta
+- `bun test`: 312 pass, 0 fail; `bunx vitest run tests/core/seo-foundation.test.ts`: 5 pass. A tentativa de executar todas as suítes com Vitest não carregou os 14 arquivos legados que importam bun:test; executados com sucesso pelo Bun, sem alteração dos testes.
+- Build automático OK (11:57:38 UTC); nenhuma checagem manual de tipos/build.
+- Chromium: navegação Home → /airbnb, alternância PT/EN, hotéis/restaurantes/funcionamento com um H1, sem pageerror; celular 390×844 sem overflow horizontal.
+- sitemap XML 200, 91 URLs incluindo /airbnb; llms-full.txt 200 com contexto de temporada. Nada publicado; nova indexação e conversação bilateral não testadas nesta tarefa editorial.
