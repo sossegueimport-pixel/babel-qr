@@ -30,6 +30,7 @@ export const STATIC_PATHS = [
   "/transporte",
   "/eventos",
   "/trade-fairs",
+  "/b2b",
   "/receptivos",
   "/ia-contexto",
   "/vitrine",

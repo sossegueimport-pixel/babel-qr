@@ -29,6 +29,7 @@ const STATIC_TITLES: Record<string, string> = {
   "/quiosques": "Quiosques e praia",
   "/transporte": "Transporte e motoristas",
   "/eventos": "Eventos e feiras",
+  "/b2b": "B2B hub (EN/中文) — sell to Chinese and global buyers by QR code, WeChat scanner compatible",
   "/trade-fairs": "Trade fairs, expos and mega events (EN/中文) — talk to foreign buyers by QR code",
   "/receptivos": "Receptivos e guias",
   "/vitrine": "Vitrine de destinos e comércios com atendimento multilíngue",

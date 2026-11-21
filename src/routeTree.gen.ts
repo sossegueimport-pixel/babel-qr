@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AirbnbRouteImport } from './routes/airbnb'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as B2bRouteImport } from './routes/b2b'
 import { Route as CommunicateRouteImport } from './routes/communicate'
 import { Route as ComunicarRouteImport } from './routes/comunicar'
 import { Route as ComunicarseRouteImport } from './routes/comunicarse'
@@ -101,6 +102,11 @@ const AirbnbRoute = AirbnbRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const B2bRoute = B2bRouteImport.update({
+  id: '/b2b',
+  path: '/b2b',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommunicateRoute = CommunicateRouteImport.update({
@@ -401,6 +407,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/airbnb': typeof AirbnbRoute
   '/auth': typeof AuthRoute
+  '/b2b': typeof B2bRoute
   '/communicate': typeof CommunicateRoute
   '/comunicar': typeof ComunicarRoute
   '/comunicarse': typeof ComunicarseRoute
@@ -465,6 +472,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/airbnb': typeof AirbnbRoute
   '/auth': typeof AuthRoute
+  '/b2b': typeof B2bRoute
   '/communicate': typeof CommunicateRoute
   '/comunicar': typeof ComunicarRoute
   '/comunicarse': typeof ComunicarseRoute
@@ -530,6 +538,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/airbnb': typeof AirbnbRoute
   '/auth': typeof AuthRoute
+  '/b2b': typeof B2bRoute
   '/communicate': typeof CommunicateRoute
   '/comunicar': typeof ComunicarRoute
   '/comunicarse': typeof ComunicarseRoute
@@ -596,6 +605,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/airbnb'
     | '/auth'
+    | '/b2b'
     | '/communicate'
     | '/comunicar'
     | '/comunicarse'
@@ -660,6 +670,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/airbnb'
     | '/auth'
+    | '/b2b'
     | '/communicate'
     | '/comunicar'
     | '/comunicarse'
@@ -724,6 +735,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/airbnb'
     | '/auth'
+    | '/b2b'
     | '/communicate'
     | '/comunicar'
     | '/comunicarse'
@@ -790,6 +802,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AirbnbRoute: typeof AirbnbRoute
   AuthRoute: typeof AuthRoute
+  B2bRoute: typeof B2bRoute
   CommunicateRoute: typeof CommunicateRoute
   ComunicarRoute: typeof ComunicarRoute
   ComunicarseRoute: typeof ComunicarseRoute
@@ -882,6 +895,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/b2b': {
+      id: '/b2b'
+      path: '/b2b'
+      fullPath: '/b2b'
+      preLoaderRoute: typeof B2bRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/communicate': {
@@ -1339,6 +1359,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AirbnbRoute: AirbnbRoute,
   AuthRoute: AuthRoute,
+  B2bRoute: B2bRoute,
   CommunicateRoute: CommunicateRoute,
   ComunicarRoute: ComunicarRoute,
   ComunicarseRoute: ComunicarseRoute,
