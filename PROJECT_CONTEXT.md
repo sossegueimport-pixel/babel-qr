@@ -159,3 +159,5 @@ Fase 2: tabela merchant_listings (RLS: público lê só publicado+moderation ok;
 - 2026-11-14: Assistente Opção B (2 turnos, 1200 chars, max_tokens 180); meta GEO no root e hreflang na Home.
 
 - Alcance mundial (SEO/IA): sem meta tags geo de país; Schema.org areaServed Worldwide, ofertas USD/EUR/GBP/BRL; posicionamento EN global em positioning-facts.ts.
+
+- 2026-11-21: criada /trade-fairs (EN + 中文) para feiras, expos e megaeventos; termos B2B em llms/positioning-facts; cartaz de QR do painel com legenda EN/中文/ES.

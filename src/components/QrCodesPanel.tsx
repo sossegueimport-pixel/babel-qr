@@ -268,6 +268,11 @@ function QrCard({
         <p className="text-sm font-semibold text-muted-foreground">{qr.label}</p>
         <QRCodeCanvas value={url} size={zoom ? 320 : 200} level="M" includeMargin />
         <p className="text-sm">{qr.subline}</p>
+        <ul className="grid gap-0.5 text-xs font-medium">
+          <li>Talk to us in your language — scan here</li>
+          <li lang="zh-Hans">扫码用中文与我们沟通</li>
+          <li lang="es">Hable con nosotros en su idioma</li>
+        </ul>
         <p className="break-all text-xs text-muted-foreground">{url}</p>
       </div>
       <div ref={svgRef} className="hidden">

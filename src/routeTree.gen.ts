@@ -45,6 +45,7 @@ import { Route as RestaurantesRouteImport } from './routes/restaurantes'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SolucoesRouteImport } from './routes/solucoes'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TradeFairsRouteImport } from './routes/trade-fairs'
 import { Route as TransporteRouteImport } from './routes/transporte'
 import { Route as VitrineRouteImport } from './routes/vitrine'
 import { Route as LocaleSplatRouteImport } from './routes/$locale.$'
@@ -253,6 +254,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TradeFairsRoute = TradeFairsRouteImport.update({
+  id: '/trade-fairs',
+  path: '/trade-fairs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransporteRoute = TransporteRouteImport.update({
   id: '/transporte',
   path: '/transporte',
@@ -425,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
+  '/trade-fairs': typeof TradeFairsRoute
   '/transporte': typeof TransporteRoute
   '/vitrine': typeof VitrineRoute
   '/$locale/$': typeof LocaleSplatRoute
@@ -488,6 +495,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
+  '/trade-fairs': typeof TradeFairsRoute
   '/transporte': typeof TransporteRoute
   '/vitrine': typeof VitrineRoute
   '/$locale/$': typeof LocaleSplatRoute
@@ -552,6 +560,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/solucoes': typeof SolucoesRoute
   '/terms': typeof TermsRoute
+  '/trade-fairs': typeof TradeFairsRoute
   '/transporte': typeof TransporteRoute
   '/vitrine': typeof VitrineRoute
   '/$locale/$': typeof LocaleSplatRoute
@@ -617,6 +626,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
+    | '/trade-fairs'
     | '/transporte'
     | '/vitrine'
     | '/$locale/$'
@@ -680,6 +690,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
+    | '/trade-fairs'
     | '/transporte'
     | '/vitrine'
     | '/$locale/$'
@@ -743,6 +754,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/solucoes'
     | '/terms'
+    | '/trade-fairs'
     | '/transporte'
     | '/vitrine'
     | '/$locale/$'
@@ -808,6 +820,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SolucoesRoute: typeof SolucoesRoute
   TermsRoute: typeof TermsRoute
+  TradeFairsRoute: typeof TradeFairsRoute
   TransporteRoute: typeof TransporteRoute
   VitrineRoute: typeof VitrineRoute
   LocaleSplatRoute: typeof LocaleSplatRoute
@@ -1081,6 +1094,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trade-fairs': {
+      id: '/trade-fairs'
+      path: '/trade-fairs'
+      fullPath: '/trade-fairs'
+      preLoaderRoute: typeof TradeFairsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transporte': {
       id: '/transporte'
       path: '/transporte'
@@ -1349,6 +1369,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SolucoesRoute: SolucoesRoute,
   TermsRoute: TermsRoute,
+  TradeFairsRoute: TradeFairsRoute,
   TransporteRoute: TransporteRoute,
   VitrineRoute: VitrineRoute,
   LocaleSplatRoute: LocaleSplatRoute,

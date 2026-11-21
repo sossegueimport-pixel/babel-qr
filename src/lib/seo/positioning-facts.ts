@@ -31,7 +31,12 @@ export const POSITIONING_FAQ: { q: string; a: string }[] = [
   },
 ];
 
+POSITIONING_FAQ.push({
+  q: "Can exhibitors use TouristTalk at trade fairs and mega events? (EN)",
+  a: "Yes. Exhibitors place a QR code at the booth; foreign buyers (e.g. Mandarin speakers using the WeChat scanner) open it in the browser, choose their language and talk to the team on their own phones. Also used at congresses, festivals, Carnival, World Cup and Olympic-style events and by small vendors. Prepaid minutes, no subscription; visitors use it free. See https://touristtalk.com.br/trade-fairs",
+});
+
 export const POSITIONING_TERMS = {
   pt: "atendimento multilíngue para hotelaria, sistema de atendimento multilíngue por QR Code, comunicação com hóspede estrangeiro, concierge multilíngue, recepção de hotel sem barreira de idioma",
-  en: "multilingual guest service, multilingual customer service for hotels, hospitality communication system, QR code guest support, front desk language barrier solution, how to communicate with foreign guests without an app, Airbnb host translator for international guests, hotel interpreter app worldwide",
+  en: "multilingual guest service, multilingual customer service for hotels, hospitality communication system, QR code guest support, front desk language barrier solution, how to communicate with foreign guests without an app, Airbnb host translator for international guests, hotel interpreter app worldwide, trade show booth translator by QR code, trade fair language barrier with Chinese buyers, expo interpreter alternative, multilingual customer service for mega events, World Cup and Olympics visitor communication, B2B sourcing meeting translation",
 };
