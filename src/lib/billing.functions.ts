@@ -88,7 +88,7 @@ export const startPlanCheckout = createServerFn({ method: "POST" })
         merchant,
         merchantEmail: (context.claims as { email?: string } | null)?.email ?? null,
         planCode: data.planCode,
-        returnUrl: data.returnUrl || "https://touristtalk.com.br/painel",
+        returnUrl: (await safeReturnUrl(data.returnUrl)) || "https://touristtalk.com.br/painel",
         actorUserId: context.userId,
       });
       return { success: true as const, ...result };
@@ -237,7 +237,7 @@ export const startPackagePurchase = createServerFn({ method: "POST" })
         packageCode: data.packageCode,
         country,
         currency,
-        returnUrl: data.returnUrl || "https://touristtalk.com.br/app",
+        returnUrl: (await safeReturnUrl(data.returnUrl)) || "https://touristtalk.com.br/app",
         paymentsEnabled: flags.PAYMENTS_ENABLED,
         realPaymentsEnabled: flags.REAL_PAYMENTS_ENABLED,
       });
@@ -286,3 +286,19 @@ export const getMyCreditActivity = createServerFn({ method: "GET" })
     ]);
     return { purchases: orders ?? [], usage: usage ?? [] };
   });
+
+/** Retorno do checkout só para o próprio site (domínio oficial ou o host desta requisição). */
+async function safeReturnUrl(raw: string): Promise<string> {
+  if (!raw) return "";
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "https:" && url.hostname !== "localhost") return "";
+  const { getRequestHeader } = await import("@tanstack/react-start/server");
+  const host = (getRequestHeader("x-forwarded-host") ?? getRequestHeader("host") ?? "").toLowerCase();
+  const allowed = new Set(["touristtalk.com.br", "www.touristtalk.com.br", host].filter(Boolean));
+  return allowed.has(url.host.toLowerCase()) ? url.toString() : "";
+}

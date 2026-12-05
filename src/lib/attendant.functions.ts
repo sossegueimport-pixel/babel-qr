@@ -181,6 +181,8 @@ export const acceptOffer = createServerFn({ method: "POST" })
         .from("translation_sessions")
         .update({ attendant_user_id: context.userId })
         .eq("id", claimed.session_id)
+        .eq("merchant_id", claimed.merchant_id)
+        .eq("support_request_id", claimed.id)
         .eq("status", "active");
       await supabaseAdmin
         .from("support_requests")
@@ -368,6 +370,9 @@ export const transferAttendance = createServerFn({ method: "POST" })
       .from("translation_sessions")
       .update({ attendant_user_id: null })
       .eq("id", transferred.session_id)
+      .eq("merchant_id", transferred.merchant_id)
+      .eq("support_request_id", transferred.id)
+      .eq("attendant_user_id", context.userId)
       .eq("status", "active");
     await bumpAttendantSessions(supabaseAdmin, profile.merchant_id, context.userId, -1);
     await recordAuditEvent({
@@ -407,7 +412,19 @@ export const completeAttendance = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!req || req.assigned_attendant_id !== context.userId) throw new Error("Acesso negado.");
 
-    if (req.session_id) await closeSession(supabaseAdmin, req.session_id, "ended");
+    if (req.session_id) {
+      // Só encerra a sessão que pertence a este pedido, estabelecimento e atendente.
+      const { data: owned } = await supabaseAdmin
+        .from("translation_sessions")
+        .select("id")
+        .eq("id", req.session_id)
+        .eq("merchant_id", req.merchant_id)
+        .eq("support_request_id", req.id)
+        .eq("attendant_user_id", context.userId)
+        .maybeSingle();
+      if (!owned) throw new Error("Acesso negado.");
+      await closeSession(supabaseAdmin, req.session_id, "ended");
+    }
     await supabaseAdmin
       .from("support_requests")
       .update({ status: "COMPLETED", ended_at: new Date().toISOString() })

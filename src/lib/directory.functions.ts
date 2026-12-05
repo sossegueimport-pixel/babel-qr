@@ -142,6 +142,16 @@ export const trackListingClick = createServerFn({ method: "POST" })
     const { hashClient, readRequestIp } = await import("./sessions.server");
     const key = await hashClient(readRequestIp());
     if (!rateLimiter.check("listing.click", key).allowed) return { ok: false };
+    // Só conta clique de ficha realmente publicada e aprovada na vitrine.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: listing } = await supabaseAdmin
+      .from("merchant_listings")
+      .select("merchant_id")
+      .eq("merchant_id", data.merchantId)
+      .eq("published", true)
+      .eq("moderation_status", "ok")
+      .maybeSingle();
+    if (!listing) return { ok: false };
     const { recordActivity } = await import("./core/metrics/activity.server");
     await recordActivity({ kind: "listing_click", merchantId: data.merchantId, action: data.action });
     return { ok: true };

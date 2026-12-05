@@ -414,6 +414,11 @@ export const acceptInvite = createServerFn({ method: "POST" })
     if (!invite || invite.status !== "pending" || new Date(invite.expires_at).getTime() < Date.now()) {
       throw new Error("Convite inválido ou expirado.");
     }
+    // Convite nunca concede o papel de dono.
+    if (!["admin", "manager", "attendant"].includes(String(invite.role))) {
+      logEvent("SECURITY_EVENT", { kind: "invite_role_invalid" });
+      throw new Error("Convite inválido ou expirado.");
+    }
 
     const email = String((context.claims as Record<string, unknown>)["email"] ?? "").toLowerCase();
     if (invite.email && email && email !== invite.email) {

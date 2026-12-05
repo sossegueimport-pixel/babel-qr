@@ -26,6 +26,7 @@ Legenda de confiança: **[V]** verificado no código/testes na data indicada ·
 | Atendimento remoto — segmentos | /airbnb reutiliza NichePageView; Home conectada, respostas diretas PT/EN e sitemap com 91 URLs [V 2026-11-14 local]; publicação pendente |
 | Navegação cruzada dos segmentos | Oito páginas existentes conectadas por atalhos e cartões PT/EN; quatro cenários clicáveis e catálogo /solucoes [V Chromium 2026-11-14]; publicação pendente |
 | Segurança — quatro alertas selecionados | Convites sem interpolação, Efí rejeita webhook sem segredo, atendente removido não renova credenciais [V 2026-11-14 testes]; publicação pendente |
+| Segurança — 14 alertas (dez/2026) | Pedidos de atendimento só mudam pelo servidor; sessões checadas por pedido/local/atendente; convites nunca criam dono; checkout só retorna ao próprio site; IA do assistente só para contas (visitante recebe resposta fixa) [V 2026-12-05 testes]; publicação pendente |
 | SEO — metadados | 89 URLs públicas entregam título/descrição únicos, Open Graph, Twitter card e idioma no HTML [V 2026-10-25]; ajustes desta tarefa aguardam publicação |
 | Primeira campanha de anúncios | Preparação: cadastros gratuitos de comércios brasileiros em cidades com turistas estrangeiros; pesquisa salva em Files; canal/cidades finais pendentes. Google Ads e Facebook/Instagram sem conexão [V leitura de status 2026-10-27]; nenhum gasto iniciado |
 

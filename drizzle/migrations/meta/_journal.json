@@ -57,6 +57,13 @@
       "when": 1793392960834,
       "tag": "0007_activity_ai_bot_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796504651757,
+      "tag": "0008_harden_support_sessions_invites",
+      "breakpoints": true
     }
   ]
 }

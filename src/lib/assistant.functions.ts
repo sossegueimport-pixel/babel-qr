@@ -29,9 +29,14 @@ async function answer(data: { message: unknown; history?: unknown }): Promise<As
   const quick = quickReply(message);
   if (quick) return { reply: quick, error: null };
 
+  // IA paga só para contas autenticadas; visitantes ficam nas respostas fixas.
+  const { resolveOptionalUserId } = await import("./core/identity.server");
+  const userId = await resolveOptionalUserId();
+  if (!userId) return { reply: core.anonymousFallback(message), error: null };
+
   const { rateLimiter, hashRateLimitScope } = await import("./core/rate-limit");
   const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? "anon";
-  if (!rateLimiter.check("assistant.chat", hashRateLimitScope(ip)).allowed)
+  if (!rateLimiter.check("assistant.chat", hashRateLimitScope(`${userId}:${ip}`)).allowed)
     return { reply: "", error: "rate_limited" };
 
   const key = process.env["LOVABLE_API_KEY"];

@@ -58,8 +58,9 @@ export function sanitizeHistory(raw: unknown): AssistantTurn[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((t): t is AssistantTurn =>
-      !!t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string")
-    .map((t) => ({ role: t.role, content: t.role === "user" ? sanitizeInput(t.content) : t.content.slice(0, 2000) }))
+      !!t && t.role === "user" && typeof t.content === "string")
+    // Turnos "assistant" vindos do navegador não são confiáveis: descartados.
+    .map((t) => ({ role: "user" as const, content: sanitizeInput(t.content) }))
     .filter((t) => t.content.length > 0)
     .slice(-ASSISTANT_MAX_TURNS);
 }
@@ -107,4 +108,13 @@ export function scrubOutput(text: string): string {
   return text
     .replace(/\[([^\]]*)\]\((\/[^)\s]*)\)/g, "$2")
     .replace(/https?:\/\/(?!(www\.)?touristtalk\.com\.br)[^\s)]+/gi, "").trim();
+}
+
+/** Resposta fixa (0 tokens) para visitante sem conta quando não há resposta rápida. */
+export function anonymousFallback(text: string): string {
+  if (/[ãõçáéíóú]|\b(o|que|como|não)\b/i.test(text))
+    return "Para perguntas detalhadas, entre na sua conta grátis em /auth ou escreva para contato@pagcar.com.br. Veja também /how-it-works e /pricing.";
+  if (/[ñ¿¡]|\b(el|qué|cómo)\b/i.test(text))
+    return "Para preguntas detalladas, inicia sesión gratis en /auth o escribe a contato@pagcar.com.br. Mira también /how-it-works y /pricing.";
+  return "For detailed questions, sign in for free at /auth or email contato@pagcar.com.br. See also /how-it-works and /pricing.";
 }
