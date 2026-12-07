@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { detectAiBot, isTrackablePath } from "./lib/seo/ai-bots";
+import { handleIdGuardianSsoRequest } from "./lib/auth/id-guardian-sso.server";
 
 /** Registra visita de robô (só nome, país ISO e caminho curto). Nunca bloqueia a resposta. */
 function trackBot(request: Request, ctx: unknown) {
@@ -113,6 +114,8 @@ export default {
     try {
       const legacy = legacyDateSuffixRedirect(request);
       if (legacy) return legacy;
+      const ssoResp = await handleIdGuardianSsoRequest(request);
+      if (ssoResp) return ssoResp;
       trackBot(request, ctx);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

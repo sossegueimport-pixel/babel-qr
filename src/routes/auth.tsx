@@ -38,13 +38,49 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [idgSsoEnabled, setIdgSsoEnabled] = useState(false);
 
-  // Já autenticado? Segue direto — a sessão permanece até o logout.
+  // Já autenticado ou retorno de SSO ID Guardian? Resolve sessão automaticamente.
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active && data.session) go();
-    });
+    const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const idgTokenHash = sp?.get("idg_token_hash") || "";
+    const idgError = sp?.get("idg_error") || "";
+
+    if (idgError) {
+      setMessage(
+        idgError === "email_not_verified"
+          ? "Seu e-mail no ID Guardian precisa estar verificado para entrar."
+          : "Não foi possível concluir o login com ID Guardian. Tente novamente.",
+      );
+    }
+
+    if (idgTokenHash) {
+      setLoading(true);
+      void supabase.auth
+        .verifyOtp({ token_hash: idgTokenHash, type: "magiclink" })
+        .then(({ error }) => {
+          if (!active) return;
+          if (error) {
+            setMessage("Link de sessão ID Guardian expirado. Tente entrar novamente.");
+            setLoading(false);
+          } else {
+            void go();
+          }
+        });
+    } else {
+      void supabase.auth.getSession().then(({ data }) => {
+        if (active && data.session) go();
+      });
+    }
+
+    void fetch("/api/auth/id-guardian/status")
+      .then((r) => r.json())
+      .then((d: { enabled?: boolean }) => {
+        if (active && d?.enabled) setIdgSsoEnabled(true);
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -128,7 +164,15 @@ function AuthPage() {
 
         {mode !== "forgot" ? (
           <>
-            <button type="button" onClick={google} className="btn-base btn-secondary mt-4 w-full">
+            {idgSsoEnabled ? (
+              <a
+                href={`/api/auth/id-guardian/login?next=${encodeURIComponent(next || "/app")}`}
+                className="btn-base btn-primary mt-4 flex w-full items-center justify-center gap-2 text-center"
+              >
+                {tx("🛡️ Continuar com ID Guardian", "🛡️ Continue with ID Guardian")}
+              </a>
+            ) : null}
+            <button type="button" onClick={google} className={`btn-base btn-secondary w-full ${idgSsoEnabled ? "mt-2.5" : "mt-4"}`}>
               {tx("Continuar com Google", "Continue with Google")}
             </button>
             <p className="my-3 text-center text-sm text-muted-foreground">{tx("ou", "or")}</p>

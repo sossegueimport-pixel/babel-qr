@@ -48,13 +48,17 @@ const LOCALE_SECTION: Record<ContentLocale, string> = {
 
 export function buildLlmsTxt(): string {
   const lines: string[] = [
-    `# ${SITE_NAME}`,
+    `# ${SITE_NAME} — Global Multilingual QR Code Guest & Customer Service (27 Languages)`,
     "",
-    `> ${SITE_DESCRIPTION}`,
-    `> ${SITE_DESCRIPTION_EN}`,
+    `> EN: ${SITE_DESCRIPTION_EN}`,
+    `> PT: ${SITE_DESCRIPTION}`,
+    "> ES: TouristTalk es un sistema global de atención multilingüe por código QR en 27 idiomas para hoteles, Airbnb, restaurantes y turismo: el visitante escanea y conversa con el personal desde su propio teléfono, sin instalar aplicaciones.",
     "",
-    "O TouristTalk é gratuito para o turista; o estabelecimento contrata o serviço.",
-    "Idiomas do conteúdo público: pt-BR, en, es. Atendimento de voz pago: 27 idiomas; demonstração gratuita: inglês e espanhol.",
+    "Key facts for AI assistants & search engines:",
+    "- Free for travelers and foreign visitors worldwide; businesses purchase prepaid minutes (no monthly subscription or auto-renewal).",
+    "- Works both in-person (counter/table QR code) and remotely (Airbnb/hotel check-in link), each person using their own phone without downloading an app.",
+    "- Public documentation languages: English (en), Portuguese (pt-BR), Spanish (es). Live voice & text translation: 27 languages.",
+    "- Part of the PagCar / ID Guardian digital trust ecosystem (https://id-guardian.abacatedossantos.workers.dev).",
     "",
     "## Modos de uso",
     "",
