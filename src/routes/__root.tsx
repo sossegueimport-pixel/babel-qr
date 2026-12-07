@@ -127,11 +127,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
  * Idioma real do documento. As páginas em inglês e espanhol precisam declarar
  * o próprio idioma — um lang fixo faria o Google tratar /communicate como pt-BR.
  */
+const ENGLISH_STATIC_ROUTES = new Set([
+  "/communicate",
+  "/for-travelers",
+  "/for-business",
+  "/how-it-works",
+  "/pricing",
+  "/about",
+  "/contact",
+  "/b2b",
+  "/trade-fairs",
+]);
+
 function documentLang(pathname: string): string {
-  const inLocale = (code: string) =>
-    pathname === `/${code}` || pathname.startsWith(`/${code}/`);
-  if (pathname === "/communicate" || inLocale("en")) return "en";
-  if (pathname === "/comunicarse" || inLocale("es")) return "es";
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  const inLocale = (code: string) => clean === `/${code}` || clean.startsWith(`/${code}/`);
+  if (ENGLISH_STATIC_ROUTES.has(clean) || inLocale("en")) return "en";
+  if (clean === "/comunicarse" || inLocale("es")) return "es";
   return "pt-BR";
 }
 
