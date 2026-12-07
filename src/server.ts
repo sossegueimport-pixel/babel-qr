@@ -114,7 +114,7 @@ export default {
     try {
       const legacy = legacyDateSuffixRedirect(request);
       if (legacy) return legacy;
-      const ssoResp = await handleIdGuardianSsoRequest(request);
+      const ssoResp = await handleIdGuardianSsoRequest(request, env);
       if (ssoResp) return ssoResp;
       trackBot(request, ctx);
       const handler = await getServerEntry();

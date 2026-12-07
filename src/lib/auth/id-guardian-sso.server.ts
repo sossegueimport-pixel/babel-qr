@@ -13,17 +13,23 @@ const DEFAULT_ISSUER = "https://id-guardian.abacatedossantos.workers.dev";
 const DEFAULT_CLIENT_ID = "idg_app_bc37ce3161d6eca086e5f2e5594e7a2c";
 const SSO_COOKIE = "tt_idg_sso";
 
-function getEnvVar(name: string): string {
-  return (process.env[name] || "").trim();
+function getEnvVar(name: string, env?: unknown): string {
+  const fromWorkerEnv =
+    env && typeof env === "object" && typeof (env as Record<string, unknown>)[name] === "string"
+      ? String((env as Record<string, unknown>)[name]).trim()
+      : "";
+  if (fromWorkerEnv) return fromWorkerEnv;
+  const fromProcess = typeof process !== "undefined" && process.env ? String(process.env[name] || "").trim() : "";
+  return fromProcess;
 }
 
-function getIdGuardianConfig(origin: string) {
-  const issuer = (getEnvVar("ID_GUARDIAN_ISSUER") || DEFAULT_ISSUER).replace(/\/+$/, "");
-  const clientId = getEnvVar("ID_GUARDIAN_CLIENT_ID") || DEFAULT_CLIENT_ID;
-  const clientSecret = getEnvVar("ID_GUARDIAN_CLIENT_SECRET");
-  const jwksUrl = getEnvVar("ID_GUARDIAN_JWKS_URL") || `${issuer}/api/v1/oauth/jwks.json`;
-  const redirectUri = getEnvVar("ID_GUARDIAN_REDIRECT_URI") || `${origin}/api/auth/id-guardian/callback`;
-  const enabled = Boolean(clientSecret) && getEnvVar("ID_GUARDIAN_SSO_ENABLED") !== "false";
+function getIdGuardianConfig(origin: string, env?: unknown) {
+  const issuer = (getEnvVar("ID_GUARDIAN_ISSUER", env) || DEFAULT_ISSUER).replace(/\/+$/, "");
+  const clientId = getEnvVar("ID_GUARDIAN_CLIENT_ID", env) || DEFAULT_CLIENT_ID;
+  const clientSecret = getEnvVar("ID_GUARDIAN_CLIENT_SECRET", env);
+  const jwksUrl = getEnvVar("ID_GUARDIAN_JWKS_URL", env) || `${issuer}/api/v1/oauth/jwks.json`;
+  const redirectUri = getEnvVar("ID_GUARDIAN_REDIRECT_URI", env) || `${origin}/api/auth/id-guardian/callback`;
+  const enabled = Boolean(clientSecret) && getEnvVar("ID_GUARDIAN_SSO_ENABLED", env) !== "false";
   return { issuer, clientId, clientSecret, jwksUrl, redirectUri, enabled };
 }
 
@@ -140,11 +146,11 @@ function redirectToAuthError(origin: string, code: string): Response {
   });
 }
 
-export async function handleIdGuardianSsoRequest(request: Request): Promise<Response | null> {
+export async function handleIdGuardianSsoRequest(request: Request, env?: unknown): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/auth/id-guardian/")) return null;
 
-  const cfg = getIdGuardianConfig(url.origin);
+  const cfg = getIdGuardianConfig(url.origin, env);
 
   if (url.pathname === "/api/auth/id-guardian/status" && request.method === "GET") {
     return Response.json(
