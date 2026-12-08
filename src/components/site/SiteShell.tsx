@@ -49,20 +49,30 @@ export function SiteHeader() {
   const { authenticated } = useSessionHome();
 
   const links = [
-    { to: "/how-it-works", label: t("nav.how") },
+    { to: "/airbnb", label: tx("Airbnb", "Airbnb") },
+    { to: "/hoteis", label: tx("Hotéis", "Hotels") },
     { to: "/solucoes", label: tx("Segmentos", "Industries") },
+    { to: "/how-it-works", label: t("nav.how") },
     { to: "/vitrine", label: tx("Vitrine", "Directory") },
-    { to: "/for-business", label: t("nav.business") },
-    { to: "/for-travelers", label: t("nav.travelers") },
     { to: "/pricing", label: t("nav.pricing") },
   ] as const;
 
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
-        <Link to="/" className="font-display text-lg font-extrabold tracking-tight">
-          Tourist<span className="text-primary">Talk</span>
+        <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight">
+          <span className="brand-gradient inline-flex h-8 w-8 items-center justify-center rounded-xl text-sm text-primary-foreground shadow-sm">
+            TT
+          </span>
+          <span className="flex flex-col leading-none">
+            <span>
+              Tourist<span className="text-primary">Talk</span>
+            </span>
+            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">
+              {tx("27 Idiomas · Ecossistema ID Guardian", "27 Languages · ID Guardian Ecosystem")}
+            </span>
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
@@ -141,12 +151,12 @@ export function SiteHeader() {
 }
 
 const PAGCAR_SERVICES = [
+  { pt: "ID Guardian by PagCar (Identidade & QR Access)", en: "ID Guardian by PagCar (Digital Identity & QR Access)", url: "https://id-guardian.abacatedossantos.workers.dev/" },
   { pt: "PagCar (site oficial)", en: "PagCar (official site)", url: "https://pagcar.com.br/" },
   { pt: "Caixinha PagCar", en: "Caixinha PagCar (tips)", url: "https://caixinha.pagcar.com.br/" },
   { pt: "Vaquinha Online Pix", en: "Vaquinha Online Pix (crowdfunding)", url: "https://vaquinhaonlinepix.com.br/" },
   { pt: "Escala 5x2 Comércio", en: "Escala 5x2 (work schedules)", url: "https://escala5x2comercio.com.br/" },
   { pt: "Vitrine de Veículos PagCar", en: "PagCar Vehicle Showcase", url: "https://www.vitrine-de-veiculos-pagcar.com.br/" },
-  { pt: "App ID Guardian", en: "ID Guardian App", url: "https://app.pagcar.com.br/" },
 ];
 
 export function SiteFooter() {
