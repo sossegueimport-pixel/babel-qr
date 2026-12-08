@@ -60,15 +60,21 @@ async function resolveOrCreateMerchant(
   let ownerUserId: string | null = null;
   if (input.ownerEmail && input.ownerEmail.includes("@")) {
     const cleanEmail = input.ownerEmail.trim().toLowerCase();
-    const { data: createdUser } = await supabaseAdmin.auth.admin
-      .createUser({ email: cleanEmail, email_confirm: true })
-      .catch(() => ({ data: null }));
-    if (createdUser?.user?.id) {
-      ownerUserId = createdUser.user.id;
-    } else {
-      const { data: listRes } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 }).catch(() => ({ data: null }));
-      const found = (listRes?.users || []).find((u: any) => String(u.email || "").toLowerCase() === cleanEmail);
-      if (found?.id) ownerUserId = found.id;
+    try {
+      const { data: createdUser } = await supabaseAdmin.auth.admin.createUser({
+        email: cleanEmail,
+        email_confirm: true,
+      });
+      if (createdUser?.user?.id) {
+        ownerUserId = createdUser.user.id;
+      }
+    } catch {}
+    if (!ownerUserId) {
+      try {
+        const { data: listRes } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 200 });
+        const found = (listRes?.users || []).find((u: any) => String(u.email || "").toLowerCase() === cleanEmail);
+        if (found?.id) ownerUserId = found.id;
+      } catch {}
     }
   }
 
@@ -89,13 +95,14 @@ async function resolveOrCreateMerchant(
   }
 
   if (ownerUserId) {
-    await supabaseAdmin
-      .from("merchant_members")
-      .upsert(
-        { merchant_id: created.id, user_id: ownerUserId, role: "owner" },
-        { onConflict: "merchant_id,user_id" },
-      )
-      .catch(() => {});
+    try {
+      await supabaseAdmin
+        .from("merchant_members")
+        .upsert(
+          { merchant_id: created.id, user_id: ownerUserId, role: "owner" },
+          { onConflict: "merchant_id,user_id" },
+        );
+    } catch {}
   }
 
   return created;
