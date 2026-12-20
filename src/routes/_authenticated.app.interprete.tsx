@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { pocketTurn } from "@/lib/pocket.functions";
+import { getPocketBalance, pocketTurn } from "@/lib/pocket.functions";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
 import { pcmToBase64Wav, playWavBase64, startListening, type Listener, type Segment } from "@/lib/pocket-capture";
 
@@ -29,6 +29,7 @@ interface Line {
 
 function PocketPage() {
   const turn = useServerFn(pocketTurn);
+  const fetchBalance = useServerFn(getPocketBalance);
   const [langA, setLangA] = useState("pt-BR");
   const [langB, setLangB] = useState("en-US");
   const [running, setRunning] = useState(false);
@@ -42,7 +43,18 @@ function PocketPage() {
   const langs = useRef({ a: langA, b: langB });
   langs.current = { a: langA, b: langB };
 
-  useEffect(() => () => stop(), []);
+  useEffect(() => {
+    let alive = true;
+    fetchBalance()
+      .then((res) => {
+        if (alive) setRemaining(res.remainingSeconds);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [fetchBalance]);
 
   function stop() {
     listener.current?.stop();
@@ -91,6 +103,10 @@ function PocketPage() {
 
   async function start() {
     setError(null);
+    if (remaining !== null && remaining <= 0) {
+      setError("Sem minutos disponíveis na sua conta. Recarregue antes de usar o intérprete.");
+      return;
+    }
     try {
       listener.current = await startListening(onSegment, (speaking) =>
         setStatus((cur) => (cur === "listening" || cur === "speaking" ? (speaking ? "speaking" : "listening") : cur)),
@@ -149,6 +165,18 @@ function PocketPage() {
           <button type="button" onClick={stop} className="mt-4 rounded-xl border border-border px-6 py-3 font-bold">
             Encerrar
           </button>
+        ) : remaining !== null && remaining <= 0 ? (
+          <div className="mt-4 space-y-2">
+            <p className="text-sm font-semibold text-destructive">
+              Sem minutos disponíveis — recarregue antes de ativar o microfone.
+            </p>
+            <Link
+              to="/pricing"
+              className="inline-flex rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground"
+            >
+              Ver pacotes de minutos
+            </Link>
+          </div>
         ) : (
           <button
             type="button"

@@ -22,21 +22,32 @@ export const Route = createFileRoute("/privacy")({
 });
 
 const ITEMS_PT = [
-  ["Nenhum áudio ou vídeo é armazenado", "A tradução acontece em tempo real e o áudio não é gravado."],
-  ["Nenhuma transcrição é guardada", "O texto reconhecido existe apenas durante a sessão, na memória do dispositivo."],
-  ["Dados mínimos de uso", "Guardamos duração, idiomas e horários da sessão para medir consumo e faturar o comerciante."],
-  ["Turista não é identificado", "Não pedimos cadastro, e-mail, telefone, cartão ou localização precisa do turista."],
-  ["Direitos do titular", "Comerciantes podem solicitar exportação ou exclusão dos seus dados pelo e-mail de suporte."],
+  ["Última atualização e LGPD", "Dezembro de 2026 — em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018)."],
+  ["Nenhum áudio ou vídeo é armazenado", "A tradução acontece em tempo real e o áudio das conversas não é arquivado permanentemente."],
+  ["Transcrições efêmeras", "O texto reconhecido existe apenas durante a sessão ativa para exibição às partes."],
+  ["Dados mínimos de uso e conta", "Guardamos e-mail de cadastro, saldo de minutos, duração e idiomas das sessões para controlar consumo e emissão de recibos."],
+  ["Turista no QR Code do comércio", "No atendimento por QR Code do estabelecimento, não exigimos cadastro, cartão ou localização precisa do turista."],
+  ["Direitos do titular e contato (DPO)", "Você pode solicitar acesso, correção, portabilidade ou exclusão dos seus dados pelo e-mail contato@pagcar.com.br."],
+];
+
+const ITEMS_EN = [
+  ["Last updated & LGPD", "December 2026 — compliant with Brazil's General Data Protection Law (LGPD, Law 13.709/2018)."],
+  ["No audio or video stored", "Translation happens in real time and conversation audio is not permanently archived."],
+  ["Ephemeral transcripts", "Recognized text exists only during the active session to display messages to participants."],
+  ["Minimal account & usage metadata", "We store account email, minute balance, session duration and language pairs strictly to meter usage and receipts."],
+  ["Tourists using business QR Codes", "When scanning a business QR Code, we do not require sign-up, payment cards, or precise GPS location from the tourist."],
+  ["Data subject rights & DPO contact", "You may request access, correction, portability, or deletion of your data at contato@pagcar.com.br."],
 ];
 
 function Privacy() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const items = locale.startsWith("pt") ? ITEMS_PT : ITEMS_EN;
   return (
     <SitePage>
       <PageIntro title={t("page.privacy.title")} />
       <section className="mx-auto max-w-3xl px-5 py-12">
         <ul className="grid gap-4">
-          {ITEMS_PT.map(([title, body]) => (
+          {items.map(([title, body]) => (
             <li key={title} className="card-soft p-5">
               <h2 className="font-bold">{title}</h2>
               <p className="mt-1 text-muted-foreground">{body}</p>

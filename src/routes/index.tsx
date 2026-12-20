@@ -171,7 +171,7 @@ function Index() {
             </div>
 
             <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-300 sm:text-sm">
-              <li>✓ {tx("Cadastro grátis, sem cartão · QR Code a partir de R$ 19,90 (30 min)", "Free sign-up, no card · QR Code from R$ 19.90 (30 min)")}</li>
+              <li>✓ {tx("Cadastro grátis, sem cartão · QR Code liberado com pacote de minutos", "Free sign-up, no card · QR Code unlocked with a minute pack")}</li>
               <li>✓ {tx("Cada pessoa no próprio celular", "Everyone on their own phone")}</li>
               <li>✓ {tx("Presencial ou remoto (24h)", "On-site or remote")}</li>
               <li>✓ {tx("Grátis para o turista", "Free for travelers")}</li>
@@ -540,7 +540,7 @@ function Index() {
             {tx("Pronto para atender turistas em qualquer idioma com mais proteção?", "Ready to serve travelers in any language with added protection?")}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-slate-300">
-            {tx("Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado com um pacote de minutos — a partir de 30 min por R$ 19,90.", "Free sign-up, no card required. Your business QR Code is unlocked with a minute pack — starting at 30 min for R$ 19.90.")}
+            {tx("Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado ao ativar um pacote de minutos (consulte a tabela oficial em Planos).", "Free sign-up, no card required. Your business QR Code is unlocked upon activating a minute pack (see official pricing in Plans).")}
           </p>
           <div className="mx-auto mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
