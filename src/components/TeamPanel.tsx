@@ -37,7 +37,15 @@ const ROLES = [
 ] as const;
 
 /** Equipe e pontos de atendimento: o QR identifica o ponto, nunca a pessoa. */
-export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantName?: string }) {
+export function TeamPanel({
+  merchantName = "seu estabelecimento",
+  hasMinutes = true,
+  onSeePlans,
+}: {
+  merchantName?: string;
+  hasMinutes?: boolean;
+  onSeePlans?: () => void;
+}) {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -48,6 +56,7 @@ export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantNa
   const [locationDescription, setLocationDescription] = useState("");
   const [locationLanguage, setLocationLanguage] = useState("pt-BR");
   const [locationCapacity, setLocationCapacity] = useState(1);
+  const [locationSavedMsg, setLocationSavedMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastInvite, setLastInvite] = useState<Invite | null>(null);
 
@@ -89,8 +98,11 @@ export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantNa
         },
       }),
     onSuccess: () => {
+      const createdName = locationName.trim();
       setLocationName("");
       setLocationDescription("");
+      setLocationSavedMsg(`Ponto "${createdName || "de atendimento"}" adicionado com sucesso!`);
+      setError(null);
       void qc.invalidateQueries({ queryKey: ["locations"] });
     },
     onError: (e: unknown) => setError(e instanceof Error ? e.message : "Não foi possível criar o ponto."),
@@ -168,22 +180,33 @@ export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantNa
                 </option>
               ))}
             </select>
-            <input
-              type="number"
-              min={1}
-              max={50}
-              value={locationCapacity}
-              onChange={(e) => setLocationCapacity(Number(e.target.value) || 1)}
-              className="min-h-12 rounded-2xl border border-input bg-background px-4"
-            />
+            <div className="grid gap-1">
+              <label htmlFor="location-capacity" className="text-xs font-medium text-muted-foreground">
+                Capacidade simultânea (atendimentos)
+              </label>
+              <input
+                id="location-capacity"
+                type="number"
+                min={1}
+                max={50}
+                value={locationCapacity}
+                onChange={(e) => setLocationCapacity(Number(e.target.value) || 1)}
+                className="min-h-12 rounded-2xl border border-input bg-background px-4"
+              />
+            </div>
           </div>
+          {locationSavedMsg ? (
+            <p className="rounded-xl bg-primary/10 px-3 py-2 text-xs font-medium text-primary">
+              ✓ {locationSavedMsg}
+            </p>
+          ) : null}
           <button
             type="button"
             className="btn-base btn-secondary"
             disabled={locationName.trim().length < 2 || addLocation.isPending}
             onClick={() => addLocation.mutate()}
           >
-            ADICIONAR PONTO
+            {addLocation.isPending ? "SALVANDO..." : "ADICIONAR PONTO"}
           </button>
         </div>
       </section>
@@ -226,6 +249,18 @@ export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantNa
 
         <div className="mt-5 grid gap-2">
           <h3 className="text-sm font-semibold">Adicionar atendente</h3>
+          {!hasMinutes ? (
+            <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 space-y-3">
+              <p className="text-sm font-medium text-destructive">
+                Convite de atendentes bloqueado: escolha um pacote de minutos (a partir de 30 min por R$ 19,90) para liberar sua equipe e o QR Code.
+              </p>
+              {onSeePlans ? (
+                <button type="button" className="btn-base btn-primary w-full" onClick={onSeePlans}>
+                  Ver pacotes de minutos
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <input
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
@@ -271,8 +306,8 @@ export function TeamPanel({ merchantName = "seu estabelecimento" }: { merchantNa
           />
           <button
             type="button"
-            className="btn-base btn-primary"
-            disabled={invite.isPending || displayName.trim().length < 2}
+            className="btn-base btn-primary disabled:opacity-50"
+            disabled={!hasMinutes || invite.isPending || displayName.trim().length < 2}
             onClick={() => invite.mutate()}
           >
             GERAR CONVITE
