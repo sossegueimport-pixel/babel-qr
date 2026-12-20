@@ -291,8 +291,11 @@ function PainelPage() {
                 onClick={() => create.mutate()}
                 className="btn-base btn-primary w-full disabled:opacity-50"
               >
-                CRIAR QR CODE PERMANENTE
+                CRIAR MEU ESTABELECIMENTO
               </button>
+              <p className="text-xs text-muted-foreground">
+                Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado com um pacote de minutos — a partir de 30 min por R$ 19,90.
+              </p>
               {create.isError ? (
                 <p className="text-sm text-destructive">Não foi possível criar. Tente novamente.</p>
               ) : null}
@@ -303,16 +306,32 @@ function PainelPage() {
             {!merchant.is_available ? (
               <div className="card-soft border-2 border-primary p-5 print:hidden">
                 <p className="font-extrabold text-foreground">⚪ Seu ponto está offline — os turistas ainda não conseguem chamar você.</p>
+                {(billing?.remainingMinutes ?? 0) <= 0 ? (
+                  <p className="mt-2 rounded-xl bg-destructive/10 p-3 text-xs font-medium text-destructive">
+                    Você está com 0 minutos disponíveis. Adquira um pacote de minutos na aba Recarga para liberar o QR Code e atender turistas.
+                  </p>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => availability.mutate(true)}
-                  className="btn-base btn-primary mt-3 w-full"
+                  disabled={(billing?.remainingMinutes ?? 0) <= 0 || availability.isPending}
+                  className="btn-base btn-primary mt-3 w-full disabled:opacity-50"
                 >
                   🟢 Ficar disponível agora
                 </button>
-                <Link to="/atendimento" className="btn-base btn-secondary mt-2 w-full">
-                  🎧 Abrir a Central de Atendimento
-                </Link>
+                {(billing?.remainingMinutes ?? 0) <= 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setTab("plano")}
+                    className="btn-base btn-secondary mt-2 w-full"
+                  >
+                    Ver pacotes de minutos
+                  </button>
+                ) : (
+                  <Link to="/atendimento" className="btn-base btn-secondary mt-2 w-full">
+                    🎧 Abrir a Central de Atendimento
+                  </Link>
+                )}
               </div>
             ) : null}
             <div className="card-soft p-5 print:hidden">
@@ -395,7 +414,11 @@ function PainelPage() {
             </div>
 
             {tab === "equipe" ? (
-              <TeamPanel merchantName={merchant?.name ?? "seu estabelecimento"} />
+              <TeamPanel
+                merchantName={merchant?.name ?? "seu estabelecimento"}
+                hasMinutes={(billing?.remainingMinutes ?? 0) > 0}
+                onSeePlans={() => setTab("plano")}
+              />
             ) : null}
 
             {tab === "vitrine" ? (
