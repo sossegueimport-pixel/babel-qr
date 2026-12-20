@@ -80,7 +80,7 @@ export function QrCodesPanel({ onSeePlans }: { onSeePlans: () => void }) {
       <div className="card-soft grid gap-3 p-5">
         <h2 className="text-lg font-semibold">QR Codes de atendimento</h2>
         <p className="rounded-xl bg-destructive/10 p-3 text-sm font-medium text-destructive">
-          {data.lockedReason ?? "O QR Code do seu comércio é liberado com um pacote de minutos — a partir de 30 min por R$ 19,90."}
+          {data.lockedReason ?? "O QR Code do seu comércio é liberado ao ativar um pacote de minutos (consulte os valores atualizados em Planos / Recarga)."}
         </p>
         <button type="button" className="btn-base btn-primary" onClick={onSeePlans}>
           Ver pacotes de minutos

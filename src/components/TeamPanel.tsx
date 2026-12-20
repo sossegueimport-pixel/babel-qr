@@ -252,7 +252,7 @@ export function TeamPanel({
           {!hasMinutes ? (
             <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 space-y-3">
               <p className="text-sm font-medium text-destructive">
-                Convite de atendentes bloqueado: escolha um pacote de minutos (a partir de 30 min por R$ 19,90) para liberar sua equipe e o QR Code.
+                Convite de atendentes bloqueado: ative um pacote de minutos na aba Recarga para liberar sua equipe e o QR Code.
               </p>
               {onSeePlans ? (
                 <button type="button" className="btn-base btn-primary w-full" onClick={onSeePlans}>
