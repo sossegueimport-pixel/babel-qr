@@ -294,7 +294,7 @@ function PainelPage() {
                 CRIAR MEU ESTABELECIMENTO
               </button>
               <p className="text-xs text-muted-foreground">
-                Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado com um pacote de minutos — a partir de 30 min por R$ 19,90.
+                Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado ao ativar um pacote de minutos (consulte a tabela oficial em Recarga / Planos).
               </p>
               {create.isError ? (
                 <p className="text-sm text-destructive">Não foi possível criar. Tente novamente.</p>
