@@ -78,3 +78,17 @@ export const pocketTurn = createServerFn({ method: "POST" })
       remainingSeconds: debit.remainingSeconds ?? wallet.remainingSeconds,
     };
   });
+
+export const getPocketBalance = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { loadAccountMode } = await import("./core/account/mode.server");
+    const { getWallet } = await import("./core/credits/credits.server");
+    const account = await loadAccountMode(context.supabase, context.userId);
+    const wallet = await getWallet(supabaseAdmin, {
+      userId: context.userId,
+      merchantId: account.merchantId,
+    });
+    return { remainingSeconds: wallet.remainingSeconds };
+  });
