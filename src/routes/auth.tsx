@@ -154,9 +154,9 @@ function AuthPage() {
         </p>
         {mode !== "forgot" ? (
           <div className="mt-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
-            <p className="font-semibold text-primary">{tx("🛡️ 100% grátis para começar", "🛡️ 100% free to start")}</p>
+            <p className="font-semibold text-primary">{tx("🛡️ Cadastro grátis, sem cartão", "🛡️ Free sign-up, no card required")}</p>
             <p className="mt-1 text-muted-foreground">
-              {tx("Sem cartão de crédito e sem cobrança automática. Conheça o painel e crie seu QR Code.", "No credit card and no automatic charges. Explore the dashboard and create your QR Code.")}
+              {tx("Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado com um pacote de minutos — a partir de 30 min por R$ 19,90.", "Free sign-up, no card required. Your business QR Code is unlocked with a minute pack — starting at 30 min for R$ 19.90.")}
             </p>
           </div>
         ) : null}

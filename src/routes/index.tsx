@@ -139,8 +139,8 @@ function Index() {
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
               {tx(
-                "Seu hóspede ou turista escaneia o QR Code e conversa por voz em 27 idiomas no próprio celular — sem app, sem cadastro e grátis para o visitante. Combine com o ID Guardian by PagCar para blindar Airbnb, hotéis e recepções contra fraudes.",
-                "Your guest or traveler scans a QR Code and speaks by voice in 27 languages on their own phone — no app, no sign-up, free for visitors. Pair with ID Guardian by PagCar to protect Airbnb rentals, hotels and front desks against fraud."
+                "Seu hóspede ou turista escaneia o QR Code e conversa por voz em 27 idiomas no próprio celular — sem app, sem cadastro e grátis para o visitante. Combine com o ID Guardian by PagCar como camada de proteção para ajudar a evitar golpes em Airbnb, hotéis e recepções.",
+                "Your guest or traveler scans a QR Code and speaks by voice in 27 languages on their own phone — no app, no sign-up, free for visitors. Pair with ID Guardian by PagCar as a protection layer to help prevent scams in Airbnb rentals, hotels and front desks."
               )}
             </p>
 
@@ -150,7 +150,7 @@ function Index() {
                 className="btn-base btn-primary px-7"
                 onClick={() => track("hero_cta_click", { cta: "create_qr" })}
               >
-                {tx("Criar meu QR Code grátis", "Create my free QR Code")}
+                {tx("Criar conta grátis", "Create free account")}
               </Link>
               <Link
                 to="/demo"
@@ -171,7 +171,7 @@ function Index() {
             </div>
 
             <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-300 sm:text-sm">
-              <li>✓ {tx("Cadastro 100% grátis · Sem mensalidade", "100% free sign-up · No monthly fee")}</li>
+              <li>✓ {tx("Cadastro grátis, sem cartão · QR Code a partir de R$ 19,90 (30 min)", "Free sign-up, no card · QR Code from R$ 19.90 (30 min)")}</li>
               <li>✓ {tx("Cada pessoa no próprio celular", "Everyone on their own phone")}</li>
               <li>✓ {tx("Presencial ou remoto (24h)", "On-site or remote")}</li>
               <li>✓ {tx("Grátis para o turista", "Free for travelers")}</li>
@@ -236,7 +236,7 @@ function Index() {
       <section className="mx-auto max-w-6xl px-5 py-16">
         <div className="mx-auto max-w-3xl text-center">
           <p className="font-display text-xs font-bold uppercase tracking-widest text-primary">
-            {tx("Comunicação sem fronteiras + Segurança de nível bancário", "Borderless communication + Bank-grade security")}
+            {tx("Comunicação multilíngue + Camada de proteção contra golpes", "Multilingual communication + Anti-scam protection layer")}
           </p>
           <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">
             {tx("O ecossistema completo para quem recebe hóspedes do mundo todo", "The complete ecosystem for hosting guests from around the world")}
@@ -526,7 +526,7 @@ function Index() {
                 className="btn-base btn-primary w-full text-sm"
                 onClick={() => track("qr_creation_start", { from: "home_pack" })}
               >
-                {tx("Começar grátis agora", "Start free now")}
+                {tx("Criar conta grátis", "Create free account")}
               </Link>
             </div>
           </article>
@@ -537,10 +537,10 @@ function Index() {
       <section className="hero-dark-gradient text-white">
         <div className="mx-auto max-w-4xl px-5 py-16 text-center">
           <h2 className="text-3xl font-extrabold sm:text-4xl">
-            {tx("Pronto para atender o mundo com segurança e zero barreira de idioma?", "Ready to serve the world safely with zero language barriers?")}
+            {tx("Pronto para atender turistas em qualquer idioma com mais proteção?", "Ready to serve travelers in any language with added protection?")}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-slate-300">
-            {tx("Crie seu primeiro QR Code grátis em 30 segundos ou entre diretamente com sua conta ID Guardian by PagCar.", "Create your first free QR Code in 30 seconds or sign in directly with your ID Guardian by PagCar account.")}
+            {tx("Cadastro grátis, sem cartão. O QR Code do seu comércio é liberado com um pacote de minutos — a partir de 30 min por R$ 19,90.", "Free sign-up, no card required. Your business QR Code is unlocked with a minute pack — starting at 30 min for R$ 19.90.")}
           </p>
           <div className="mx-auto mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
@@ -548,10 +548,10 @@ function Index() {
               className="btn-base btn-primary px-8"
               onClick={() => track("merchant_signup", { from: "home_final" })}
             >
-              {tx("Criar meu TouristTalk grátis", "Create my free TouristTalk")}
+              {tx("Criar conta grátis", "Create free account")}
             </Link>
             <a
-              href="https://id-guardian.abacatedossantos.workers.dev/hotelaria"
+              href="https://idguardian.pagcar.com.br/hotelaria"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-base border border-white/25 bg-white/10 px-7 text-white hover:bg-white/15"
